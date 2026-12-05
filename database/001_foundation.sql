@@ -43,13 +43,28 @@ CREATE TABLE league_members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO regions (country_code,name) VALUES ('RU','Дагестан');
 SET @dagestan = LAST_INSERT_ID();
-INSERT INTO divisions (region_id,level_no,code,name,active) VALUES
-(@dagestan,9,'dagestan-2','Вторая лига Дагестана',TRUE),
-(@dagestan,8,'dagestan-1','Первая лига Дагестана',FALSE),
-(@dagestan,7,'dagestan-premier','Премьер-лига Дагестана',FALSE),
-(@dagestan,6,'dagestan-super','Суперлига Дагестана',FALSE),
-(NULL,5,'russia-3','Третья лига России',FALSE),
-(NULL,4,'russia-2b','Вторая лига Б',FALSE),
-(NULL,3,'russia-2a','Вторая лига А',FALSE),
-(NULL,2,'russia-1','Первая лига России',FALSE),
-(NULL,1,'russia-premier','Российская Премьер-лига',FALSE);
+INSERT INTO divisions (region_id,level_no,code,name,active) VALUES (@dagestan,9,'dagestan-2','Вторая лига Дагестана',TRUE);
+-- All upper levels are deferred. This seed is for a new database only.
+INSERT INTO seasons (season_no,status) VALUES (1,'planned');
+SET @season=LAST_INSERT_ID();
+INSERT INTO league_groups (division_id,season_id,group_no) SELECT id,@season,1 FROM divisions WHERE code='dagestan-2';
+SET @group=LAST_INSERT_ID();
+-- The published LFL 2026/27 names; no invented localities or official logo claims.
+INSERT INTO clubs (owner_id,region_id,name,locality,color,stadium_name) VALUES
+(NULL,@dagestan,'Горная','','#b6f66c',''),
+(NULL,@dagestan,'Парк Хаус','','#b6f66c',''),
+(NULL,@dagestan,'Мусабакат','','#b6f66c',''),
+(NULL,@dagestan,'Дагкомп-Цумада','','#b6f66c',''),
+(NULL,@dagestan,'Хнов','','#b6f66c',''),
+(NULL,@dagestan,'ЮЦ «Профессионал»','','#b6f66c',''),
+(NULL,@dagestan,'Космос','','#b6f66c',''),
+(NULL,@dagestan,'Братское','','#b6f66c',''),
+(NULL,@dagestan,'Southall United','','#b6f66c',''),
+(NULL,@dagestan,'Oxford Team','','#b6f66c',''),
+(NULL,@dagestan,'Бахру-Када-3','','#b6f66c',''),
+(NULL,@dagestan,'Кутиша','','#b6f66c',''),
+(NULL,@dagestan,'Ансалта','','#b6f66c',''),
+(NULL,@dagestan,'Карабудахкент','','#b6f66c',''),
+(NULL,@dagestan,'Сана-2','','#b6f66c',''),
+(NULL,@dagestan,'Аманат','','#b6f66c','');
+INSERT INTO league_members (group_id,season_id,club_id) SELECT @group,@season,id FROM clubs WHERE region_id=@dagestan;
