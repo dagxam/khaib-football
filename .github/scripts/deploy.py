@@ -1,5 +1,5 @@
 """Publish only KHAIB FOOTBALL public files. Plain FTP by explicit choice."""
-import ftplib, io, json, os, pathlib, secrets, time, urllib.request, urllib.parse, hashlib
+import ftplib, io, json, os, pathlib, secrets, time, urllib.request, urllib.parse, urllib.error, hashlib
 BASE = 'https://football.khaib.ru'
 BUILD = os.environ['GITHUB_SHA']
 ROOT = pathlib.Path('public')
@@ -19,8 +19,13 @@ def verify(path, expected, retries=5):
         try:
             if get(path) == expected:
                 return
-        except Exception:
-            pass
+        except Exception as exc:
+            if i == retries-1:
+                print('HTTPS check error: ' + type(exc).__name__)
+                if isinstance(exc, urllib.error.HTTPError): print('HTTP status: ' + str(exc.code))
+                if isinstance(exc, urllib.error.URLError): print('Network reason: ' + type(exc.reason).__name__ + ' ' + str(exc.reason)[:200])
+        else:
+            if i == retries-1: print('HTTPS response body differs from uploaded file.')
         if i < retries-1: time.sleep(2)
     raise RuntimeError('HTTPS verification failed: ' + path)
 def upload(ftp, path, data):
@@ -45,7 +50,20 @@ def main():
         # A unique non-secret probe is the only file written before verifying domain ownership.
         try:
             upload(ftp, probe, payload)
-            verify(probe, payload)
+            print('PASS: FTP upload accepted.')
+            data = io.BytesIO()
+            ftp.retrbinary('RETR ' + probe, data.write)
+            if data.getvalue() != payload: raise RuntimeError('FTP readback mismatch')
+            print('PASS: FTP readback matches.')
+            try:
+                verify(probe, payload)
+            except RuntimeError:
+                try:
+                    with urllib.request.urlopen('http://football.khaib.ru/' + probe, timeout=12) as response:
+                        print('HTTP check status: ' + str(response.status) + '; final host: ' + str(urllib.parse.urlparse(response.geturl()).hostname) + '; body match: ' + str(response.read() == payload))
+                except Exception as exc:
+                    print('HTTP check: ' + type(exc).__name__ + (' status ' + str(exc.code) if isinstance(exc, urllib.error.HTTPError) else ''))
+                raise
             print('PASS: FTP write access and exact HTTPS domain mapping.')
         finally:
             try: ftp.delete(probe)
