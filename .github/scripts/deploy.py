@@ -14,7 +14,7 @@ def get(path):
         if target.scheme != 'https' or target.hostname != 'football.khaib.ru':
             raise RuntimeError('Unexpected HTTP destination')
         return response.read()
-def verify(path, expected, retries=5):
+def verify(path, expected, retries=8):
     for i in range(retries):
         try:
             if get(path) == expected:
@@ -26,10 +26,22 @@ def verify(path, expected, retries=5):
                 if isinstance(exc, urllib.error.URLError): print('Network reason: ' + type(exc.reason).__name__ + ' ' + str(exc.reason)[:200])
         else:
             if i == retries-1: print('HTTPS response body differs from uploaded file.')
-        if i < retries-1: time.sleep(2)
+        if i < retries-1: time.sleep(min(2 + i, 8))
     raise RuntimeError('HTTPS verification failed: ' + path)
 def upload(ftp, path, data):
     ftp.storbinary('STOR ' + path, io.BytesIO(data))
+def sync_asset(ftp, path, data):
+    before = io.BytesIO()
+    try:
+        ftp.retrbinary('RETR ' + path, before.write)
+        if before.getvalue() == data: return False
+    except ftplib.error_perm:
+        pass
+    upload(ftp, path, data)
+    after = io.BytesIO()
+    ftp.retrbinary('RETR ' + path, after.write)
+    if after.getvalue() != data: raise RuntimeError('FTP readback mismatch: ' + path)
+    return True
 def ensure_dir(ftp, path):
     current = ftp.pwd()
     try:
@@ -85,16 +97,15 @@ def main():
             if icon.suffix not in ('.svg','.txt'): continue
             data = icon.read_bytes()
             dest = 'assets/icons/' + icon.name
-            upload(ftp, dest, data)
-            verify(dest, data)
-            print('PASS icon: ' + dest)
+            if sync_asset(ftp, dest, data): verify(dest, data)
+            print('PASS icon FTP bytes: ' + dest)
         ensure_dir(ftp, 'assets/clubs')
         for logo in sorted((ROOT/'assets/clubs').glob('*.webp')):
             data = logo.read_bytes()
             dest = 'assets/clubs/' + logo.name
-            upload(ftp, dest, data)
+            sync_asset(ftp, dest, data)
             verify(dest, data)
-            print('PASS club crest: ' + dest)
+            print('PASS club crest HTTPS: ' + dest)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
