@@ -34,6 +34,7 @@ jobs:
           node .github/tests/club-crests.cjs
           node .github/tests/sport.cjs
           node .github/tests/slot-dialog.cjs
+          node .github/tests/crest-patterns.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
@@ -48,4 +49,4 @@ jobs:
           tar -xOf "$archive" package/LICENSE.txt > public/assets/icons/LICENSE.txt
           rm "$archive"
       - name: Verify domain, publish and verify release
-        run: python3 .github/scripts/deploy.py
+        run: python3 -u .github/scripts/deploy.py

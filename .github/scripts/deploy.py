@@ -51,14 +51,28 @@ def ensure_dir(ftp, path):
         ftp.cwd(path)
     finally:
         ftp.cwd(current)
+def connect_ftp():
+    for attempt in range(1, 5):
+        ftp = ftplib.FTP(timeout=40)
+        try:
+            print('FTP connection attempt ' + str(attempt), flush=True)
+            ftp.connect(os.environ['FTP_SERVER'], int(os.environ.get('FTP_PORT') or 21))
+            ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+            ftp.cwd(os.environ['FTP_SERVER_DIR'])
+            print('PASS: FTP connected and target directory selected.', flush=True)
+            return ftp
+        except (OSError, EOFError, ftplib.error_temp):
+            ftp.close()
+            if attempt == 4: raise
+            time.sleep(attempt * 4)
+        except Exception:
+            ftp.close()
+            raise
 def main():
-    ftp = ftplib.FTP(timeout=25)
+    ftp = connect_ftp()
     probe = 'khaib-football-probe-' + secrets.token_hex(18) + '.txt'
     payload = secrets.token_hex(32).encode()
     try:
-        ftp.connect(os.environ['FTP_SERVER'], int(os.environ.get('FTP_PORT') or 21))
-        ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
-        ftp.cwd(os.environ['FTP_SERVER_DIR'])
         # A unique non-secret probe is the only file written before verifying domain ownership.
         try:
             upload(ftp, probe, payload)
@@ -122,7 +136,15 @@ def main():
     finally:
         ftp.close()
 if __name__ == '__main__':
-    try: main()
+    try:
+        for attempt in range(1, 3):
+            try:
+                main()
+                break
+            except (OSError, EOFError, ftplib.error_temp) as exc:
+                if attempt == 2: raise
+                print('Transient deployment error: '+type(exc).__name__+'; retrying release.', flush=True)
+                time.sleep(5)
     except Exception as exc:
         # Do not expose credentials or server responses.
         if isinstance(exc, RuntimeError): print(str(exc))
