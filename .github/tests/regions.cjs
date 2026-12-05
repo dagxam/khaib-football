@@ -5,7 +5,7 @@ assert.equal(baseClubs.length,16);
 const raw={name:'Горец',city:'Унцукуль',region:'dagestan',color:'#b6f66c'};
 const c=makeClub(baseClubs,raw,'new');assert.equal(c.level,5);assert.equal(c.group,2);assert.equal(c.region,'dagestan');
 const d=makeClub(baseClubs,{...raw,region:'chechnya'},'new2');assert.equal(d.group,1);assert.equal(d.level,5);
-assert.throws(()=>makeClub(baseClubs,{...raw,name:'  Космос  '},'dup'));
+assert.throws(()=>makeClub(baseClubs,{...raw,name:'  Арена  '},'dup'));
 assert.throws(()=>makeClub(baseClubs,{...raw,region:'unknown'},'bad'));
 assert.equal(makeSchedule(baseClubs).length,30);assert.equal(makeSchedule(baseClubs).flat().length,240);
 const fixtures=makeSchedule(baseClubs).flat().map(([a,b])=>a.id+'|'+b.id);assert.equal(new Set(fixtures).size,240);

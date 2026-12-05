@@ -49,30 +49,30 @@ CREATE TABLE league_members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO regions (country_code,name) VALUES ('RU','Дагестан');
 SET @dagestan = LAST_INSERT_ID();
-INSERT INTO divisions (region_id,level_no,code,name,active) VALUES (@dagestan,5,'dagestan-2','Вторая лига Дагестана',TRUE), (NULL,4,'russia-3','Третья лига России',FALSE), (NULL,3,'russia-2','Вторая лига России',FALSE), (NULL,2,'russia-1','Первая лига России',FALSE), (NULL,1,'russia-premier','Премьер-лига России',FALSE);
+INSERT INTO divisions (region_id,level_no,code,name,active) VALUES (@dagestan,5,'dagestan-premier','Премьер-лига Денеб ЛФЛ',TRUE), (NULL,4,'russia-3','Третья лига России',FALSE), (NULL,3,'russia-2','Вторая лига России',FALSE), (NULL,2,'russia-1','Первая лига России',FALSE), (NULL,1,'russia-premier','Высшая лига России',FALSE);
 -- National levels are inactive until expansion. Fresh dedicated database only.
 INSERT INTO seasons (season_no,status) VALUES (1,'planned');
 SET @season=LAST_INSERT_ID();
-INSERT INTO league_groups (division_id,season_id,group_no) SELECT id,@season,1 FROM divisions WHERE code='dagestan-2';
+INSERT INTO league_groups (division_id,season_id,group_no) SELECT id,@season,1 FROM divisions WHERE code='dagestan-premier';
 SET @group=LAST_INSERT_ID();
 -- The published LFL 2026/27 names; no invented localities or official logo claims.
 INSERT INTO clubs (owner_id,region_id,name,locality,color,stadium_name) VALUES
-(NULL,@dagestan,'Горная','','#b6f66c',''),
-(NULL,@dagestan,'Парк Хаус','','#b6f66c',''),
-(NULL,@dagestan,'Мусабакат','','#b6f66c',''),
-(NULL,@dagestan,'Дагкомп-Цумада','','#b6f66c',''),
-(NULL,@dagestan,'Хнов','','#b6f66c',''),
-(NULL,@dagestan,'ЮЦ «Профессионал»','','#b6f66c',''),
-(NULL,@dagestan,'Космос','','#b6f66c',''),
-(NULL,@dagestan,'Братское','','#b6f66c',''),
-(NULL,@dagestan,'Southall United','','#b6f66c',''),
-(NULL,@dagestan,'Oxford Team','','#b6f66c',''),
-(NULL,@dagestan,'Бахру-Када-3','','#b6f66c',''),
-(NULL,@dagestan,'Кутиша','','#b6f66c',''),
-(NULL,@dagestan,'Ансалта','','#b6f66c',''),
-(NULL,@dagestan,'Карабудахкент','','#b6f66c',''),
-(NULL,@dagestan,'Сана-2','','#b6f66c',''),
-(NULL,@dagestan,'Аманат','','#b6f66c','');
+(NULL,@dagestan,'Арена','','#b6f66c',''),
+(NULL,@dagestan,'Саситли','','#b6f66c',''),
+(NULL,@dagestan,'Тюбе-Bazgain','','#b6f66c',''),
+(NULL,@dagestan,'Сана','','#b6f66c',''),
+(NULL,@dagestan,'Бомбей','','#b6f66c',''),
+(NULL,@dagestan,'Каспий-ЭльСам','','#b6f66c',''),
+(NULL,@dagestan,'Бахру-Када-2','','#b6f66c',''),
+(NULL,@dagestan,'Бирлик','','#b6f66c',''),
+(NULL,@dagestan,'Буглен','','#b6f66c',''),
+(NULL,@dagestan,'Цумада','','#b6f66c',''),
+(NULL,@dagestan,'Verdicta','','#b6f66c',''),
+(NULL,@dagestan,'Nomad','','#b6f66c',''),
+(NULL,@dagestan,'Сари Хум','','#b6f66c',''),
+(NULL,@dagestan,'Гаквари','','#b6f66c',''),
+(NULL,@dagestan,'Доргели','','#b6f66c',''),
+(NULL,@dagestan,'Пять звезд','','#b6f66c','');
 INSERT INTO league_members (group_id,season_id,club_id) SELECT @group,@season,id FROM clubs WHERE region_id=@dagestan;
 
 -- Additional regions can be provisioned independently with their own level-5 division.
@@ -101,4 +101,4 @@ CREATE TABLE club_acquisitions (
 INSERT INTO regional_cups(region_id,season_id) VALUES(@dagestan,@season);
 SET @cup=LAST_INSERT_ID();
 INSERT INTO cup_members(cup_id,club_id) SELECT @cup,id FROM clubs WHERE region_id=@dagestan;
-INSERT INTO national_paths(from_division_id,to_division_id) SELECT a.id,b.id FROM divisions a JOIN divisions b ON b.level_no=a.level_no-1 AND b.region_id IS NULL WHERE a.code IN ('dagestan-2','russia-3','russia-2','russia-1');
+INSERT INTO national_paths(from_division_id,to_division_id) SELECT a.id,b.id FROM divisions a JOIN divisions b ON b.level_no=a.level_no-1 AND b.region_id IS NULL WHERE a.code IN ('dagestan-premier','russia-3','russia-2','russia-1');
