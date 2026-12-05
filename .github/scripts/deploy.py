@@ -1,0 +1,79 @@
+"""Publish only KHAIB FOOTBALL public files. Plain FTP by explicit choice."""
+import ftplib, io, json, os, pathlib, secrets, time, urllib.request, urllib.parse, hashlib
+BASE = 'https://football.khaib.ru'
+BUILD = os.environ['GITHUB_SHA']
+ROOT = pathlib.Path('public')
+REQUIRED = ('FTP_SERVER','FTP_USERNAME','FTP_PASSWORD','FTP_SERVER_DIR')
+if any(not os.environ.get(k) for k in REQUIRED):
+    raise SystemExit('Missing FTP configuration')
+def get(path):
+    url = BASE + '/' + path + '?release=' + BUILD + '&t=' + secrets.token_hex(6)
+    request = urllib.request.Request(url, headers={'Cache-Control':'no-cache','User-Agent':'KhaibFootball-Deploy'})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        target = urllib.parse.urlparse(response.geturl())
+        if target.scheme != 'https' or target.hostname != 'football.khaib.ru':
+            raise RuntimeError('Unexpected HTTP destination')
+        return response.read()
+def verify(path, expected, retries=5):
+    for i in range(retries):
+        try:
+            if get(path) == expected:
+                return
+        except Exception:
+            pass
+        if i < retries-1: time.sleep(2)
+    raise RuntimeError('HTTPS verification failed: ' + path)
+def upload(ftp, path, data):
+    ftp.storbinary('STOR ' + path, io.BytesIO(data))
+def ensure_dir(ftp, path):
+    current = ftp.pwd()
+    try:
+        ftp.cwd(path)
+    except ftplib.error_perm:
+        ftp.mkd(path)
+        ftp.cwd(path)
+    finally:
+        ftp.cwd(current)
+def main():
+    ftp = ftplib.FTP(timeout=25)
+    probe = 'khaib-football-probe-' + secrets.token_hex(18) + '.txt'
+    payload = secrets.token_hex(32).encode()
+    try:
+        ftp.connect(os.environ['FTP_SERVER'], int(os.environ.get('FTP_PORT') or 21))
+        ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+        ftp.cwd(os.environ['FTP_SERVER_DIR'])
+        # A unique non-secret probe is the only file written before verifying domain ownership.
+        try:
+            upload(ftp, probe, payload)
+            verify(probe, payload)
+            print('PASS: FTP write access and exact HTTPS domain mapping.')
+        finally:
+            try: ftp.delete(probe)
+            except ftplib.error_perm: pass
+        ensure_dir(ftp, 'assets')
+        # Immutable assets first, then HTML. Never recursively delete hosting files.
+        for name in ('logo.svg','style.css','app.js'):
+            data = (ROOT/'assets'/name).read_bytes()
+            dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
+            upload(ftp, dest, data)
+            verify(dest, data)
+            print('PASS asset: ' + dest)
+        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').encode()
+        # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
+        # Publish the new index only after the exact domain has been proven.
+        upload(ftp,'index.html',html)
+        verify('index.html',html)
+        verify('',html)
+        version = (json.dumps({'version':BUILD})+'\n').encode()
+        upload(ftp,'version.json',version)
+        verify('version.json',version)
+        print('PASS: production home and version marker match this commit.')
+    finally:
+        ftp.close()
+if __name__ == '__main__':
+    try: main()
+    except Exception as exc:
+        # Do not expose credentials or server responses.
+        if isinstance(exc, RuntimeError): print(str(exc))
+        else: print('Deployment failed: '+type(exc).__name__)
+        raise SystemExit(1)

@@ -1,0 +1,7 @@
+/.env
+/.env.*
+!/.env.example
+*.sql.local
+/storage/
+/vendor/
+/node_modules/
