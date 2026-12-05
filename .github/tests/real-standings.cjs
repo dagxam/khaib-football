@@ -1,0 +1,12 @@
+'use strict';
+const a=require('node:assert/strict');
+const {baseClubs,REAL_STANDINGS,clubPrice,previousQuote,loadDemo,acquireClub,foundClub,materializeClubs}=require('../../public/assets/app.js');
+a.equal(REAL_STANDINGS.rows.length,16);a.equal(new Set(REAL_STANDINGS.rows.map(x=>x.id)).size,16);
+const expected=[1010,920,910,860,850,840,830,820,730,680,670,660,610,560,510,500];
+baseClubs.forEach((c,i)=>{a.equal(c.real.position,i+1);a.equal(c.real.played,3);a.equal(c.played,0);a.equal(c.position,null);a.equal(clubPrice(c),expected[i]);a.equal(c.reputation,null);});
+const oldId='gornaya',oldPrice=previousQuote(oldId),old=loadDemo({schema:5,ownership:{mode:'buy',id:oldId},wallet:{items:[]}});
+a.equal(old.wallet.balance,1000-oldPrice);a.equal(old.ownership.paidKC,oldPrice);a.equal(loadDemo(old).wallet.balance,old.wallet.balance);
+const p=acquireClub(loadDemo(null),'amanat');a.equal(p.wallet.balance,500);a.equal(loadDemo(p).wallet.balance,500);
+const existing={schema:5,club:{name:'Горец',city:'Унцукуль',region:'dagestan',color:'#b6f66c',slotId:'gornaya'},ownership:{mode:'found',id:'local-club'},wallet:{items:[]}};
+const restored=loadDemo(existing);a.equal(restored.club.slotId,'gornaya');a.equal(restored.wallet.balance,501);a.equal(materializeClubs(restored).length,16);
+console.log('PASS verified standings, pricing, zero game results, legacy paid prices and AI slots');
