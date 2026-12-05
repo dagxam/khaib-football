@@ -76,9 +76,20 @@ def main():
             upload(ftp, dest, data)
             verify(dest, data)
             print('PASS asset: ' + dest)
+        ensure_dir(ftp, 'assets/icons')
+        for icon in sorted((ROOT/'assets/icons').iterdir()):
+            if icon.suffix not in ('.svg','.txt'): continue
+            data = icon.read_bytes()
+            dest = 'assets/icons/' + icon.name
+            upload(ftp, dest, data)
+            verify(dest, data)
+            print('PASS icon: ' + dest)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
+        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').encode()
+        upload(ftp,'career.html',career)
+        verify('career.html',career)
         upload(ftp,'index.html',html)
         verify('index.html',html)
         verify('',html)

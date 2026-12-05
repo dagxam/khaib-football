@@ -25,7 +25,19 @@ jobs:
         run: |
           node --check public/assets/app.js
           node .github/tests/regions.cjs
+          node .github/tests/economy.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
+      - name: Prepare local Font Awesome Free icons
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/icons
+          archive=$(npm pack @fortawesome/fontawesome-free@6.7.2 --silent)
+          for icon in futbol mountain dragon crown bolt fire star horse-head anchor tree tower-observation; do
+            tar -xOf "$archive" "package/svgs/solid/$icon.svg" > "public/assets/icons/$icon.svg"
+            test -s "public/assets/icons/$icon.svg"
+          done
+          tar -xOf "$archive" package/LICENSE.txt > public/assets/icons/LICENSE.txt
+          rm "$archive"
       - name: Verify domain, publish and verify release
         run: python3 .github/scripts/deploy.py
