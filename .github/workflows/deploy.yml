@@ -26,6 +26,7 @@ jobs:
           node --check public/assets/app.js
           node .github/tests/regions.cjs
           node .github/tests/economy.cjs
+          node .github/tests/ownership.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
