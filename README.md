@@ -17,3 +17,5 @@ CURRENT STARTING LEAGUE (supersedes prior Second League references): Deneb LFL P
 16 user-supplied league crests integrated in catalog, standings, fixtures and current-club preview; optimized 72px WebP. Existing paid owner changes take precedence. Two mappings (Arena and Tyube-Bazgain) inferred; commercial usage rights not independently verified. New partial standings from screenshot (ranks 6–16) shown separately; prices remain based on previous complete snapshot until top 5 available.
 
 Local sporting demo: position-weighted player ratings, seven attributes and paid +2 training up to potential, purchases from AI teams without duplicate players, best XI 4-4-2, deterministic round simulation and saved standings. No server/shared league, sales or cup engine yet. Deployment retries HTTPS and avoids redundant unchanged icon uploads; verifies 16 crests before releasing page/version.
+
+New supplied gold KC 2026 currency icon (transparent 78x80 WebP), explicit choice of eligible AI club during founding, themed accessible confirmation/warning dialogs, update notification restyled. Existing founding price and ownership restored unchanged. Demo only.
