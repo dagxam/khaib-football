@@ -70,7 +70,7 @@ def main():
             except ftplib.error_perm: pass
         ensure_dir(ftp, 'assets')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','style.css','app.js'):
+        for name in ('logo.svg','style.css','app.js','update.js'):
             data = (ROOT/'assets'/name).read_bytes()
             dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
             upload(ftp, dest, data)
@@ -88,10 +88,10 @@ def main():
             upload(ftp, dest, data)
             verify(dest, data)
             print('PASS icon: ' + dest)
-        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').encode()
+        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
-        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').encode()
+        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         upload(ftp,'career.html',career)
         verify('career.html',career)
         upload(ftp,'index.html',html)

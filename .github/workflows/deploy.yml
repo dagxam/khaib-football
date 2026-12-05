@@ -24,6 +24,8 @@ jobs:
       - name: Validate public source
         run: |
           node --check public/assets/app.js
+          node --check public/assets/update.js
+          node .github/tests/crest-fees.cjs
           node .github/tests/regions.cjs
           node .github/tests/economy.cjs
           node .github/tests/ownership.cjs
