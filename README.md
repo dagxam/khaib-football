@@ -21,3 +21,5 @@ Local sporting demo: position-weighted player ratings, seven attributes and paid
 New supplied gold KC 2026 currency icon (transparent 78x80 WebP), explicit choice of eligible AI club during founding, themed accessible confirmation/warning dialogs, update notification restyled. Existing founding price and ownership restored unchanged. Demo only.
 
 Crest editor now offers 11 visual pattern options, independent stripe color and three thicknesses, compatible with old stored pattern IDs. FTP login retries for transient connection failures and unbuffered progress logs.
+
+Transfer market: public browsing, club/role/name filters, free agents, listing/canceling/selling own players to simulated AI offers at 70% valuation rounded down to 5 KC, history and chronological journal for post-ownership actions. 12 generated free agents, no transfer fee; 18–30 squad constraints. Local demo only, no real user-to-user trade.
