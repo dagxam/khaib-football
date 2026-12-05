@@ -27,6 +27,7 @@ jobs:
           node .github/tests/regions.cjs
           node .github/tests/economy.cjs
           node .github/tests/ownership.cjs
+          node .github/tests/squad.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
@@ -34,7 +35,7 @@ jobs:
           set -euo pipefail
           mkdir -p public/assets/icons
           archive=$(npm pack @fortawesome/fontawesome-free@6.7.2 --silent)
-          for icon in futbol mountain dragon crown bolt fire star horse-head anchor tree tower-observation; do
+          for icon in futbol mountain dragon crown bolt fire star horse-head anchor tree tower-observation horse cat dog crow dove fish frog hippo otter spider paw feather chess-rook chess-knight archway landmark shield-halved leaf seedling clover sun moon snowflake compass gem bullseye trophy water; do
             tar -xOf "$archive" "package/svgs/solid/$icon.svg" > "public/assets/icons/$icon.svg"
             test -s "public/assets/icons/$icon.svg"
           done

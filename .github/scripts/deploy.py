@@ -76,6 +76,10 @@ def main():
             upload(ftp, dest, data)
             verify(dest, data)
             print('PASS asset: ' + dest)
+        coin = (ROOT/'assets/khaib-coin.webp').read_bytes()
+        upload(ftp, 'assets/khaib-coin.webp', coin)
+        verify('assets/khaib-coin.webp', coin)
+        print('PASS currency artwork')
         ensure_dir(ftp, 'assets/icons')
         for icon in sorted((ROOT/'assets/icons').iterdir()):
             if icon.suffix not in ('.svg','.txt'): continue
