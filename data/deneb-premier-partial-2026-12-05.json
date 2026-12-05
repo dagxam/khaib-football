@@ -1,0 +1,72 @@
+{
+  "source": "User supplied screenshot of tournament 1066715; captured 2026-12-05",
+  "rows": [
+    {
+      "id": "sasitli",
+      "position": 6,
+      "played": 5,
+      "points": 9
+    },
+    {
+      "id": "verdicta",
+      "position": 7,
+      "played": 5,
+      "points": 9
+    },
+    {
+      "id": "kaspi-elsam",
+      "position": 8,
+      "played": 5,
+      "points": 7
+    },
+    {
+      "id": "bombey",
+      "position": 9,
+      "played": 5,
+      "points": 6
+    },
+    {
+      "id": "bahru-kada-2",
+      "position": 10,
+      "played": 6,
+      "points": 6
+    },
+    {
+      "id": "nomad",
+      "position": 11,
+      "played": 5,
+      "points": 5
+    },
+    {
+      "id": "buglen",
+      "position": 12,
+      "played": 6,
+      "points": 5
+    },
+    {
+      "id": "sari-hum",
+      "position": 13,
+      "played": 6,
+      "points": 4
+    },
+    {
+      "id": "gakvari",
+      "position": 14,
+      "played": 6,
+      "points": 4
+    },
+    {
+      "id": "dorgeli",
+      "position": 15,
+      "played": 6,
+      "points": 3
+    },
+    {
+      "id": "pyat-zvezd",
+      "position": 16,
+      "played": 6,
+      "points": 0
+    }
+  ],
+  "note": "Partial ranks 6–16 only; not used for mixed-date prices."
+}

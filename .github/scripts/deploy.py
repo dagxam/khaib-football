@@ -88,6 +88,13 @@ def main():
             upload(ftp, dest, data)
             verify(dest, data)
             print('PASS icon: ' + dest)
+        ensure_dir(ftp, 'assets/clubs')
+        for logo in sorted((ROOT/'assets/clubs').glob('*.webp')):
+            data = logo.read_bytes()
+            dest = 'assets/clubs/' + logo.name
+            upload(ftp, dest, data)
+            verify(dest, data)
+            print('PASS club crest: ' + dest)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.

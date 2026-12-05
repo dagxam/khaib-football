@@ -31,6 +31,7 @@ jobs:
           node .github/tests/ownership.cjs
           node .github/tests/squad.cjs
           node .github/tests/real-standings.cjs
+          node .github/tests/club-crests.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
