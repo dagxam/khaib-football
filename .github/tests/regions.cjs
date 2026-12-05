@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {baseClubs,makeClub,nextGroup,makeSchedule,promotionCandidates}=require('../../public/assets/app.js');
+assert.equal(baseClubs.length,16);
+const raw={name:'Горец',city:'Унцукуль',region:'dagestan',color:'#b6f66c'};
+const c=makeClub(baseClubs,raw,'new');assert.equal(c.level,5);assert.equal(c.group,2);assert.equal(c.region,'dagestan');
+const d=makeClub(baseClubs,{...raw,region:'chechnya'},'new2');assert.equal(d.group,1);assert.equal(d.level,5);
+assert.throws(()=>makeClub(baseClubs,{...raw,name:'  Космос  '},'dup'));
+assert.throws(()=>makeClub(baseClubs,{...raw,region:'unknown'},'bad'));
+assert.equal(makeSchedule(baseClubs).length,30);assert.equal(makeSchedule(baseClubs).flat().length,240);
+const fixtures=makeSchedule(baseClubs).flat().map(([a,b])=>a.id+'|'+b.id);assert.equal(new Set(fixtures).size,240);
+assert.equal(makeSchedule(baseClubs.slice(0,3)).flat().length,6);assert.equal(makeSchedule([c]).length,0);
+assert.deepEqual(promotionCandidates(['a','b','c'],'c'),['a','c']);assert.deepEqual(promotionCandidates(['a','b','c'],'a'),['a','b']);
+console.log('PASS regional entry, group capacity, round robin, promotion candidates');

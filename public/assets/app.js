@@ -1,47 +1,40 @@
 'use strict';
-const teams = [["gornaya","Горная","Г"],["park-house","Парк Хаус","ПХ"],["musabakat","Мусабакат","М"],["dagcomp-tsumada","Дагкомп-Цумада","ДЦ"],["khnov","Хнов","Х"],["professional","ЮЦ «Профессионал»","П"],["kosmos","Космос","К"],["bratskoe","Братское","Б"],["southall","Southall United","SU"],["oxford","Oxford Team","OT"],["bahru-kada-3","Бахру-Када-3","БК"],["kutisha","Кутиша","КТ"],["ansalta","Ансалта","А"],["karabudakhkent","Карабудахкент","КБ"],["sana-2","Сана-2","С2"],["amanat","Аманат","АМ"]];
-const key='khaib-selected-club-v2';
-let selected=null;
-try {selected=localStorage.getItem(key);} catch {}
-if(!teams.some(t=>t[0]===selected)) selected=null;
-const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
-const grid=document.getElementById('club-grid');
-const search=document.getElementById('search');
-function render(){
-  grid.replaceChildren();
-  const shown=teams.filter(t=>t[1].toLocaleLowerCase('ru').includes(search.value.trim().toLocaleLowerCase('ru')));
-  document.getElementById('club-count').textContent=shown.length+' / '+teams.length;
-  for(const t of shown){
-    const card=el('article','club-card'+(t[0]===selected?' selected':''));
-    const crest=el('div','club-crest',t[2]);crest.setAttribute('aria-label','Временное обозначение клуба');
-    card.append(crest,el('h3','',t[1]),el('span','muted','Вторая лига · предсезон'));
-    const btn=el('button','button compact'+(t[0]===selected?' secondary':''),t[0]===selected?'Выбран':'Выбрать клуб');
-    btn.type='button';btn.addEventListener('click',()=>{selected=t[0];try{localStorage.setItem(key,selected);}catch{}render();});
-    card.append(btn);grid.append(card);
-  }
-  const sel=teams.find(t=>t[0]===selected);document.getElementById('selection').hidden=!sel;
-  document.getElementById('selected-name').textContent=sel?sel[1]:'';
-}
-search.addEventListener('input',render);
-document.getElementById('clear-selection').addEventListener('click',()=>{selected=null;try{localStorage.removeItem(key);}catch{}render();});
-render();
-const sorted=[...teams].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
-const tbody=document.getElementById('standings');
-sorted.forEach((t,i)=>{const tr=el('tr');[i+1,t[1],0,0,0,0,'0:0',0].forEach(v=>tr.append(el('td','',String(v))));tbody.append(tr);});
-// Circle method: 15 rounds, then reversed home/away for another 15 rounds.
-const ring=[...teams], schedule=[];
-for(let r=0;r<teams.length-1;r++){
-  const matches=[];
-  for(let i=0;i<teams.length/2;i++){const a=ring[i],b=ring[ring.length-1-i];matches.push((r+i)%2?[b,a]:[a,b]);}
-  schedule.push(matches);ring.splice(1,0,ring.pop());
-}
-schedule.push(...schedule.map(matches=>matches.map(([a,b])=>[b,a])));
-let round=0;
-function showRound(){document.getElementById('round-label').textContent=(round+1)+'-й тур';const list=document.getElementById('fixtures');list.replaceChildren();for(const [a,b] of schedule[round]){const row=el('div','fixture');row.append(el('strong','',a[1]),el('span','','— : —'),el('strong','',b[1]));list.append(row);}document.getElementById('prev-round').disabled=round===0;document.getElementById('next-round').disabled=round===schedule.length-1;}
-document.getElementById('prev-round').onclick=()=>{if(round>0){round--;showRound();}};
-document.getElementById('next-round').onclick=()=>{if(round<schedule.length-1){round++;showRound();}};
-showRound();
+const teams=[["gornaya","Горная","Г"],["park-house","Парк Хаус","ПХ"],["musabakat","Мусабакат","М"],["dagcomp-tsumada","Дагкомп-Цумада","ДЦ"],["khnov","Хнов","Х"],["professional","ЮЦ «Профессионал»","П"],["kosmos","Космос","К"],["bratskoe","Братское","Б"],["southall","Southall United","SU"],["oxford","Oxford Team","OT"],["bahru-kada-3","Бахру-Када-3","БК"],["kutisha","Кутиша","КТ"],["ansalta","Ансалта","А"],["karabudakhkent","Карабудахкент","КБ"],["sana-2","Сана-2","С2"],["amanat","Аманат","АМ"]];
+const regions=[["dagestan","Дагестан"],["chechnya","Чечня"],["ingushetia","Ингушетия"],["ossetia","Северная Осетия — Алания"],["kbr","Кабардино-Балкария"],["kchr","Карачаево-Черкесия"],["stavropol","Ставропольский край"],["krasnodar","Краснодарский край"],["rostov","Ростовская область"],["moscow","Москва"],["moscow-oblast","Московская область"],["spb","Санкт-Петербург"],["tatarstan","Татарстан"],["bashkortostan","Башкортостан"],["sverdlovsk","Свердловская область"],["novosibirsk","Новосибирская область"]];
+const baseClubs=teams.map(t=>({id:t[0],name:t[1],initials:t[2],region:'dagestan',city:'',group:1,kind:'ready',color:'#bfd5c3',level:5}));
+const colors=new Set(['#b6f66c','#57a1ed','#e66a6a','#e6b35c','#a78bfa']);
+function leagueName(region){return region==='dagestan'?'Вторая лига Дагестана':'Региональная лига · '+regions.find(r=>r[0]===region)[1];}
+function cupName(region){return region==='dagestan'?'Кубок Дагестана':'Кубок · '+regions.find(r=>r[0]===region)[1];}
+function nextGroup(clubs,region){let g=1;while(clubs.filter(c=>c.region===region&&c.level===5&&c.group===g).length>=16)g++;return g;}
+function normalizeName(s){return s.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru');}
+function makeClub(clubs,raw,id){const name=raw.name.trim().replace(/\s+/g,' '),city=raw.city.trim().replace(/\s+/g,' ');if(!regions.some(r=>r[0]===raw.region)||!name||name.length>40||!city||city.length>60||!colors.has(raw.color))throw Error('Проверь название, регион, город и цвет.');if(clubs.some(c=>c.region===raw.region&&normalizeName(c.name)===normalizeName(name)))throw Error('Клуб с таким названием уже есть в регионе.');return {id,name,city,region:raw.region,color:raw.color,initials:name.split(' ').map(w=>Array.from(w)[0]).join('').slice(0,3).toUpperCase(),group:nextGroup(clubs,raw.region),kind:'created',level:5};}
+function makeSchedule(clubs){if(clubs.length<2)return [];const ring=[...clubs];if(ring.length%2)ring.push(null);const rounds=[];for(let r=0;r<ring.length-1;r++){const matches=[];for(let i=0;i<ring.length/2;i++){const a=ring[i],b=ring[ring.length-1-i];if(a&&b)matches.push((r+i)%2?[b,a]:[a,b]);}rounds.push(matches);ring.splice(1,0,ring.pop());}return rounds.concat(rounds.map(matches=>matches.map(([a,b])=>[b,a])));}
+function promotionCandidates(ranking,cupWinner){if(!ranking.length||!cupWinner)return [];const champion=ranking[0];return [...new Set([champion,cupWinner===champion?ranking[1]:cupWinner].filter(Boolean))];}
+if(typeof module!=='undefined'&&module.exports)module.exports={baseClubs,regions,nextGroup,makeClub,makeSchedule,promotionCandidates};
+if(typeof document!=='undefined'){
+const by=id=>document.getElementById(id),el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+const store='khaib-football-regional-draft-v3';let clubs=[...baseClubs],selected=null,region='dagestan',group=1,round=0,schedule=[];
+try{const saved=JSON.parse(localStorage.getItem(store)||'null');if(saved&&saved.club){const c=makeClub(baseClubs,saved.club,'local-club');clubs.push(c);}if(saved&&clubs.some(c=>c.id===saved.selected))selected=saved.selected;}catch{}
+function save(){try{localStorage.setItem(store,JSON.stringify({club:clubs.find(c=>c.kind==='created')||null,selected}));return true;}catch{return false;}}
+for(const [id,name] of regions){for(const node of [by('region-filter'),by('create-region')]){const opt=el('option','',name);opt.value=id;node.append(opt);}}
+const form=by('create-form'),search=by('search');
+function preview(){const name=form.elements.club.value.trim();by('new-name').textContent=name||'Новый клуб';by('new-region').textContent=regions.find(r=>r[0]===form.elements.region.value)[1];by('new-league').textContent=leagueName(form.elements.region.value);by('new-crest').textContent=name?Array.from(name).slice(0,2).join('').toUpperCase():'ФК';by('new-crest').style.color=form.elements.color.value;}
+form.addEventListener('input',preview);form.addEventListener('change',preview);preview();
+function renderSelection(){const c=clubs.find(c=>c.id===selected);by('selection').hidden=!c;by('selected-name').textContent=c?c.name:'';by('selected-details').textContent=c?leagueName(c.region)+' · Группа '+c.group+' · '+(c.kind==='created'?'Демо-клуб создан в браузере':'Предварительный выбор, без покупки'):'';
+by('clear-selection').textContent=c?.kind==='created'?'Снять выбор':'Отменить выбор';}
+function renderClubs(){const grid=by('club-grid');grid.replaceChildren();const found=clubs.filter(c=>c.region===region&&normalizeName(c.name).includes(normalizeName(search.value)));by('club-count').textContent=found.length+' клубов';by('empty-clubs').hidden=!!found.length;for(const c of found){const card=el('article','club-card'+(c.id===selected?' selected':''));const crest=el('div','club-crest',c.initials);crest.style.color=c.color;crest.setAttribute('aria-label',c.kind==='created'?'Эмблема демо-клуба':'Временное обозначение клуба');card.append(crest,el('h3','',c.name),el('span','muted','Группа '+c.group+' · '+(c.kind==='created'?'Демо-клуб':'Готовый клуб')));const b=el('button','button compact'+(c.id===selected?' secondary':''),c.id===selected?'Выбран':c.kind==='created'?'Мой демо-клуб':'Выбрать клуб');b.type='button';b.onclick=()=>{selected=c.id;save();renderSelection();renderClubs();};card.append(b);grid.append(card);}}
+function showRound(){const list=by('fixtures');list.replaceChildren();by('round-label').textContent=schedule.length?(round+1)+' / '+schedule.length+' туров':'Нет матчей';by('prev-round').disabled=round===0;by('next-round').disabled=round>=schedule.length-1;if(!schedule.length){list.append(el('p','muted','Для календаря нужны минимум две команды в группе.'));return;}for(const [a,b] of schedule[round]){const row=el('div','fixture');row.append(el('strong','',a.name),el('span','','— : —'),el('strong','',b.name));list.append(row);}}
+function renderGroup(){const members=clubs.filter(c=>c.region===region&&c.group===group&&c.level===5).sort((a,b)=>a.name.localeCompare(b.name,'ru'));const tbody=by('standings');tbody.replaceChildren();members.forEach((c,i)=>{const tr=el('tr');[i+1,c.name,0,0,0,0,'0:0',0].forEach(v=>tr.append(el('td','',String(v))));tbody.append(tr);});by('table-title').textContent=leagueName(region);by('group-note').textContent=members.length+' / 16 клубов в группе · '+(members.length<16?'набор команд':'предсезон');schedule=makeSchedule(members);round=0;showRound();}
+function renderRegion(){by('region-filter').value=region;const r=regions.find(r=>r[0]===region);by('region-title').textContent=r[1];by('region-status').textContent=region==='dagestan'?'Подготовка к первому сезону':'Регион в плане расширения';by('region-description').textContent=region==='dagestan'?'16 готовых команд и дополнительные группы для новых клубов.':'Можно создать локальный демо-клуб. Общий чемпионат ещё не открыт.';by('league-name').textContent=leagueName(region);by('cup-name').textContent=cupName(region);by('cup-title').textContent=cupName(region);by('cup-count').textContent=clubs.filter(c=>c.region===region).length+' команд в предварительном списке';const groups=[...new Set([1,...clubs.filter(c=>c.region===region).map(c=>c.group)])].sort((a,b)=>a-b);if(!groups.includes(group))group=1;const sel=by('group-filter');sel.replaceChildren();for(const g of groups){const opt=el('option','','Группа '+g);opt.value=g;sel.append(opt);}sel.value=group;renderClubs();renderGroup();renderSelection();}
+by('region-filter').onchange=e=>{region=e.target.value;group=1;search.value='';renderRegion();};
+by('group-filter').onchange=e=>{group=Number(e.target.value);renderGroup();};
+search.oninput=renderClubs;by('prev-round').onclick=()=>{if(round>0){round--;showRound();}};by('next-round').onclick=()=>{if(round+1<schedule.length){round++;showRound();}};
+by('clear-selection').onclick=()=>{selected=null;save();renderSelection();renderClubs();};
+form.onsubmit=e=>{e.preventDefault();const msg=by('create-message');try{if(clubs.some(c=>c.kind==='created'))throw Error('В демоверсии доступен один созданный клуб на браузер.');const c=makeClub(clubs,{name:form.elements.club.value,city:form.elements.city.value,region:form.elements.region.value,color:form.elements.color.value},'local-club');clubs.push(c);selected=c.id;region=c.region;group=c.group;search.value='';const saved=save();renderRegion();msg.textContent='Клуб создан в демоверсии: '+leagueName(region)+', группа '+group+'. '+(saved?'Сохранён в браузере.':'Хранилище браузера недоступно; данные будут потеряны после перезагрузки.');}catch(err){msg.textContent=err.message;}};
+const c=clubs.find(c=>c.id===selected);if(c){region=c.region;group=c.group;}renderRegion();
 const current=document.querySelector('meta[name="khaib-build"]').content;
 document.getElementById('build-label').textContent=current.slice(0,12);
 async function checkUpdate(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(/^[a-f0-9]{40}$/.test(d.version)&&d.version!==current){document.getElementById('update').hidden=false;document.getElementById('reload').onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',d.version.slice(0,12));location.replace(u);};}}catch{}}
 checkUpdate();setInterval(checkUpdate,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+
+}

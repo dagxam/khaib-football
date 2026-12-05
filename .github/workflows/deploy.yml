@@ -2,7 +2,7 @@ name: Deploy KHAIB FOOTBALL
 on:
   push:
     branches: [main]
-    paths: ['public/**', '.github/workflows/deploy.yml', '.github/scripts/deploy.py']
+    paths: ['public/**', '.github/workflows/deploy.yml', '.github/scripts/deploy.py', '.github/tests/**', 'database/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
       - name: Validate public source
         run: |
           node --check public/assets/app.js
+          node .github/tests/regions.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Verify domain, publish and verify release
