@@ -7,7 +7,7 @@ REQUIRED = ('FTP_SERVER','FTP_USERNAME','FTP_PASSWORD','FTP_SERVER_DIR')
 if any(not os.environ.get(k) for k in REQUIRED):
     raise SystemExit('Missing FTP configuration')
 def get(path):
-    url = BASE + '/' + path + '?release=' + BUILD + '&t=' + secrets.token_hex(6)
+    url = BASE + '/' + path + ('&' if '?' in path else '?') + 'release=' + BUILD + '&t=' + secrets.token_hex(6)
     request = urllib.request.Request(url, headers={'Cache-Control':'no-cache','User-Agent':'KhaibFootball-Deploy'})
     with urllib.request.urlopen(request, timeout=15) as response:
         target = urllib.parse.urlparse(response.geturl())
