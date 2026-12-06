@@ -284,7 +284,7 @@ function renderManagerHeader(){
  for(const node of document.querySelectorAll('[data-club-header]'))node.textContent=signedIn&&c?c.name:'';
  for(const node of document.querySelectorAll('[data-new-career]'))node.hidden=!!account||!!state.ownership||restoreFailed;
  if(by('home-choices')){by('home-choices').hidden=!!account||!!state.ownership||restoreFailed;const resume=by('continue-career');resume.hidden=!(signedIn||(!account&&state.ownership));resume.href=signedIn?'/career.html?view=squad':'/career.html?view=manager';resume.textContent=signedIn?'Продолжить карьеру →':'Завершить регистрацию →';}
- if(by('home-owned')){by('home-owned').hidden=!signedIn||!c;if(signedIn&&c){by('home-owned-name').textContent=c.name;by('home-owned-note').textContent=divisionName(c)+' · локальная демоверсия';}}
+ if(by('home-owned')){by('home-owned').hidden=!signedIn||!c;if(signedIn&&c){by('home-owned-name').textContent=c.name;by('home-owned-note').textContent=divisionName(c)+' · демоверсия';by('home-owned-crest').replaceChildren(clubEmblem(c));}else{by('home-owned-name').textContent='';by('home-owned-note').textContent='';by('home-owned-crest').replaceChildren();}}
 }
 for(const b of document.querySelectorAll('[data-logout]'))b.onclick=async()=>{if(await gameConfirm('Выйти из локального профиля? Клуб и карьера сохранятся.',null,'Выход'))logout();};
 renderManagerHeader();
