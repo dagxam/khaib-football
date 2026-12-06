@@ -60,6 +60,15 @@ try {
  }
  $a=account($db);
  if(!is_string($v['csrf']??null)||!hash_equals($_SESSION['csrf']??'', $v['csrf']))fail(403,'Сессия устарела.');
+ if($action==='reset-career'){
+   $rev=$v['revision']??null;if(!is_int($rev)||$rev<1||($v['confirm']??null)!=='reset-career')fail(422,'Требуется подтверждение сброса.');
+   $db->beginTransaction();$q=$db->prepare('SELECT career_json,revision FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$a['id']]);$row=$q->fetch();
+   if(!$row||(int)$row['revision']!==$rev){$db->rollBack();fail(409,'Карьера изменена на другом устройстве.');}
+   $old=json_decode($row['career_json'],true,512,JSON_THROW_ON_ERROR);if(empty($old['ownership'])||!empty($old['pendingMatch'])){$db->rollBack();fail(422,'Нет клуба или матч не завершён.');}
+   $clean=['schema'=>8,'manager'=>$old['manager'],'club'=>null,'selected'=>null,'ownership'=>null,'crests'=>(object)[],'customLogos'=>(object)[],'crestOperations'=>[],'draft'=>null];
+   $q=$db->prepare('UPDATE kf_accounts SET career_json=?,revision=revision+1 WHERE id=? AND revision=?');$q->execute([json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$a['id'],$rev]);
+   $q=$db->prepare('DELETE FROM kf_career_credits WHERE account_id=?');$q->execute([$a['id']]);$db->commit();reply(200,['ok'=>true,'revision'=>$rev+1]);
+ }
  if($action==='rename-login'){
    throttle($db,'login');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);
    $rev=$v['revision']??null;if(!is_int($rev)||$rev<1)fail(422,'Некорректная версия сохранения.');
