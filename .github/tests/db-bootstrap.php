@@ -1,0 +1,4 @@
+<?php
+require __DIR__.'/../../public/api/db-bootstrap.php';
+function ck($v,$m){if(!$v)throw new RuntimeException($m);}
+ck(function_exists('kf_db'),'shared connection');ck(kf_db_reason(new RuntimeException('configuration_missing'))==='configuration_missing','missing config');ck(kf_db_reason(new RuntimeException('secret value'))==='server_error','no secrets');$e=new PDOException('secret');$e->errorInfo=['HY000',1045,'secret'];ck(kf_db_reason($e)==='access_denied','auth diagnosis');$e->errorInfo=['HY000',1142,'secret'];ck(kf_db_reason($e)==='schema_permission','DDL diagnosis');$h=file_get_contents(__DIR__.'/../../public/admin.html');ck(strpos($h,'assets/update.js?v=development')!==false&&strpos($h,'id="update"')!==false&&strpos($h,'id="reload"')!==false,'admin updater');echo "PASS shared configuration diagnostics and admin updater\n";

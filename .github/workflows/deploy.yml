@@ -40,6 +40,8 @@ jobs:
           node .github/tests/transfer-market.cjs
           node .github/tests/manager.cjs
           node .github/tests/local-entry.cjs
+          php -l public/api/db-bootstrap.php
+          php .github/tests/db-bootstrap.php
           php -l public/api/account.php
           php -l public/api/world.php
           php -l public/api/world-store.php

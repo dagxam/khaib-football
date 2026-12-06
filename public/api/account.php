@@ -7,13 +7,8 @@ header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex');
 function reply(int $status,array $data): void {http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
 function fail(int $status,string $msg): void {reply($status,['ok'=>false,'error'=>$msg]);}
-function db(): PDO {
- $path=dirname(__DIR__,2).'/khaib-football-db.php';
- if(!is_file($path))throw new RuntimeException('configuration_missing');
- $c=require $path;
- if(!is_array($c)||!isset($c['host'],$c['database'],$c['user'],$c['password']))throw new RuntimeException('configuration_invalid');
- return new PDO('mysql:host='.$c['host'].';port='.(int)($c['port']??3306).';dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_TIMEOUT=>5]);
-}
+require_once __DIR__.'/db-bootstrap.php';
+function db(): PDO {return kf_db();}
 function loginName($v): string {if(!is_string($v)||!preg_match('/^[a-zа-яё0-9_.-]{3,32}$/u',$v))fail(422,'Некорректный логин.');return $v;}
 function passwordInput($v): string {if(!is_string($v)||strlen($v)<10||strlen($v)>72||strpos($v,"\0")!==false)fail(422,'Пароль: 10–72 байта.');return $v;}
 function careerJson($v): string {
@@ -37,11 +32,10 @@ function userData(array $a): array {return ['id'=>(string)$a['id'],'login'=>$a['
 function establish(string $id): void {session_regenerate_id(true);$_SESSION=['uid'=>$id,'csrf'=>bin2hex(random_bytes(32))];}
 $action=$_GET['action']??'health';
 if($action==='health'&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'){
- if(!is_file(dirname(__DIR__,2).'/khaib-football-db.php'))reply(200,['ok'=>true,'protocol'=>1,'mode'=>'setup']);
- try{$db=db();$db->query('SELECT id FROM kf_accounts LIMIT 0');$db->query('SELECT bucket FROM kf_auth_limits LIMIT 0');reply(200,['ok'=>true,'protocol'=>1,'mode'=>'ready']);}catch(Throwable $e){reply(200,['ok'=>true,'protocol'=>1,'mode'=>'unavailable']);}
+ try{$db=db();kf_account_schema($db);reply(200,['ok'=>true,'protocol'=>1,'mode'=>'ready']);}catch(Throwable $e){$reason=kf_db_reason($e);reply(200,['ok'=>true,'protocol'=>1,'mode'=>$reason==='configuration_missing'?'setup':'unavailable','reason'=>$reason]);}
 }
 try {
- $db=db();ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
+ $db=db();kf_account_schema($db);ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
  session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_start();
  $method=$_SERVER['REQUEST_METHOD']??'GET';
  if($action==='me'&&$method==='GET'){if(empty($_SESSION['uid']))reply(200,['ok'=>true,'user'=>null]);reply(200,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);}

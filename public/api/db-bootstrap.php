@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+// Configuration stays outside the public document root. Never accept credentials from HTTP.
+function kf_config(): array {
+ $path=dirname(__DIR__,2).'/khaib-football-db.php';
+ if(is_file($path)){$c=require $path;}else{
+  $host=getenv('KF_DB_HOST');$name=getenv('KF_DB_NAME');$user=getenv('KF_DB_USER');$password=getenv('KF_DB_PASSWORD');
+  if($host===false||$name===false||$user===false||$password===false)throw new RuntimeException('configuration_missing');
+  $c=['host'=>$host,'database'=>$name,'user'=>$user,'password'=>$password,'port'=>getenv('KF_DB_PORT')?:3306];
+ }
+ if(!is_array($c)||!isset($c['host'],$c['database'],$c['user'],$c['password'])||!is_string($c['host'])||!is_string($c['database'])||!is_string($c['user'])||!is_string($c['password'])||$c['host']===''||$c['database']===''||$c['user']===''||preg_match('/[;\x00-\x1f]/',$c['host'].$c['database'])||!preg_match('/^[a-zA-Z0-9_-]+$/D',$c['database']))throw new RuntimeException('configuration_invalid');
+ $port=filter_var($c['port']??3306,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>65535]]);if($port===false)throw new RuntimeException('configuration_invalid');$c['port']=$port;
+ return $c;
+}
+function kf_db(): PDO {$c=kf_config();return new PDO('mysql:host='.$c['host'].';port='.$c['port'].';dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_TIMEOUT=>5]);}
+function kf_ensure_table(PDO $db,string $name,string $ddl): void {
+ try{$db->query('SELECT 1 FROM '.$name.' LIMIT 0');}
+ catch(PDOException $e){if($e->getCode()!=='42S02')throw $e;$db->exec($ddl);}
+}
+function kf_account_schema(PDO $db): void {
+ kf_ensure_table($db,'kf_accounts','CREATE TABLE IF NOT EXISTS kf_accounts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,login VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,career_json MEDIUMTEXT NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+ kf_ensure_table($db,'kf_auth_limits','CREATE TABLE IF NOT EXISTS kf_auth_limits (bucket CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,window_no BIGINT UNSIGNED NOT NULL,attempts INT UNSIGNED NOT NULL,PRIMARY KEY(bucket,window_no),KEY(window_no)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+function kf_admin_schema(PDO $db): void {kf_ensure_table($db,'kf_admin_auth','CREATE TABLE IF NOT EXISTS kf_admin_auth (id TINYINT UNSIGNED PRIMARY KEY,password_hash VARCHAR(255) NOT NULL,epoch INT UNSIGNED NOT NULL DEFAULT 1) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}
+function kf_world_schema(PDO $db): void {kf_ensure_table($db,'kf_online_world','CREATE TABLE IF NOT EXISTS kf_online_world (id TINYINT UNSIGNED NOT NULL PRIMARY KEY,version BIGINT UNSIGNED NOT NULL DEFAULT 1,world_json MEDIUMTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}
+function kf_db_reason(Throwable $e): string {if($e instanceof PDOException){$n=(int)($e->errorInfo[1]??0);if(in_array($n,[1044,1045,1698],true))return 'access_denied';if($n===1049)return 'database_missing';if(in_array($n,[1142,1143,1227],true))return 'schema_permission';return 'connection_or_schema';}if($e instanceof RuntimeException&&in_array($e->getMessage(),['configuration_missing','configuration_invalid'],true))return $e->getMessage();return 'server_error';}
+function kf_db_message(string $reason): string {return ['configuration_missing'=>'MySQL не настроена: отсутствует приватный файл подключения.','configuration_invalid'=>'Некорректная конфигурация подключения MySQL.','access_denied'=>'MySQL отклонила учётные данные или доступ к базе.','database_missing'=>'Указанная база MySQL не существует.','schema_permission'=>'Недостаточно прав MySQL для создания таблиц.','connection_or_schema'=>'Не удалось подключиться к MySQL или проверить таблицы.','server_error'=>'Внутренняя ошибка сервера.'][$reason]??'MySQL недоступна.';}

@@ -115,6 +115,7 @@ def main():
             print('PASS icon FTP bytes: ' + dest)
         # Retire only explicitly supplied old starter crests; never delete user uploads.
         ensure_dir(ftp, 'api')
+        sync_asset(ftp,'api/db-bootstrap.php',(ROOT/'api/db-bootstrap.php').read_bytes())
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
         sync_asset(ftp,'api/world-store.php',(ROOT/'api/world-store.php').read_bytes())
         sync_asset(ftp,'api/admin.php',(ROOT/'api/admin.php').read_bytes())
@@ -127,21 +128,26 @@ def main():
             if attempt==5: raise RuntimeError('PHP account health check failed; no release marker published')
             time.sleep(3)
         print('PASS account PHP endpoint; database mode: '+health['mode'])
+        if health['mode']!='ready':
+            print('::warning::MySQL is NOT ready: '+str(health.get('reason','unknown'))+'; publishing frontend and update marker only, server gameplay not verified')
+        admin_health=json.loads(get('api/admin.php?action=health'))
+        if admin_health.get('mode')!=health['mode'] and health['mode']=='ready': raise RuntimeError('Admin database readiness check failed')
+        print('Admin database mode: '+str(admin_health.get('mode','unknown')))
         if health['mode']=='ready':
             world=json.loads(get('api/world.php'))
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
             print('PASS shared MySQL world: 80 clubs')
         online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
-        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').encode()
+        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         upload(ftp,'admin.html',admin)
         verify('admin.html',admin)
-        if health['mode']=='ready':
-            try:
-                get('api/admin.php')
-            except urllib.error.HTTPError as exc:
-                if exc.code!=401: raise
-            else:
-                raise RuntimeError('Admin endpoint permits unauthenticated access')
+        try:
+            get('api/admin.php')
+        except urllib.error.HTTPError as exc:
+            if exc.code!=401: raise
+        else:
+            raise RuntimeError('Admin endpoint permits unauthenticated access')
+        print('PASS admin anonymous access rejected')
         upload(ftp,'online.html',online)
         verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
@@ -176,7 +182,10 @@ def main():
         version = (json.dumps({'version':BUILD})+'\n').encode()
         upload(ftp,'version.json',version)
         verify('version.json',version)
-        print('PASS: production home and version marker match this commit.')
+        for page in ('index.html','career.html','online.html','admin.html'):
+            body=get(page)
+            if ('assets/update.'+BUILD[:12]+'.js').encode() not in body or ('content="'+BUILD+'"').encode() not in body or b'id="update"' not in body: raise RuntimeError('Update notification missing: '+page)
+        print('PASS all four pages and update marker match this commit.')
     finally:
         ftp.close()
 if __name__ == '__main__':
