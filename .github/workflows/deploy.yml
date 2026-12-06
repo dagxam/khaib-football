@@ -30,6 +30,7 @@ jobs:
           node .github/tests/economy.cjs
           node .github/tests/ownership.cjs
           node .github/tests/squad.cjs
+          node .github/tests/squad-management.cjs
           node .github/tests/real-standings.cjs
           node .github/tests/club-crests.cjs
           node .github/tests/sport.cjs
