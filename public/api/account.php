@@ -12,7 +12,7 @@ function db(): PDO {return kf_db();}
 function loginName($v): string {if(!is_string($v)||!preg_match('/^[a-zа-яё0-9_.-]{3,32}$/u',$v))fail(422,'Некорректный логин.');return $v;}
 function passwordInput($v): string {if(!is_string($v)||strlen($v)<10||strlen($v)>72||strpos($v,"\0")!==false)fail(422,'Пароль: 10–72 байта.');return $v;}
 function careerJson($v): string {
- if(!is_array($v)||($v['schema']??null)!==8||!is_array($v['ownership']??null)||!is_array($v['manager']??null))fail(422,'Некорректное сохранение демокарьеры.');
+ if(!is_array($v)||($v['schema']??null)!==8||(!array_key_exists('ownership',$v)||($v['ownership']!==null&&!is_array($v['ownership'])))||!is_array($v['manager']??null))fail(422,'Некорректное сохранение демокарьеры.');
  unset($v['localAccount']);
  $json=json_encode($v,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
  if(strlen($json)>2097152)fail(413,'Сохранение превышает 2 МБ.');
