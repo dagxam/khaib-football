@@ -152,7 +152,7 @@ function playerRating(p){const w=WEIGHTS[p.position];return Math.round(Object.ke
 function ratingTier(r){return r>=90?'gold':r>=80?'red':r>=65?'silver':r>=40?'green':'bronze';}
 function playerTier(p){return ratingTier(p.rating);}
 function markValue(node,value){node.dataset.tier=ratingTier(value);node.classList.add('quality-value');return node;}
-function statValue(tag,cls,value){return markValue(el(tag,cls,String(value)),value);}
+function statValue(tag,cls,value){const node=document.createElement(tag);if(cls)node.className=cls;node.textContent=String(value);return markValue(node,value);}
 function statPair(node,a,b,separator=' / '){node.replaceChildren(statValue('span','',a),document.createTextNode(separator),statValue('span','',b));return node;}
 function statChange(node,a,b){return a===b?markValue(node,b):statPair(node,a,b,' → ');}
 function playerClass(r){return ({gold:'Золотой',red:'Красный',silver:'Серебряный',green:'Зелёный',bronze:'Бронзовый'})[ratingTier(r)];}
