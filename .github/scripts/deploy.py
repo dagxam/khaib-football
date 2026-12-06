@@ -151,7 +151,7 @@ def main():
             print('::warning::MySQL is NOT ready: '+str(health.get('reason','unknown'))+'; publishing frontend and update marker only, server gameplay not verified')
         admin_health=json.loads(get('api/admin.php?action=health'))
         if admin_health.get('mode')!=health['mode'] and health['mode']=='ready': raise RuntimeError('Admin database readiness check failed')
-        print('Admin database mode: '+str(admin_health.get('mode','unknown'))+'; reason: '+str(admin_health.get('reason','none')))
+        print('Admin database mode: '+str(admin_health.get('mode','unknown'))+'; reason: '+str(admin_health.get('reason','none'))+'; mysql_code: '+str(admin_health.get('mysql_code','none'))+'; configured target matches: '+str(admin_health.get('configuration_target_matches','not reported')))
         if health['mode']=='ready':
             world=json.loads(get('api/world.php'))
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
