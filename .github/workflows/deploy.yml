@@ -55,6 +55,7 @@ jobs:
           node .github/tests/route-layout.cjs
           node .github/tests/club-windows.cjs
           node .github/tests/tactic-drag.cjs
+          node .github/tests/numeric-tactics.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
