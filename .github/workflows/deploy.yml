@@ -56,6 +56,7 @@ jobs:
           node .github/tests/live-match.cjs
           node .github/tests/interactive-match.cjs
           node .github/tests/interactive-match-ui.cjs
+          node .github/tests/visual-rosters.cjs
           node .github/tests/club-dashboard.cjs
           node .github/tests/route-layout.cjs
           node .github/tests/club-windows.cjs
