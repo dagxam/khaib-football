@@ -74,6 +74,7 @@ try {
  if($method==='POST'&&(!$uid||!is_string($csrf)||!is_string($input['csrf']??null)||!hash_equals($csrf,$input['csrf'])))kf_reply(403,['ok'=>false,'error'=>'Войди в игру или обнови сессию.']);
  kf_world_schema($db);
  $db->beginTransaction();$row=$db->query('SELECT version,world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();if(!$row){$new=kf_init(bin2hex(random_bytes(24)));$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
+ if($method==='POST'){$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$uid]);if(!$q->fetchColumn()){$db->rollBack();kf_reply(401,['ok'=>false,'error'=>'Профиль удалён или сессия устарела.']);}}
  $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$catalogChanged=kf_apply_catalog($w);$shopChanged=kf_store_init($w);$changed=kf_tick($w,time())||$catalogChanged||$shopChanged;
  if($action==='claim'){kf_claim($w,$uid,(string)($input['club']??''));$changed=true;}
  if($action==='ready'){kf_ready($w,$uid,(string)($input['event']??''),(string)($input['style']??''));$changed=true;}

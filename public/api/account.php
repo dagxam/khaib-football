@@ -60,6 +60,20 @@ try {
  }
  $a=account($db);
  if(!is_string($v['csrf']??null)||!hash_equals($_SESSION['csrf']??'', $v['csrf']))fail(403,'Сессия устарела.');
+ if($action==='delete-profile'){
+   if(($v['confirmation']??null)!=='УДАЛИТЬ ПРОФИЛЬ')fail(422,'Подтверди удаление профиля.');
+   throttle($db,'login');$password=passwordInput($v['password']??null);
+   kf_world_schema($db);$db->beginTransaction();
+   $world=$db->query('SELECT world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();
+   $q=$db->prepare('SELECT password_hash FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$a['id']]);$hash=$q->fetchColumn();
+   if(!$hash||!password_verify($password,$hash)){$db->rollBack();fail(401,'Неверный пароль.');}
+   if($world){$w=json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR);$changed=false;foreach($w['clubs'] as $id=>&$club){if((string)($club['owner']??'')!==(string)$a['id'])continue;$club['owner']=null;unset($club['managerAvatar'],$club['managerInitials'],$club['logo']);$changed=true;
+     if(!empty($w['event']['matches'])&&!$w['event']['complete'])foreach($w['event']['matches'] as &$m){if($m['hg']!==null)continue;$m['humans']=array_values(array_filter($m['humans'],fn($x)=>$x!==$id));unset($m['styles'][$id]);}unset($m);
+   }unset($club);if($changed){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);}}
+   $q=$db->prepare('DELETE FROM kf_career_credits WHERE account_id=?');$q->execute([$a['id']]);
+   $q=$db->prepare('DELETE FROM kf_accounts WHERE id=?');$q->execute([$a['id']]);$db->commit();
+   $_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);
+ }
  if($action==='reset-career'){
    $rev=$v['revision']??null;if(!is_int($rev)||$rev<1||($v['confirm']??null)!=='reset-career')fail(422,'Требуется подтверждение сброса.');
    $db->beginTransaction();$q=$db->prepare('SELECT career_json,revision FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$a['id']]);$row=$q->fetch();
