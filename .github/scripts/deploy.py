@@ -96,7 +96,7 @@ def main():
             except ftplib.error_perm: pass
         ensure_dir(ftp, 'assets')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','style.css','app.js','update.js','online.js'):
+        for name in ('logo.svg','style.css','app.js','update.js','online.js','admin.js'):
             data = (ROOT/'assets'/name).read_bytes()
             dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
             upload(ftp, dest, data)
@@ -116,6 +116,8 @@ def main():
         # Retire only explicitly supplied old starter crests; never delete user uploads.
         ensure_dir(ftp, 'api')
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
+        sync_asset(ftp,'api/world-store.php',(ROOT/'api/world-store.php').read_bytes())
+        sync_asset(ftp,'api/admin.php',(ROOT/'api/admin.php').read_bytes())
         sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
         for attempt in range(6):
             try:
@@ -130,6 +132,16 @@ def main():
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
             print('PASS shared MySQL world: 80 clubs')
         online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').encode()
+        upload(ftp,'admin.html',admin)
+        verify('admin.html',admin)
+        if health['mode']=='ready':
+            try:
+                get('api/admin.php')
+            except urllib.error.HTTPError as exc:
+                if exc.code!=401: raise
+            else:
+                raise RuntimeError('Admin endpoint permits unauthenticated access')
         upload(ftp,'online.html',online)
         verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
