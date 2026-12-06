@@ -39,6 +39,8 @@ jobs:
           node .github/tests/transfer-market.cjs
           node .github/tests/manager.cjs
           node .github/tests/local-entry.cjs
+          php -l public/api/account.php
+          node .github/tests/cloud-entry.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons

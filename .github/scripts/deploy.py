@@ -120,6 +120,16 @@ def main():
             sync_asset(ftp, dest, data)
             verify(dest, data)
             print('PASS club crest HTTPS: ' + dest)
+        ensure_dir(ftp, 'api')
+        sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
+        for attempt in range(6):
+            try:
+                health=json.loads(get('api/account.php'))
+                if health.get('protocol')==1 and health.get('mode') in ('setup','ready','unavailable'): break
+            except Exception: pass
+            if attempt==5: raise RuntimeError('PHP account health check failed; no release marker published')
+            time.sleep(3)
+        print('PASS account PHP endpoint; database mode: '+health['mode'])
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
