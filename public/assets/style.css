@@ -44,3 +44,58 @@
 @media(prefers-reduced-motion:reduce){.career-v2 #club-grid .market-card:hover,.landing-v2 .choice:hover{transform:none}}
 
 /* Sports market v3 */.transfer-overview{background:radial-gradient(ellipse at 90% 0,#456b3d66,transparent 65%),linear-gradient(115deg,#294735,#17251d);border-color:#466048}.transfer-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.transfer-tabs button{min-height:44px;padding:8px;font-size:12px}.transfer-filters{grid-template-columns:repeat(5,minmax(0,1fr))}.transfer-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.market-v3-card{display:flex;flex-direction:column;gap:12px;padding:16px;background:linear-gradient(145deg,#253b2d,#18251d);border-color:#3b5540}.market-v3-card .transfer-head{min-height:36px;padding-bottom:9px;border-bottom:1px solid #405344}.player-rating-row{display:flex;align-items:center;gap:10px}.player-rating-row>div:last-child{min-width:0}.player-rating-row h3{font-size:17px;overflow-wrap:anywhere;margin:0}.player-rating-row p{margin:3px 0}.player-rating-tile{display:grid;place-items:center;background:#b6f66c;color:#152218;border-radius:10px;min-width:56px;padding:8px;line-height:1.15}.player-rating-tile strong{font-size:25px;font-weight:900}.player-rating-tile small{font-size:10px;font-weight:800}.player-potential{color:#b6f66c;font-size:11px}.market-skills{display:grid;grid-template-columns:1fr 1fr;gap:8px}.market-skills small{font-size:11px;color:#b6c7b7}.market-v3-card .market-price-block{margin-top:auto}.market-v3-card .button{min-height:42px;font-size:12px;padding:8px}.scout-controls{display:flex;gap:14px;align-items:end;margin:16px 0}.scout-controls label{flex:1}.scout-controls select{margin:6px 0 0}.scout-report-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 0}.promotion-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;border-top:1px solid #405544;padding:12px 0}.promotion-direct td:first-child{color:#b6f66c;background:#345437}.promotion-playoff td:first-child{color:#e6c369;background:#50462a}.promotion-relegate td:first-child{color:#ffad9d;background:#56352f}.promotion-panel .button{margin:5px}.promotion-panel h2{margin:0}@media(max-width:900px){.transfer-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.transfer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.transfer-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:550px){.transfer-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.transfer-grid{grid-template-columns:1fr}.transfer-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.scout-controls{display:grid}.promotion-row{grid-template-columns:1fr}.market-v3-card{padding:13px}}
+
+/* Compact transfer market — scoped to this section; scout cards unchanged. */
+.career-v2[data-view=transfers] #career-title{display:none}
+.career-v2[data-view=transfers] .career-top{margin:6px 0 12px}
+.career-v2[data-view=transfers] #transfers{padding-top:0}
+#transfers .transfer-compact-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px}
+#transfers .transfer-compact-heading h2{font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.045em;margin:0}
+#transfers .transfer-compact-heading p{margin:3px 0 0;font-size:11px}
+#transfers .transfer-balance{font-size:16px;gap:5px}
+#transfers .transfer-metrics{display:flex;flex-wrap:wrap;gap:6px;background:#19271e;border:1px solid #354c3b;border-radius:9px;padding:7px 11px;margin:0 0 8px}
+#transfers .transfer-metrics>div{display:flex;gap:7px;align-items:center;padding:1px 9px 1px 0;border-right:1px solid #3c5041}
+#transfers .transfer-metrics>div:last-child{border-right:0}
+#transfers .transfer-metrics span{font-size:11px}
+#transfers .transfer-metrics strong{font-size:15px;color:#b6f66c;line-height:1.3}
+#transfers .transfer-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+#transfers .transfer-tabs button{flex:1;min-width:max-content;min-height:36px;padding:6px 10px;font-size:12px}
+#transfers .transfer-filters{display:flex;flex-wrap:wrap;align-items:end;gap:7px;padding:8px 10px;margin:0 0 7px;border-radius:9px}
+#transfers .transfer-filters label{flex:1 1 110px;min-width:0;font-size:10px;line-height:1.2}
+#transfers .transfer-filters label[for=transfer-search]{flex:1.5 1 160px}
+#transfers .transfer-filters input,#transfers .transfer-filters select{height:35px;min-height:35px;padding:5px 8px;margin:4px 0 0;font-size:12px}
+#transfer-empty,#transfer-count,#transfer-message{font-size:11px;margin:5px 0 8px}
+#transfer-message:empty{display:none}
+#transfer-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
+#transfer-grid .market-v3-card{padding:10px;gap:7px;border-radius:10px;min-width:0;box-shadow:none}
+#transfer-grid .transfer-head{min-height:25px;padding-bottom:5px;gap:6px}
+#transfer-grid .transfer-head>.source-crest,#transfer-grid .transfer-head>.emblem,#transfer-grid .transfer-head>.uploaded-crest{width:24px;height:24px;padding:2px}
+#transfer-grid .transfer-head .small,#transfer-grid .free-agent-tag{font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+#transfer-grid .player-rating-row{gap:8px;min-height:49px}
+#transfer-grid .player-rating-tile{min-width:42px;padding:5px;border-radius:7px}
+#transfer-grid .player-rating-tile strong{font-size:20px}
+#transfer-grid .player-rating-tile small{font-size:9px}
+#transfer-grid .player-rating-row h3{font-size:14px;line-height:1.2}
+#transfer-grid .player-rating-row p{font-size:10px;margin:2px 0;line-height:1.25}
+#transfer-grid .player-potential{font-size:10px;display:block}
+#transfer-grid .market-player-details{padding:2px 0;border-bottom:1px solid #3b5040}
+#transfer-grid .market-player-details summary{font-size:10px;color:#bdcbbb;cursor:pointer;min-height:25px;line-height:25px}
+#transfer-grid .market-player-details .market-skills{gap:5px;padding:3px 0 8px}
+#transfer-grid .market-skills small{font-size:10px}
+#transfer-grid .market-skills .skill-meter{height:4px}
+#transfer-grid .market-price-block{border:0;padding:0;margin:0;text-align:left;min-width:0}
+#transfer-grid .market-price-block>small{font-size:9px;line-height:1.2;display:block}
+#transfer-grid .market-price-block .club-price{font-size:17px;gap:4px;white-space:nowrap}
+#transfer-grid .market-price-block .coin-mark{width:18px;height:18px;flex-shrink:0}
+#transfer-grid .market-deal-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}
+#transfer-grid .market-deal-footer>.button{width:auto;flex-shrink:0;min-height:33px;padding:6px 10px;font-size:11px}
+#transfer-grid .market-v3-card>.button{min-height:34px;padding:6px 8px;font-size:11px;margin:0;white-space:normal}
+#transfer-grid .market-v3-card>p{margin:0;font-size:11px}
+#transfers .transfer-rules{margin-top:15px;padding:8px 10px;border-top:1px solid #354b3a;color:#b0c0b2;font-size:11px}
+#transfers .transfer-rules summary{cursor:pointer;font-weight:700}
+#transfers .transfer-rules p{margin:5px 0;font-size:11px}
+#transfers #transfer-pagination{padding-top:9px;font-size:12px}
+#transfers #transfer-pagination .button{padding:6px 12px;min-height:34px;font-size:12px}
+@media(max-width:1100px){#transfer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){#transfer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#transfers .transfer-tabs button{flex:1 1 29%}#transfers .transfer-filters label{flex:1 1 42%}}
+@media(max-width:460px){#transfer-grid{grid-template-columns:minmax(0,1fr)}#transfer-grid .market-v3-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;padding:9px 10px}#transfer-grid .transfer-head{grid-column:1/-1;min-height:23px}#transfer-grid .player-rating-row{grid-column:1;grid-row:2}#transfer-grid .market-deal-footer{grid-column:2;grid-row:2;flex-direction:column;align-items:end;justify-content:center}#transfer-grid .market-deal-footer>.button{min-height:36px;width:100%}#transfer-grid .market-player-details{grid-column:1/-1;grid-row:3}#transfer-grid .market-v3-card>.button,#transfer-grid .market-v3-card>p{grid-column:1/-1}#transfer-grid[data-tab=sell] .market-deal-footer,#transfer-grid[data-tab=loans] .market-price-block{grid-column:2;grid-row:2}#transfers .transfer-tabs button{min-height:38px;font-size:11px}#transfers .transfer-metrics{padding:5px 7px}#transfers .transfer-metrics>div{padding-right:5px}#transfers .transfer-balance{font-size:13px}}
