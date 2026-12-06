@@ -35,17 +35,18 @@ if($action==='health'&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'){
  try{$db=db();kf_account_schema($db);reply(200,['ok'=>true,'protocol'=>1,'mode'=>'ready']);}catch(Throwable $e){$reason=kf_db_reason($e);reply(200,['ok'=>true,'protocol'=>1,'mode'=>$reason==='configuration_missing'?'setup':'unavailable','reason'=>$reason]);}
 }
 try {
- $db=db();kf_account_schema($db);ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
+ $db=db();kf_account_schema($db);kf_credit_schema($db);ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
  session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_start();
  $method=$_SERVER['REQUEST_METHOD']??'GET';
  if($action==='me'&&$method==='GET'){if(empty($_SESSION['uid']))reply(200,['ok'=>true,'user'=>null]);reply(200,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);}
+ if($action==='credits'&&$method==='GET'){$a=account($db);reply(200,['ok'=>true,'credits'=>kf_career_credits($db,(string)$a['id'])]);}
  if($method!=='POST')fail(405,'Метод не поддерживается.');
  if(($_SERVER['HTTP_ORIGIN']??'')!=='https://football.khaib.ru'||stripos($_SERVER['CONTENT_TYPE']??'','application/json')!==0)fail(403,'Запрос отклонён.');
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2300000)fail(413,'Запрос слишком большой.');
  $input=file_get_contents('php://input',false,null,0,2300001);if(strlen($input)>2300000)fail(413,'Запрос слишком большой.');
  $v=json_decode($input,true,512,JSON_THROW_ON_ERROR);if(!is_array($v))fail(400,'Некорректный запрос.');
  if($action==='register'){
-   throttle($db,'register');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);$career=careerJson($v['career']??null);
+   throttle($db,'register');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);$career=careerJson($v['career']??null);if(kf_credit_actions(json_decode($career,true)))fail(422,'Начисления доступны только существующему аккаунту.');
    $hash=password_hash($password,PASSWORD_DEFAULT);if(!$hash)throw new RuntimeException('hash');
    try{$q=$db->prepare('INSERT INTO kf_accounts(login,password_hash,career_json,created_at) VALUES(?,?,?,NOW())');$q->execute([$login,$hash,$career]);}catch(PDOException $e){if($e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
    establish((string)$db->lastInsertId());reply(201,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
@@ -65,7 +66,7 @@ try {
    if($login===$a['login'])fail(422,'Логин не изменён.');
    $q=$db->prepare('SELECT password_hash FROM kf_accounts WHERE id=?');$q->execute([$a['id']]);$hash=$q->fetchColumn();if(!$hash||!password_verify($password,$hash))fail(401,'Неверный пароль.');
    $career=careerJson($v['career']??null);
-   $before=json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR);$after=json_decode($career,true,512,JSON_THROW_ON_ERROR);
+   $before=json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR);$after=json_decode($career,true,512,JSON_THROW_ON_ERROR);kf_validate_credits($db,(string)$a['id'],$after,$before);
    $balance=$before['wallet']['balance']??null;$nextBalance=$after['wallet']['balance']??null;
    if(!is_int($balance)||$balance<100||$nextBalance!==$balance-100||($after['careerJournal']['actions'][count($after['careerJournal']['actions']??[])-1]['type']??null)!=='login-fee')fail(422,'Некорректная оплата смены логина.');
    try{$q=$db->prepare('UPDATE kf_accounts SET login=?,career_json=?,revision=revision+1 WHERE id=? AND revision=?');$q->execute([$login,$career,$a['id'],$rev]);}catch(PDOException $e){if($e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
@@ -74,11 +75,11 @@ try {
  }
  if($action==='save'){
    $rev=$v['revision']??null;if(!is_int($rev)||$rev<1)fail(422,'Некорректная версия сохранения.');
-   $career=careerJson($v['career']??null);
+   $career=careerJson($v['career']??null);kf_validate_credits($db,(string)$a['id'],json_decode($career,true,512,JSON_THROW_ON_ERROR),json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR));
    $q=$db->prepare('UPDATE kf_accounts SET career_json=?,revision=revision+1 WHERE id=? AND revision=?');$q->execute([$career,$a['id'],$rev]);
    if($q->rowCount()!==1)fail(409,'Карьера изменена на другом устройстве. Сохранение не перезаписано.');
    reply(200,['ok'=>true,'revision'=>$rev+1]);
  }
  if($action==='logout'){$_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);}
  fail(404,'Неизвестная операция.');
-}catch(JsonException $e){fail(400,'Некорректный JSON.');}catch(Throwable $e){error_log('KHAIB account API: '.get_class($e));fail(503,'Сервер аккаунтов временно недоступен.');}
+}catch(DomainException $e){fail(422,$e->getMessage());}catch(JsonException $e){fail(400,'Некорректный JSON.');}catch(Throwable $e){error_log('KHAIB account API: '.get_class($e));fail(503,'Сервер аккаунтов временно недоступен.');}
