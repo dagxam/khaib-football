@@ -67,6 +67,7 @@ jobs:
           node .github/tests/club-dashboard.cjs
           node .github/tests/route-layout.cjs
           node .github/tests/club-windows.cjs
+          node .github/tests/store-tabs.cjs
           node .github/tests/tactic-drag.cjs
           node .github/tests/numeric-tactics.cjs
           node .github/tests/tactic-rating-display.cjs
