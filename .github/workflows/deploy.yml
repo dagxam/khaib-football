@@ -44,6 +44,7 @@ jobs:
           node .github/tests/cloud-entry.cjs
           node .github/tests/entry-design.cjs
           node .github/tests/sport-expansion.cjs
+          node .github/tests/competitions.cjs
           node .github/tests/compact-market.cjs
           node .github/tests/home-treasury.cjs
           node .github/tests/club-workspace.cjs
