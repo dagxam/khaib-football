@@ -644,7 +644,8 @@ function initClubWindows(){
  if(!signedIn||!state.ownership||restoreFailed)return;
  workInitialized=true;for(const section of workSections)workContent.append(section);
  const current=new URL(location.href);
- if(!workRoutes.has(view)&&view!=='club'){current.searchParams.set('view','club');view='club';}
+ if(!workRoutes.has(view)&&view!=='club')view='club';
+ current.searchParams.set('view',view);
  navigateClub(current,{replace:true});
  document.addEventListener('click',event=>{if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;const link=event.target.closest('a[href]');if(!link||link.target==='_blank'||link.hasAttribute('download'))return;const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.pathname!=='/career.html')return;const dest=url.searchParams.get('view');if(dest!=='club'&&!workRoutes.has(dest))return;event.preventDefault();navigateClub(url);});
  workWindow.addEventListener('cancel',event=>{event.preventDefault();navigateClub(new URL('/career.html?view=club',location.href));});
