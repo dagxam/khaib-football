@@ -1,9 +1,17 @@
 <?php
 declare(strict_types=1);
 // Configuration stays outside the public document root. Never accept credentials from HTTP.
+function kf_config_path(): ?string {
+ $root=dirname(__DIR__,2);
+ foreach(['khaib-football-db-v2.php','khaib-football-db.php'] as $name){
+  $path=$root.'/'.$name;clearstatcache(true,$path);
+  if(is_file($path))return $path;
+ }
+ return null;
+}
 function kf_config(): array {
- $path=dirname(__DIR__,2).'/khaib-football-db.php';
- if(is_file($path)){$c=require $path;}else{
+ $path=kf_config_path();
+ if($path!==null){if(function_exists('opcache_invalidate'))@opcache_invalidate($path,true);$c=require $path;}else{
   $host=getenv('KF_DB_HOST');$name=getenv('KF_DB_NAME');$user=getenv('KF_DB_USER');$password=getenv('KF_DB_PASSWORD');
   if($host===false||$name===false||$user===false||$password===false)throw new RuntimeException('configuration_missing');
   $c=['host'=>$host,'database'=>$name,'user'=>$user,'password'=>$password,'port'=>getenv('KF_DB_PORT')?:3306];
@@ -27,4 +35,4 @@ function kf_db_reason(Throwable $e): string {if($e instanceof PDOException){$n=(
 function kf_db_message(string $reason): string {return ['configuration_missing'=>'MySQL не настроена: отсутствует приватный файл подключения.','configuration_invalid'=>'Некорректная конфигурация подключения MySQL.','authentication_denied'=>'MySQL отклонила авторизацию: проверь пользователя, пароль и разрешённый хост (1045/1698).','database_permission'=>'Пользователь MySQL не имеет доступа к выбранной базе (1044).','host_denied'=>'MySQL не разрешает подключение с этого хоста (1130).','auth_protocol'=>'Несовместимый метод авторизации MySQL/PHP.','connection_failed'=>'MySQL недоступна по указанному адресу или порту.','database_missing'=>'Указанная база MySQL не существует.','schema_permission'=>'Недостаточно прав MySQL для создания таблиц.','connection_or_schema'=>'Не удалось подключиться к MySQL или проверить таблицы.','server_error'=>'Внутренняя ошибка сервера.'][$reason]??'MySQL недоступна.';}
 
 // Safe public diagnostics: only numeric driver code and whether the configured target matches the requested new DB endpoint.
-function kf_db_diagnostic(Throwable $e): array {$out=[];if($e instanceof PDOException)$out['mysql_code']=(int)($e->errorInfo[1]??0);try{$c=kf_config();$out['configuration_target_matches']=$c['host']==='185.9.147.250'&&$c['port']===3312&&$c['database']==='football'&&$c['user']==='football05';$out['configuration_source']=is_file(dirname(__DIR__,2).'/khaib-football-db.php')?'private_file':'environment';}catch(Throwable $ignored){}return $out;}
+function kf_db_diagnostic(Throwable $e): array {$out=[];if($e instanceof PDOException)$out['mysql_code']=(int)($e->errorInfo[1]??0);try{$c=kf_config();$out['configuration_target_matches']=$c['host']==='185.9.147.250'&&$c['port']===3312&&$c['database']==='football'&&$c['user']==='football05';$path=kf_config_path();$out['configuration_source']=$path===null?'environment':(basename($path)==='khaib-football-db-v2.php'?'private_file_v2':'private_file');$out['configuration_fields_match']=['host'=>$c['host']==='185.9.147.250','port'=>$c['port']===3312,'database'=>$c['database']==='football','user'=>$c['user']==='football05'];}catch(Throwable $ignored){}return $out;}
