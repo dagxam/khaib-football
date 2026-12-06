@@ -1,0 +1,18 @@
+name: Advance shared football world
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: khaib-football-shared-world
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Advance due server events
+        run: |
+          curl --fail --silent --show-error --max-time 30 'https://football.khaib.ru/api/world.php?action=tick' | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["protocol"]==1; print("Season",d["season"],"round",d["round"])'

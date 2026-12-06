@@ -96,7 +96,7 @@ def main():
             except ftplib.error_perm: pass
         ensure_dir(ftp, 'assets')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','style.css','app.js','update.js'):
+        for name in ('logo.svg','style.css','app.js','update.js','online.js'):
             data = (ROOT/'assets'/name).read_bytes()
             dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
             upload(ftp, dest, data)
@@ -122,6 +122,7 @@ def main():
             print('PASS club crest HTTPS: ' + dest)
         ensure_dir(ftp, 'api')
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
+        sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
         for attempt in range(6):
             try:
                 health=json.loads(get('api/account.php'))
@@ -130,6 +131,13 @@ def main():
             if attempt==5: raise RuntimeError('PHP account health check failed; no release marker published')
             time.sleep(3)
         print('PASS account PHP endpoint; database mode: '+health['mode'])
+        if health['mode']=='ready':
+            world=json.loads(get('api/world.php'))
+            if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
+            print('PASS shared MySQL world: 80 clubs')
+        online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        upload(ftp,'online.html',online)
+        verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
