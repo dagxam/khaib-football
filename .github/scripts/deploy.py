@@ -113,13 +113,7 @@ def main():
             dest = 'assets/icons/' + icon.name
             if sync_asset(ftp, dest, data): verify(dest, data)
             print('PASS icon FTP bytes: ' + dest)
-        ensure_dir(ftp, 'assets/clubs')
-        for logo in sorted((ROOT/'assets/clubs').glob('*.webp')):
-            data = logo.read_bytes()
-            dest = 'assets/clubs/' + logo.name
-            sync_asset(ftp, dest, data)
-            verify(dest, data)
-            print('PASS club crest HTTPS: ' + dest)
+        # Retire only explicitly supplied old starter crests; never delete user uploads.
         ensure_dir(ftp, 'api')
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
         sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
@@ -147,6 +141,26 @@ def main():
         upload(ftp,'index.html',html)
         verify('index.html',html)
         verify('',html)
+        retired = ["arena","sasitli","tyube-bazgain","sana","bombey","kaspi-elsam","bahru-kada-2","birlik","buglen","tsumada","verdicta","nomad","sari-hum","gakvari","dorgeli","pyat-zvezd"]
+        for club_id in retired:
+            path = 'assets/clubs/' + club_id + '.webp'
+            try:
+                ftp.delete(path)
+            except ftplib.error_perm as exc:
+                if not str(exc).startswith('550'): raise
+            try:
+                ftp.retrbinary('RETR ' + path, lambda chunk: None)
+            except ftplib.error_perm as exc:
+                if not str(exc).startswith('550'): raise
+            else:
+                raise RuntimeError('Retired crest still present: ' + path)
+            try:
+                get(path)
+            except urllib.error.HTTPError as exc:
+                if exc.code not in (403, 404, 410): raise
+            else:
+                raise RuntimeError('Retired crest still publicly served: ' + path)
+        print('PASS 16 retired starter crest files absent from FTP and HTTPS')
         version = (json.dumps({'version':BUILD})+'\n').encode()
         upload(ftp,'version.json',version)
         verify('version.json',version)

@@ -7,13 +7,15 @@ const KF_CUP_AFTER=[2,6,10,14,18,22,26];
 const KF_CUP_LABELS=['Предварительный раунд','1/32 финала','1/16 финала','1/8 финала','Четвертьфинал','Полуфинал','Финал'];
 function kf_rand(string $key,int $n): int {return (int)(hexdec(substr(hash('sha256',$key),0,7))%$n);}
 function kf_shuffle(array $ids,string $seed): array {usort($ids,function($a,$b)use($seed){return strcmp(hash('sha256',$seed.'|'.$a),hash('sha256',$seed.'|'.$b))?:strcmp($a,$b);});return array_values($ids);}
+function kf_catalog(): array {return json_decode('{"1":["Барселона","Фламенго","Реал Мадрид","Арсенал","Ювентус","Пари Сен-Жермен","Байер Леверкузен","Ботафого","Бавария","Боруссия Дортмунд","Ливерпуль","Интер","Наполи","Манчестер Сити","Палмейрас","Атлетико Мадрид"],"2":["Шеффилд Юнайтед","Сандерленд","Лидс Юнайтед","Гамбург","Блэкберн Роверс","Пиза","Эльче","Карлсруэ","Сассуоло","Фортуна Дюссельдорф","Леванте","Реал Овьедо","Специя","Бернли","Кёльн","Эльверсберг"],"3":["Стокпорт Каунти","Рединг","Рексем","Блэкпул","Динамо Дрезден","Хаддерсфилд Таун","Мюнхен 1860","Линкольн Сити","Чарльтон Атлетик","Унтерхахинг","Саарбрюккен","Барнсли","Арминия Билефельд","Болтон Уондерерс","Ганза Росток","Бирмингем Сити"],"4":["Тулон","Хемницер","Понтеведра","Ноттс Каунти","Уолсолл","Порт Вейл","Донкастер Роверс","Локомотив Лейпциг","Колчестер Юнайтед","Честерфилд","Халлешер","Канн","Брэдфорд Сити","Грас","Карл Цейсс Йена","Нумансия"],"5":["Йорк Сити","Саутенд Юнайтед","Фрайталь","Ароса","Галифакс Таун","Истли","Олтрингем","Ауэрбах","Рочдейл","Кришов","Оуренсе","Сарриана","Барнет","Лион Дюшер","Форест Грин Роверс","Расинг Париж"]}',true,512,JSON_THROW_ON_ERROR);}
+function kf_apply_catalog(array &$w): bool {if(($w['catalogVersion']??0)===1)return false;$catalog=kf_catalog();foreach($w['clubs'] as $id=>&$c){if(!preg_match('/^kf-([1-5])-([0-9]{2})$/',$id,$m))continue;$l=(int)$m[1];$i=(int)$m[2]-1;if(isset($catalog[$l][$i]))$c['name']=$catalog[$l][$i];}unset($c);$w['catalogVersion']=1;return true;}
 function kf_init(string $seed): array {
  $prefix=['Атлас','Орион','Феникс','Гранит','Вектор','Титан','Нова','Эверест','Форвард','Спектр','Импульс','Кристалл','Вулкан','Альтаир','Гелиос','Шторм'];
  $suffix=['Юнайтед','Сити','Атлетик','Альянс','Олимп','Прайм','Виктория','Рейсинг','Элит','Арсенал'];$colors=['#b6f66c','#57a1ed','#e66a6a','#e6b35c','#a78bfa'];
  $combinations=[];foreach($prefix as $p)foreach($suffix as $s)$combinations[]=$p.' '.$s;
  $names=kf_shuffle($combinations,$seed.'names');$clubs=[];
  for($level=1;$level<=5;$level++)for($i=1;$i<=16;$i++){$id='kf-'. $level.'-'.str_pad((string)$i,2,'0',STR_PAD_LEFT);$clubs[$id]=['id'=>$id,'name'=>$names[($level-1)*16+$i-1],'level'=>$level,'origin'=>$level,'color'=>$colors[kf_rand($seed.$id,5)],'owner'=>null];}
- return ['schema'=>1,'seed'=>$seed,'season'=>1,'clubs'=>$clubs,'round'=>0,'cup'=>[],'super'=>[],'results'=>[],'event'=>null,'serial'=>0,'last'=>null];
+ $w=['schema'=>1,'seed'=>$seed,'season'=>1,'clubs'=>$clubs,'round'=>0,'cup'=>[],'super'=>[],'results'=>[],'event'=>null,'serial'=>0,'last'=>null];kf_apply_catalog($w);return $w;
 }
 function kf_roster(array $w,string $id): array {
  $club=$w['clubs'][$id]??null;if(!$club)throw new DomainException('Клуб не найден.');
@@ -70,7 +72,7 @@ try {
  if($method==='POST'&&(!$uid||!is_string($csrf)||!is_string($input['csrf']??null)||!hash_equals($csrf,$input['csrf'])))kf_reply(403,['ok'=>false,'error'=>'Войди в игру или обнови сессию.']);
  try{$db->query('SELECT id FROM kf_online_world LIMIT 0');}catch(PDOException $e){if($e->getCode()!=='42S02')throw $e;$db->exec('CREATE TABLE IF NOT EXISTS kf_online_world (id TINYINT UNSIGNED NOT NULL PRIMARY KEY,version BIGINT UNSIGNED NOT NULL DEFAULT 1,world_json MEDIUMTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}
  $db->beginTransaction();$row=$db->query('SELECT version,world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();if(!$row){$new=kf_init(bin2hex(random_bytes(24)));$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
- $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$changed=kf_tick($w,time());
+ $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$catalogChanged=kf_apply_catalog($w);$changed=kf_tick($w,time())||$catalogChanged;
  if($action==='claim'){kf_claim($w,$uid,(string)($input['club']??''));$changed=true;}
  if($action==='ready'){kf_ready($w,$uid,(string)($input['event']??''),(string)($input['style']??''));$changed=true;}
  if($changed){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$version++;}$db->commit();

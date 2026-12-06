@@ -49,30 +49,30 @@ CREATE TABLE league_members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO regions (country_code,name) VALUES ('RU','Дагестан');
 SET @dagestan = LAST_INSERT_ID();
-INSERT INTO divisions (region_id,level_no,code,name,active) VALUES (@dagestan,5,'dagestan-premier','Премьер-лига Денеб ЛФЛ',TRUE), (NULL,4,'russia-3','Третья лига России',FALSE), (NULL,3,'russia-2','Вторая лига России',FALSE), (NULL,2,'russia-1','Первая лига России',FALSE), (NULL,1,'russia-premier','Высшая лига России',FALSE);
+INSERT INTO divisions (region_id,level_no,code,name,active) VALUES (@dagestan,5,'dagestan-premier','Лига претендентов',TRUE), (NULL,4,'russia-3','Третий дивизион',FALSE), (NULL,3,'russia-2','Второй дивизион',FALSE), (NULL,2,'russia-1','Первый дивизион',FALSE), (NULL,1,'russia-premier','Высший дивизион',FALSE);
 -- National levels are inactive until expansion. Fresh dedicated database only.
 INSERT INTO seasons (season_no,status) VALUES (1,'planned');
 SET @season=LAST_INSERT_ID();
 INSERT INTO league_groups (division_id,season_id,group_no) SELECT id,@season,1 FROM divisions WHERE code='dagestan-premier';
 SET @group=LAST_INSERT_ID();
--- The published LFL 2026/27 names; no invented localities or official logo claims.
+-- International catalog, historical 2024/25 source; fictional competition.
 INSERT INTO clubs (owner_id,region_id,name,locality,color,stadium_name) VALUES
-(NULL,@dagestan,'Арена','','#b6f66c',''),
-(NULL,@dagestan,'Саситли','','#b6f66c',''),
-(NULL,@dagestan,'Тюбе-Bazgain','','#b6f66c',''),
-(NULL,@dagestan,'Сана','','#b6f66c',''),
-(NULL,@dagestan,'Бомбей','','#b6f66c',''),
-(NULL,@dagestan,'Каспий-ЭльСам','','#b6f66c',''),
-(NULL,@dagestan,'Бахру-Када-2','','#b6f66c',''),
-(NULL,@dagestan,'Бирлик','','#b6f66c',''),
-(NULL,@dagestan,'Буглен','','#b6f66c',''),
-(NULL,@dagestan,'Цумада','','#b6f66c',''),
-(NULL,@dagestan,'Verdicta','','#b6f66c',''),
-(NULL,@dagestan,'Nomad','','#b6f66c',''),
-(NULL,@dagestan,'Сари Хум','','#b6f66c',''),
-(NULL,@dagestan,'Гаквари','','#b6f66c',''),
-(NULL,@dagestan,'Доргели','','#b6f66c',''),
-(NULL,@dagestan,'Пять звезд','','#b6f66c','');
+(NULL,@dagestan,'Йорк Сити','','#b6f66c',''),
+(NULL,@dagestan,'Саутенд Юнайтед','','#b6f66c',''),
+(NULL,@dagestan,'Фрайталь','','#b6f66c',''),
+(NULL,@dagestan,'Ароса','','#b6f66c',''),
+(NULL,@dagestan,'Галифакс Таун','','#b6f66c',''),
+(NULL,@dagestan,'Истли','','#b6f66c',''),
+(NULL,@dagestan,'Олтрингем','','#b6f66c',''),
+(NULL,@dagestan,'Ауэрбах','','#b6f66c',''),
+(NULL,@dagestan,'Рочдейл','','#b6f66c',''),
+(NULL,@dagestan,'Кришов','','#b6f66c',''),
+(NULL,@dagestan,'Оуренсе','','#b6f66c',''),
+(NULL,@dagestan,'Сарриана','','#b6f66c',''),
+(NULL,@dagestan,'Барнет','','#b6f66c',''),
+(NULL,@dagestan,'Лион Дюшер','','#b6f66c',''),
+(NULL,@dagestan,'Форест Грин Роверс','','#b6f66c',''),
+(NULL,@dagestan,'Расинг Париж','','#b6f66c','');
 INSERT INTO league_members (group_id,season_id,club_id) SELECT @group,@season,id FROM clubs WHERE region_id=@dagestan;
 
 -- Additional regions can be provisioned independently with their own level-5 division.
