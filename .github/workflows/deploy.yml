@@ -58,6 +58,7 @@ jobs:
           node .github/tests/numeric-tactics.cjs
           node .github/tests/tactic-rating-display.cjs
           node .github/tests/game-calendar.cjs
+          node .github/tests/match-visual.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
