@@ -47,6 +47,7 @@ jobs:
           node .github/tests/home-treasury.cjs
           node .github/tests/club-workspace.cjs
           node .github/tests/club-workspace-ui.cjs
+          node .github/tests/match-training.cjs
           python3 -m py_compile .github/scripts/deploy.py
           test -s public/index.html
       - name: Prepare local Font Awesome Free icons
