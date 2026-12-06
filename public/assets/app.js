@@ -515,7 +515,7 @@ function renderManagerHeader(){
  if(by('home-owned')){by('home-owned').hidden=!signedIn||!c;if(signedIn&&c){by('home-owned-name').textContent=c.name;by('home-owned-note').textContent=divisionName(c)+' · демоверсия';by('home-owned-crest').replaceChildren(clubEmblem(c));}else{by('home-owned-name').textContent='';by('home-owned-note').textContent='';by('home-owned-crest').replaceChildren();}}
 }
 for(const b of document.querySelectorAll('[data-logout]'))b.onclick=async()=>{if(await gameConfirm('Выйти из локального профиля? Клуб и карьера сохранятся.',null,'Выход'))logout();};
-if(by('home-owned')&&signedIn&&!restoreFailed){location.replace('/career.html?view='+(state.ownership?'club':'create'));return;}
+if(by('home-owned')&&signedIn&&!restoreFailed){if(state.ownership)location.replace('/career.html?view=club');else location.replace('/career.html?view=create');return;}
 renderManagerHeader();
 updateBalance();
 if(by('career-title')){
