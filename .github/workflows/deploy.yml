@@ -37,6 +37,8 @@ jobs:
           node .github/tests/slot-dialog.cjs
           node .github/tests/crest-patterns.cjs
           node .github/tests/player-directory.cjs
+          node .github/tests/world-prospects.cjs
+          php .github/tests/world-prospects.php
           node .github/tests/transfer-market.cjs
           node .github/tests/manager.cjs
           node .github/tests/local-entry.cjs

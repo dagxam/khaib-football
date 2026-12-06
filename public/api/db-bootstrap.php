@@ -12,13 +12,13 @@ function kf_config(): array {
  $port=filter_var($c['port']??3306,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>65535]]);if($port===false)throw new RuntimeException('configuration_invalid');$c['port']=$port;
  return $c;
 }
-function kf_db(): PDO {$c=kf_config();return new PDO('mysql:host='.$c['host'].';port='.$c['port'].';dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_TIMEOUT=>5]);}
+function kf_db(): PDO {$c=kf_config();$hosts=$c['host']==='shared-29.smartape.ru'?['localhost',$c['host']]:[$c['host']];$last=null;foreach($hosts as $host){try{return new PDO('mysql:host='.$host.';port='.$c['port'].';dbname='.$c['database'].';charset=utf8mb4',$c['user'],$c['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_TIMEOUT=>3]);}catch(PDOException $e){$last=$e;}}throw $last;}
 function kf_ensure_table(PDO $db,string $name,string $ddl): void {
  try{$db->query('SELECT 1 FROM '.$name.' LIMIT 0');}
  catch(PDOException $e){if($e->getCode()!=='42S02')throw $e;$db->exec($ddl);}
 }
 function kf_account_schema(PDO $db): void {
- kf_ensure_table($db,'kf_accounts','CREATE TABLE IF NOT EXISTS kf_accounts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,login VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,career_json MEDIUMTEXT NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+ kf_ensure_table($db,'kf_accounts','CREATE TABLE IF NOT EXISTS kf_accounts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,login VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,career_json MEDIUMTEXT NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 1,created_at DATETIME NULL DEFAULT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
  kf_ensure_table($db,'kf_auth_limits','CREATE TABLE IF NOT EXISTS kf_auth_limits (bucket CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,window_no BIGINT UNSIGNED NOT NULL,attempts INT UNSIGNED NOT NULL,PRIMARY KEY(bucket,window_no),KEY(window_no)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 function kf_admin_schema(PDO $db): void {kf_ensure_table($db,'kf_admin_auth','CREATE TABLE IF NOT EXISTS kf_admin_auth (id TINYINT UNSIGNED PRIMARY KEY,password_hash VARCHAR(255) NOT NULL,epoch INT UNSIGNED NOT NULL DEFAULT 1) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}

@@ -115,6 +115,25 @@ def main():
             print('PASS icon FTP bytes: ' + dest)
         # Retire only explicitly supplied old starter crests; never delete user uploads.
         ensure_dir(ftp, 'api')
+        # Detect and safely relocate only the exact configuration filename, without reading or logging credentials.
+        def exists(name):
+            try:
+                ftp.size(name)
+                return True
+            except ftplib.error_perm as exc:
+                if str(exc).startswith('550'): return False
+                raise
+        ftp.voidcmd('TYPE I')
+        private_config = '../khaib-football-db.php'
+        public_config = 'khaib-football-db.php'
+        if exists(public_config) and not exists(private_config):
+            try:
+                ftp.rename(public_config, private_config)
+                print('PASS misplaced configuration moved outside document root')
+            except ftplib.error_perm:
+                print('::warning::Configuration file appears in public root; move it to parent folder in hosting file manager')
+        if exists(public_config): print('::warning::A configuration filename remains in public root; remove or move the public copy manually')
+        print('Private configuration visible via FTP: '+str(exists(private_config)))
         sync_asset(ftp,'api/db-bootstrap.php',(ROOT/'api/db-bootstrap.php').read_bytes())
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
         sync_asset(ftp,'api/world-store.php',(ROOT/'api/world-store.php').read_bytes())
@@ -132,7 +151,7 @@ def main():
             print('::warning::MySQL is NOT ready: '+str(health.get('reason','unknown'))+'; publishing frontend and update marker only, server gameplay not verified')
         admin_health=json.loads(get('api/admin.php?action=health'))
         if admin_health.get('mode')!=health['mode'] and health['mode']=='ready': raise RuntimeError('Admin database readiness check failed')
-        print('Admin database mode: '+str(admin_health.get('mode','unknown')))
+        print('Admin database mode: '+str(admin_health.get('mode','unknown'))+'; reason: '+str(admin_health.get('reason','none')))
         if health['mode']=='ready':
             world=json.loads(get('api/world.php'))
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')

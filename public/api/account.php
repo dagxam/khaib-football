@@ -47,7 +47,7 @@ try {
  if($action==='register'){
    throttle($db,'register');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);$career=careerJson($v['career']??null);
    $hash=password_hash($password,PASSWORD_DEFAULT);if(!$hash)throw new RuntimeException('hash');
-   try{$q=$db->prepare('INSERT INTO kf_accounts(login,password_hash,career_json) VALUES(?,?,?)');$q->execute([$login,$hash,$career]);}catch(PDOException $e){if($e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
+   try{$q=$db->prepare('INSERT INTO kf_accounts(login,password_hash,career_json,created_at) VALUES(?,?,?,NOW())');$q->execute([$login,$hash,$career]);}catch(PDOException $e){if($e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
    establish((string)$db->lastInsertId());reply(201,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
  }
  if($action==='login'){
