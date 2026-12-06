@@ -65,6 +65,19 @@ try {
  }
  $a=account($db);
  if(!is_string($v['csrf']??null)||!hash_equals($_SESSION['csrf']??'', $v['csrf']))fail(403,'Сессия устарела.');
+ if($action==='rename-login'){
+   throttle($db,'login');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);
+   $rev=$v['revision']??null;if(!is_int($rev)||$rev<1)fail(422,'Некорректная версия сохранения.');
+   if($login===$a['login'])fail(422,'Логин не изменён.');
+   $q=$db->prepare('SELECT password_hash FROM kf_accounts WHERE id=?');$q->execute([$a['id']]);$hash=$q->fetchColumn();if(!$hash||!password_verify($password,$hash))fail(401,'Неверный пароль.');
+   $career=careerJson($v['career']??null);
+   $before=json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR);$after=json_decode($career,true,512,JSON_THROW_ON_ERROR);
+   $balance=$before['wallet']['balance']??null;$nextBalance=$after['wallet']['balance']??null;
+   if(!is_int($balance)||$balance<100||$nextBalance!==$balance-100||($after['careerJournal']['actions'][count($after['careerJournal']['actions']??[])-1]['type']??null)!=='login-fee')fail(422,'Некорректная оплата смены логина.');
+   try{$q=$db->prepare('UPDATE kf_accounts SET login=?,career_json=?,revision=revision+1 WHERE id=? AND revision=?');$q->execute([$login,$career,$a['id'],$rev]);}catch(PDOException $e){if($e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
+   if($q->rowCount()!==1)fail(409,'Карьера изменена на другом устройстве.');
+   reply(200,['ok'=>true,'revision'=>$rev+1]);
+ }
  if($action==='save'){
    $rev=$v['revision']??null;if(!is_int($rev)||$rev<1)fail(422,'Некорректная версия сохранения.');
    $career=careerJson($v['career']??null);
