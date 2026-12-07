@@ -185,6 +185,15 @@ function kf_dashboard_next(array $w,?string $uid): array {
  $youth=null;if($w['round']<30){$ids=array_keys(array_filter($w['clubs'],fn($c)=>$c['level']===$w['clubs'][$id]['level']));foreach(kf_schedule($ids)[$w['round']] as [$a,$b])if($a===$id||$b===$id){$youth=['home'=>$a,'away'=>$b,'type'=>'league','label'=>'U19 · тур '.($w['round']+1)];break;}}
  return ['next'=>$next,'youthNext'=>$youth];
 }
+function kf_club_overview(array $w,string $id,bool $youth=false): array {
+ if(!isset($w['clubs'][$id]))throw new DomainException('Клуб не найден.');
+ $ps=$youth?kf_youth_roster($w,$id):kf_roster($w,$id);$level=$w['clubs'][$id]['level'];$copy=$w;
+ if($youth){$copy['rosterOverrides'][$id]=$ps;$copy['extraPlayers'][$id]=[];$copy['tactics']=$w['youthTactics']??[];$rows=kf_youth_tables($w)[$level];}else $rows=kf_rows($w,$level);
+ $rank=0;$record=['p'=>0,'w'=>0,'d'=>0,'l'=>0,'gf'=>0,'ga'=>0,'pts'=>0];foreach($rows as $i=>$r)if($r['id']===$id){$rank=$i+1;$record=$r;break;}
+ $attributes=array_map(fn($n)=>(int)round($n),kf_team_attributes($copy,$id));
+ $roster=[];foreach($ps as $p)$roster[]=['number'=>$p['number'],'name'=>$p['name'],'position'=>$p['position'],'age'=>$p['age'],'rating'=>$p['rating']];
+ return ['rank'=>$rank,'total'=>count($rows),'rating'=>(int)round(array_sum(array_column($ps,'rating'))/max(1,count($ps))),'players'=>count($ps),'attributes'=>$attributes,'record'=>$record,'roster'=>$roster];
+}
 function kf_public(array $w,?string $uid): array {$clubs=[];foreach($w['clubs'] as $c){$c['managed']=$c['owner']!==null;$c['clubLevel']=1+intdiv($w['clubXP'][$c['id']]??0,100);unset($c['owner'],$c['origin'],$c['rosterSeed'],$c['formerFounder']);$clubs[]=$c;}$tables=[];for($l=1;$l<=5;$l++)$tables[$l]=kf_rows($w,$l);$clean=function($e){foreach($e['matches'] as &$m){$m['ready']=array_keys($m['styles']);unset($m['styles']);if(isset($m['live']))$m['live']=kf_live_public($m['live']);}unset($m);return $e;};$event=$w['event']?$clean($w['event']):null;$history=array_map($clean,$w['results']);$cups=[];foreach(['cup','super'] as $type)$cups[$type]=array_map($clean,$w[$type]);return ['sharedCareer'=>($w['sharedCareerVersion']??0)===1,'season'=>$w['season'],'round'=>$w['round'],'clubs'=>$clubs,'tables'=>$tables,'event'=>$event,'results'=>$history,'cups'=>$cups,'last'=>$w['last'],'mine'=>kf_mine($w,$uid),'manager'=>$uid!==null?($w['managers'][$uid]??null):null,'managerLevel'=>$uid!==null?kf_manager_level($w['managers'][$uid]??[]):null,'jobOffers'=>$uid!==null?kf_job_offers($w,$uid):[],'transfers'=>kf_transfer_public($w,$uid),'youthTables'=>kf_youth_tables($w),'youthRounds'=>array_values($w['youthRounds']??[]),'development'=>$uid!==null&&($own=kf_mine($w,$uid))?['main'=>kf_roster($w,$own),'youth'=>kf_youth_roster($w,$own),'staff'=>$w['medicalStaff'][$own]??[],'injuries'=>array_filter($w['injuries'][$own]??[],fn($v)=>$v['until']>kf_clock($w)),'tactics'=>$w['tactics'][$own]??null,'youthTactics'=>$w['youthTactics'][$own]??null,'trainingUsed'=>$w['trainingUsed'][$own]??[],'clock'=>kf_clock($w)]:null,'economy'=>kf_economy($w),'extraTournaments'=>kf_extra_public($w),'store'=>kf_store_public($w,$uid),'dashboard'=>kf_dashboard_next($w,$uid),'nextDraw'=>['cup'=>kf_draw($w,'cup'),'super'=>kf_draw($w,'super')]];}
 require_once __DIR__.'/db-bootstrap.php';
 if(defined('KF_WORLD_TEST'))return;
@@ -193,7 +202,7 @@ function kf_reply(int $status,array $data): void {http_response_code($status);ec
 $db=null;
 try {
  $action=$_GET['action']??'state';$method=$_SERVER['REQUEST_METHOD']??'GET';$input=[];$uid=null;$csrf=null;
- if(!in_array($action,['state','roster','tick','claim','found','advance','ready','purchase','crest','service','prospects','prospect-buy','leave','job','manager-read','train','medical','tactics','transfer-request','transfer-reply','live-adjust','salary-exchange','extra-join'],true))kf_reply(404,['ok'=>false,'error'=>'Неизвестная операция.']);
+ if(!in_array($action,['state','roster','club-overview','tick','claim','found','advance','ready','purchase','crest','service','prospects','prospect-buy','leave','job','manager-read','train','medical','tactics','transfer-request','transfer-reply','live-adjust','salary-exchange','extra-join'],true))kf_reply(404,['ok'=>false,'error'=>'Неизвестная операция.']);
  if(in_array($action,['claim','found','advance','ready','purchase','crest','service','prospect-buy','leave','job','manager-read','train','medical','tactics','transfer-request','transfer-reply','live-adjust','salary-exchange','extra-join'],true)){if($method!=='POST'||($_SERVER['HTTP_ORIGIN']??'')!=='https://football.khaib.ru'||stripos($_SERVER['CONTENT_TYPE']??'','application/json')!==0)kf_reply(403,['ok'=>false,'error'=>'Запрос отклонён.']);$raw=file_get_contents('php://input',false,null,0,100001);if(strlen($raw)>100000)kf_reply(413,['ok'=>false,'error'=>'Запрос слишком большой.']);$input=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($input))kf_reply(400,['ok'=>false,'error'=>'Некорректный запрос.']);}
  elseif($method!=='GET')kf_reply(405,['ok'=>false,'error'=>'Метод не поддерживается.']);
  $db=kf_db();kf_account_schema($db);
@@ -221,6 +230,7 @@ try {
  if($action==='tick')kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>$version,'season'=>$w['season'],'round'=>$w['round']]);
  if($action==='prospects')kf_reply(200,['ok'=>true,'players'=>kf_world_prospects($w)]);
  if($action==='roster')kf_reply(200,['ok'=>true,'players'=>kf_roster($w,(string)($_GET['club']??''))]);
+ if($action==='club-overview')kf_reply(200,['ok'=>true,'profile'=>kf_club_overview($w,(string)($_GET['club']??''),($_GET['team']??'main')==='youth')]);
  if($action==='state'&&(string)$version===($_GET['version']??'')&&($uid===null?'guest':'member')===($_GET['session']??''))kf_reply(200,['ok'=>true,'unchanged'=>true,'version'=>$version,'serverTime'=>time()]);
  kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>$version,'serverTime'=>time(),'authenticated'=>$uid!==null,'csrf'=>$csrf,'world'=>kf_public($w,$uid)]);
 }catch(DomainException $e){if($db&&$db->inTransaction())$db->rollBack();kf_reply(409,['ok'=>false,'error'=>$e->getMessage()]);}catch(Throwable $e){if($db&&$db->inTransaction())$db->rollBack();$reason=kf_db_reason($e);error_log('KHAIB world API: '.$reason);kf_reply(503,['ok'=>false,'protocol'=>1,'reason'=>$reason,'error'=>kf_db_message($reason)]);}
