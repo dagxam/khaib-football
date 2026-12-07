@@ -8,6 +8,7 @@ header('X-Robots-Tag: noindex');
 function reply(int $status,array $data): void {http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
 function fail(int $status,string $msg): void {reply($status,['ok'=>false,'error'=>$msg]);}
 require_once __DIR__.'/db-bootstrap.php';
+define('KF_WORLD_TEST',true);require_once __DIR__.'/world.php';
 function db(): PDO {return kf_db();}
 function loginName($v): string {if(!is_string($v)||!preg_match('/^[a-zа-яё0-9_.-]{3,32}$/u',$v))fail(422,'Некорректный логин.');return $v;}
 function passwordInput($v): string {if(!is_string($v)||strlen($v)<10||strlen($v)>72||strpos($v,"\0")!==false)fail(422,'Пароль: 10–72 байта.');return $v;}
@@ -67,9 +68,7 @@ try {
    $world=$db->query('SELECT world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();
    $q=$db->prepare('SELECT password_hash FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$a['id']]);$hash=$q->fetchColumn();
    if(!$hash||!password_verify($password,$hash)){$db->rollBack();fail(401,'Неверный пароль.');}
-   if($world){$w=json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR);$changed=false;foreach($w['clubs'] as $id=>&$club){if((string)($club['owner']??'')!==(string)$a['id'])continue;$club['owner']=null;unset($club['managerAvatar'],$club['managerInitials'],$club['logo']);$changed=true;
-     if(!empty($w['event']['matches'])&&!$w['event']['complete'])foreach($w['event']['matches'] as &$m){if($m['hg']!==null)continue;$m['humans']=array_values(array_filter($m['humans'],fn($x)=>$x!==$id));unset($m['styles'][$id]);}unset($m);
-   }unset($club);if($changed){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);}}
+   if($world){$w=json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR);kf_release_manager($w,(string)$a['id']);unset($w['managers'][(string)$a['id']]);$other=$db->prepare('SELECT COUNT(*) FROM kf_accounts WHERE id<>?');$other->execute([$a['id']]);if((int)$other->fetchColumn()===0)$w=kf_reset_shared_world($w);$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);}
    $q=$db->prepare('DELETE FROM kf_career_credits WHERE account_id=?');$q->execute([$a['id']]);
    $q=$db->prepare('DELETE FROM kf_accounts WHERE id=?');$q->execute([$a['id']]);$db->commit();
    $_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);

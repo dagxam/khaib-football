@@ -598,3 +598,5 @@ body.route-booting .route-loading{display:flex}
 @media(prefers-reduced-motion:reduce){.club-session .modern-club-header *{transition:none!important}}
 
 .shared-invite-clock{font-size:30px;color:#b6f66c;font-variant-numeric:tabular-nums}.online-event>.button,.online-event #online-event-body>.button{margin:0 8px 10px 0}
+
+.shared-manager-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.shared-manager-metrics .panel{padding:12px}.shared-manager-metrics h2{margin:5px 0;color:#b6f66c}.shared-job{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid #3c5941;border-radius:10px;margin:8px 0}.shared-job p{flex:1;min-width:140px;margin:0}@media(max-width:500px){.shared-manager-metrics h2{font-size:16px}.shared-manager-metrics .panel{padding:8px}}
