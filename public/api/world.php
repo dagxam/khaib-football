@@ -143,6 +143,7 @@ function kf_found_shared(array &$w,string $uid,array $v): string {
  foreach($w['clubs'] as $club)if($club['name']===$name)throw new DomainException('Такое название клуба уже занято.');
  $id=$v['club']??null;
  if(!is_string($id)||!isset($w['clubs'][$id])||$w['clubs'][$id]['owner']!==null)throw new DomainException('Выбери свободный клуб ИИ.');
+ if((int)$w['clubs'][$id]['level']!==5)throw new DomainException('Новый клуб можно создать только в низшем дивизионе.');
  // Preserve slot, standings and match identifiers. Regenerate the new club roster independently.
  $logo=isset($v['logo'])?kf_logo($v['logo']):null;$old=$w['clubs'][$id];$backup=['club'=>$old,'data'=>[],'founder'=>$uid];foreach(['extraPlayers','wallets','inventory','rosterOverrides','youthOverrides','injuries','medicalStaff','tactics','youthTactics','trainingUsed','clubXP'] as $key)if(isset($w[$key][$id]))$backup['data'][$key]=$w[$key][$id];$w['foundedBackups'][$id]=$backup;$w['clubs'][$id]=['id'=>$id,'name'=>$name,'city'=>$city,'level'=>$old['level'],'origin'=>$old['level'],'color'=>$color,'owner'=>$uid,'rosterSeed'=>bin2hex(random_bytes(16))];
  if($logo!==null)$w['clubs'][$id]['logo']=$logo;
