@@ -724,3 +724,74 @@ body.route-booting .route-loading{display:flex}
 @media(min-width:1201px){.club-tactics-dialog .club-tactics-body{gap:clamp(9px,.8vw,18px);padding:clamp(9px,.8vw,18px)}.club-tactics-dialog .club-tactics-settings,.club-tactics-dialog .club-tactics-main,.club-tactics-dialog .club-tactics-players{padding:clamp(9px,.7vw,17px)}.club-tactics-dialog .club-tactics-player-list[data-group=main] .club-tactics-roster-row{max-height:clamp(34px,5.1dvh,60px)}.club-tactics-dialog .club-tactics-player-info strong{font-size:clamp(11px,.74vw,15px)}.club-tactics-dialog .club-tactics-player-info small{font-size:clamp(10px,.66vw,13px)}.club-tactics-dialog .club-tactics-player>.restored-shirt{width:clamp(30px,2.3vw,49px);height:clamp(26px,4.1dvh,43px)}}
 @media(max-height:610px){.club-tactics-dialog .club-tactics-player-list[data-group=main] .club-tactics-player-info strong{font-size:10px}.club-tactics-dialog .club-tactics-player-list[data-group=main] .club-tactics-player-info small{font-size:9px}.club-tactics-dialog .club-tactics-player>.restored-shirt{width:25px;height:22px}}
 @media(max-height:440px){.online-world .club-tactics-dialog{height:auto;max-height:97dvh;overflow:auto}.club-tactics-dialog .club-tactics-player-list[data-group=main] .club-tactics-roster-row{max-height:none}}
+
+/* Fluid career dashboard: preserve the desktop proportions, scale with the viewport,
+   and keep content-driven height so additional results or longer names remain accessible. */
+.restored-club-session{--career-gap:clamp(7px,.75vw,20px);--career-padding:clamp(9px,.85vw,23px);--career-text:clamp(11px,.78vw,17px);--career-small:clamp(10px,.68vw,14px);--career-heading:clamp(13px,1vw,21px)}
+.restored-club-session .online-main{width:100%;max-width:none;padding:var(--career-gap) 1.5% clamp(16px,3dvh,40px);min-width:0}
+.restored-dashboard #online-content{width:100%;box-sizing:border-box}
+.restored-dashboard .restored-team-switch{padding:clamp(7px,1dvh,16px) var(--career-padding);margin-bottom:var(--career-gap);font-size:var(--career-text);min-width:0}
+.restored-dashboard .restored-team-switch .button{font-size:var(--career-small);min-height:clamp(32px,4dvh,46px);padding:6px clamp(7px,.75vw,16px)}
+.restored-dashboard .restored-dash-grid{width:100%;gap:var(--career-gap);grid-auto-rows:auto;align-items:stretch}
+.restored-dashboard .restored-dash-grid .restored-panel{box-sizing:border-box;padding:var(--career-padding);min-width:0;min-height:0;overflow-wrap:anywhere}
+.restored-dashboard .restored-panel-head{gap:clamp(4px,.4vw,10px);padding-bottom:clamp(6px,.9dvh,12px);margin-bottom:clamp(6px,1.1dvh,14px)}
+.restored-dashboard .restored-panel-head h3{font-size:var(--career-heading);line-height:1.25;min-width:0}
+.restored-dashboard .restored-panel-head .store-tile-icon{width:clamp(16px,1.25vw,26px);height:clamp(16px,1.25vw,26px)}
+.restored-dashboard .restored-panel-head .store-tile-icon::before{width:clamp(13px,1vw,22px);height:clamp(13px,1vw,22px)}
+.restored-dashboard .restored-stand-tabs{gap:clamp(2px,.2vw,5px);margin-bottom:clamp(5px,.9dvh,12px)}
+.restored-dashboard .restored-stand-tabs>.button{font-size:var(--career-small);min-height:clamp(27px,3.8dvh,43px);padding:4px}
+.restored-dashboard .restored-stand-filter{gap:clamp(3px,.4vw,9px);margin-bottom:clamp(5px,1dvh,12px)}
+.restored-dashboard .restored-filter,.restored-dashboard .restored-stand-filter small{font-size:var(--career-small)}
+.restored-dashboard .restored-filter select{font-size:var(--career-text);padding:clamp(5px,.75dvh,11px)}
+.restored-dashboard .restored-stand-table{font-size:var(--career-small);width:100%;table-layout:fixed}
+.restored-dashboard .restored-stand-table th,.restored-dashboard .restored-stand-table td{padding:clamp(4px,.72dvh,10px) clamp(1px,.16vw,4px);overflow:hidden;text-overflow:ellipsis}
+.restored-dashboard .restored-stand-table th,.restored-dashboard .restored-stand-table .online-club{font-size:var(--career-small)}
+.restored-dashboard .restored-stand-table .online-club{gap:clamp(3px,.35vw,7px)}
+.restored-dashboard .restored-stand-table .kf-club-crest{width:clamp(15px,1.3vw,28px);height:clamp(15px,1.3vw,28px);flex:none}
+.restored-dashboard .restored-stand-table .restored-overview-link{width:100%;min-width:0;overflow:hidden}
+.restored-dashboard .restored-tactic-meta,.restored-dashboard .restored-power,.restored-dashboard .restored-training-note{font-size:var(--career-small)}
+.restored-dashboard .restored-tactics .restored-pitch{width:100%;aspect-ratio:1.45;min-height:0;max-height:none;box-sizing:border-box}
+.restored-dashboard .restored-tactics .restored-pitch-player{gap:clamp(1px,.2dvh,3px)}
+.restored-dashboard .restored-tactics .restored-shirt{width:clamp(23px,2.15vw,46px);height:clamp(20px,1.84vw,40px);font-size:clamp(9px,.75vw,15px)}
+.restored-dashboard .restored-player-rate{font-size:clamp(8px,.62vw,12px);padding:1px clamp(2px,.25vw,5px)}
+.restored-dashboard .restored-power{padding:clamp(6px,.9dvh,12px) var(--career-padding);margin-top:var(--career-gap)}
+.restored-dashboard .restored-power strong{font-size:clamp(18px,1.4vw,32px)}
+.restored-dashboard .restored-fixture-label,.restored-dashboard .restored-fixture-location{font-size:var(--career-text);margin:clamp(6px,1.2dvh,16px) 0}
+.restored-dashboard .restored-fixture-sides{min-height:0;padding:clamp(8px,2dvh,26px) 0;gap:clamp(4px,.5vw,12px)}
+.restored-dashboard .restored-fixture-team{font-size:var(--career-text);gap:clamp(5px,.7dvh,11px)}
+.restored-dashboard .restored-fixture-team .kf-club-crest{width:clamp(46px,5.1vw,120px);max-width:100%;height:auto;aspect-ratio:1}
+.restored-dashboard .restored-versus{font-size:var(--career-small)}
+.restored-dashboard .restored-next>.button:not(.secondary){min-height:clamp(34px,4.5dvh,55px);font-size:var(--career-text);white-space:normal}
+.restored-dashboard .restored-panel>.button.secondary,.restored-dashboard .restored-panel .muted{font-size:var(--career-small);white-space:normal}
+.restored-dashboard .restored-scorer{grid-template-columns:clamp(14px,1.1vw,22px) minmax(0,1fr) auto;padding:clamp(5px,.75dvh,11px) clamp(5px,.45vw,11px);gap:clamp(3px,.35vw,8px)}
+.restored-dashboard .restored-scorer strong,.restored-dashboard .restored-youth-player>div:nth-child(2),.restored-dashboard .restored-med-row>div{font-size:var(--career-text)}
+.restored-dashboard .restored-scorer small,.restored-dashboard .restored-youth-player .muted,.restored-dashboard .restored-med-row small,.restored-dashboard .restored-discipline-card small{font-size:var(--career-small)}
+.restored-dashboard .restored-scorer b{font-size:clamp(14px,1.05vw,24px)}
+.restored-dashboard .restored-youth-player{padding:clamp(5px,.85dvh,12px) 0;gap:clamp(5px,.55vw,12px)}
+.restored-dashboard .restored-player-avatar{width:clamp(25px,2.1vw,46px);height:clamp(25px,2.1vw,46px);flex:none;font-size:var(--career-small)}
+.restored-dashboard .restored-potential-track{width:clamp(32px,2.8vw,70px)}
+.restored-dashboard .restored-med-summary{font-size:var(--career-small);flex-wrap:wrap}
+.restored-dashboard .restored-med-row{grid-template-columns:clamp(20px,1.7vw,36px) minmax(0,1fr) auto;padding:clamp(5px,.8dvh,11px);gap:clamp(4px,.45vw,10px)}
+.restored-dashboard .restored-med-row>.store-tile-icon{width:100%;height:auto;aspect-ratio:1}
+.restored-dashboard .restored-card-grid{gap:clamp(5px,.5vw,12px)}
+.restored-dashboard .restored-discipline-card{padding:clamp(9px,1.5dvh,22px) 5px}
+.restored-dashboard .restored-discipline-card strong{font-size:clamp(18px,1.4vw,32px)}
+.restored-dashboard .restored-discipline-card i{width:clamp(12px,1vw,23px);height:clamp(17px,1.4vw,32px)}
+@media(min-width:1101px){.restored-dashboard .restored-dash-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1.05fr) minmax(0,1fr) minmax(0,.9fr);grid-template-areas:"stand tactics next scorers" "stand youth medical discipline";grid-template-rows:minmax(45dvh,auto) minmax(29dvh,auto)}}
+@media(min-width:761px) and (max-width:1100px){.restored-dashboard .restored-dash-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;grid-template-areas:"stand tactics next" "stand youth scorers" "medical discipline scorers"}.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.2}}
+@media(max-width:760px){.restored-club-session .online-main{padding:8px 2% 20px}.restored-dashboard .restored-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;grid-template-areas:"tactics next" "stand stand" "youth scorers" "medical discipline"}.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.05}.restored-dashboard .restored-tactics .restored-shirt{width:23px;height:20px}.restored-dashboard .restored-fixture-team .kf-club-crest{width:clamp(34px,10vw,60px)}}
+@media(max-width:470px){.restored-dashboard .restored-dash-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"next" "tactics" "stand" "scorers" "youth" "medical" "discipline"}.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.45}.restored-dashboard .restored-tactics .restored-shirt{width:31px;height:27px}.restored-dashboard .restored-fixture-team .kf-club-crest{width:18vw}}
+/* Modal families: proportional desktop dimensions, compact confirmation dialogs,
+   and readable content with scroll only where it is needed. */
+.restored-club-session .shared-career-window{width:92vw;height:94dvh;max-width:96vw;max-height:96dvh;box-sizing:border-box;margin:auto}
+.restored-club-session .shared-work-body{padding:var(--career-padding)}
+.restored-club-session .shared-work-head{padding:clamp(8px,1.3dvh,20px) var(--career-padding)}
+.restored-club-session .shared-work-identity h2{font-size:clamp(17px,1.45vw,30px)}
+.restored-club-session .shared-work-body #online-content{padding:var(--career-padding)}
+.restored-club-session .shared-club-overview,.restored-club-session .shared-player-profile{width:38vw;max-width:94vw;max-height:92dvh;box-sizing:border-box;margin:auto;overflow:auto;padding:clamp(12px,1.2vw,25px)}
+.restored-club-session .store-dialog:not(.career-entry-dialog){width:32vw;max-width:94vw;max-height:92dvh;box-sizing:border-box;margin:auto;overflow:auto;padding:clamp(12px,1.15vw,24px)}
+.restored-club-session .shared-club-overview .club-overview-stats,.restored-club-session .shared-player-profile .club-overview-stats{gap:clamp(5px,.5vw,12px)}
+.restored-club-session .shared-club-overview .club-overview-metric,.restored-club-session .shared-player-profile .club-overview-metric{min-width:0;padding:clamp(7px,.7vw,15px)}
+.restored-club-session .shared-club-overview .club-overview-metric strong,.restored-club-session .shared-player-profile .club-overview-metric strong{font-size:clamp(18px,1.5vw,30px)}
+@media(max-width:1200px){.restored-club-session .shared-career-window{width:96vw;height:96dvh}.restored-club-session .shared-club-overview,.restored-club-session .shared-player-profile{width:54vw}.restored-club-session .store-dialog:not(.career-entry-dialog){width:48vw}}
+@media(max-width:760px){.restored-club-session .shared-career-window{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh}.restored-club-session .shared-club-overview,.restored-club-session .shared-player-profile,.restored-club-session .store-dialog:not(.career-entry-dialog){width:94vw;max-height:94dvh}}
