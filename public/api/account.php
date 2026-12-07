@@ -47,7 +47,7 @@ try {
  $input=file_get_contents('php://input',false,null,0,2300001);if(strlen($input)>2300000)fail(413,'Запрос слишком большой.');
  $v=json_decode($input,true,512,JSON_THROW_ON_ERROR);if(!is_array($v))fail(400,'Некорректный запрос.');
  if($action==='register'){
-   throttle($db,'register');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);$career=careerJson($v['career']??null);if(kf_credit_actions(json_decode($career,true)))fail(422,'Начисления доступны только существующему аккаунту.');
+   throttle($db,'register');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);$profile=$v['career']['manager']??null;if(!is_array($profile))fail(422,'Заполни профиль менеджера.');$name=kf_text($profile['name']??null,120);$surname=kf_text($profile['surname']??null,120);$age=kf_int($profile['age']??null,18,80);$career=careerJson(['schema'=>8,'manager'=>['name'=>$name,'surname'=>$surname,'age'=>$age,'country'=>'OTHER','region'=>'','avatar'=>'manager-1'],'club'=>null,'ownership'=>null,'selected'=>null]);
    $hash=password_hash($password,PASSWORD_DEFAULT);if(!$hash)throw new RuntimeException('hash');
    try{$q=$db->prepare('INSERT INTO kf_accounts(login,password_hash,career_json,created_at) VALUES(?,?,?,NOW())');$q->execute([$login,$hash,$career]);}catch(PDOException $e){if($e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
    establish((string)$db->lastInsertId());reply(201,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
@@ -73,6 +73,7 @@ try {
    $q=$db->prepare('DELETE FROM kf_accounts WHERE id=?');$q->execute([$a['id']]);$db->commit();
    $_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);
  }
+ if(in_array($action,['save','reset-career','rename-login'],true))fail(409,'Локальная карьера архивирована. Открой единый серверный сезон.');
  if($action==='reset-career'){
    $rev=$v['revision']??null;if(!is_int($rev)||$rev<1||($v['confirm']??null)!=='reset-career')fail(422,'Требуется подтверждение сброса.');
    $db->beginTransaction();$q=$db->prepare('SELECT career_json,revision FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$a['id']]);$row=$q->fetch();

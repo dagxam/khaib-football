@@ -52,6 +52,7 @@ jobs:
           node --check public/assets/admin.js
           php .github/tests/online-world.php
           node --check public/assets/online.js
+          node .github/tests/unified-entry.cjs
           node .github/tests/cloud-entry.cjs
           node .github/tests/entry-design.cjs
           node .github/tests/sport-expansion.cjs
