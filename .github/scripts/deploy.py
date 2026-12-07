@@ -6,18 +6,29 @@ ROOT = pathlib.Path('public')
 REQUIRED = ('FTP_SERVER','FTP_USERNAME','FTP_PASSWORD','FTP_SERVER_DIR')
 if any(not os.environ.get(k) for k in REQUIRED):
     raise SystemExit('Missing FTP configuration')
-def get(path):
-    url = BASE + '/' + path + ('&' if '?' in path else '?') + 'release=' + BUILD + '&t=' + secrets.token_hex(6)
-    request = urllib.request.Request(url, headers={'Cache-Control':'no-cache','User-Agent':'KhaibFootball-Deploy'})
-    with urllib.request.urlopen(request, timeout=15) as response:
-        target = urllib.parse.urlparse(response.geturl())
-        if target.scheme != 'https' or target.hostname != 'football.khaib.ru':
-            raise RuntimeError('Unexpected HTTP destination')
-        return response.read()
+def get(path, retries=4):
+    for attempt in range(retries):
+        url = BASE + '/' + path + ('&' if '?' in path else '?') + 'release=' + BUILD + '&t=' + secrets.token_hex(6)
+        request = urllib.request.Request(url, headers={'Cache-Control':'no-cache, no-store','User-Agent':'KhaibFootball-Deploy'})
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                target = urllib.parse.urlparse(response.geturl())
+                if target.scheme != 'https' or target.hostname != 'football.khaib.ru':
+                    raise RuntimeError('Unexpected HTTP destination')
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == retries-1:
+                raise
+            print('HTTP retry '+str(attempt+1)+' for '+path.split('?')[0]+': '+str(exc.code), flush=True)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            if attempt == retries-1:
+                raise
+            print('Network retry '+str(attempt+1)+' for '+path.split('?')[0]+': '+type(exc).__name__, flush=True)
+        time.sleep(min(2**attempt, 8))
 def verify(path, expected, retries=8):
     for i in range(retries):
         try:
-            if get(path) == expected:
+            if get(path, retries=1) == expected:
                 return
         except Exception as exc:
             if i == retries-1:
@@ -30,6 +41,15 @@ def verify(path, expected, retries=8):
     raise RuntimeError('HTTPS verification failed: ' + path)
 def upload(ftp, path, data):
     ftp.storbinary('STOR ' + path, io.BytesIO(data))
+def publish(ftp, path, data):
+    temporary = path + '.release-' + BUILD[:12] + '.tmp'
+    upload(ftp, temporary, data)
+    try:
+        ftp.rename(temporary, path)
+    except Exception:
+        try: ftp.delete(temporary)
+        except ftplib.error_perm: pass
+        raise
 def sync_asset(ftp, path, data):
     before = io.BytesIO()
     try:
@@ -158,7 +178,7 @@ def main():
             print('PASS shared MySQL world: 80 clubs')
         online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
-        upload(ftp,'admin.html',admin)
+        publish(ftp,'admin.html',admin)
         verify('admin.html',admin)
         try:
             get('api/admin.php')
@@ -167,15 +187,15 @@ def main():
         else:
             raise RuntimeError('Admin endpoint permits unauthenticated access')
         print('PASS admin anonymous access rejected')
-        upload(ftp,'online.html',online)
+        publish(ftp,'online.html',online)
         verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
         career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
-        upload(ftp,'career.html',career)
+        publish(ftp,'career.html',career)
         verify('career.html',career)
-        upload(ftp,'index.html',html)
+        publish(ftp,'index.html',html)
         verify('index.html',html)
         verify('',html)
         retired = ["arena","sasitli","tyube-bazgain","sana","bombey","kaspi-elsam","bahru-kada-2","birlik","buglen","tsumada","verdicta","nomad","sari-hum","gakvari","dorgeli","pyat-zvezd"]
@@ -199,7 +219,7 @@ def main():
                 raise RuntimeError('Retired crest still publicly served: ' + path)
         print('PASS 16 retired starter crest files absent from FTP and HTTPS')
         version = (json.dumps({'version':BUILD})+'\n').encode()
-        upload(ftp,'version.json',version)
+        publish(ftp,'version.json',version)
         verify('version.json',version)
         for page in ('index.html','career.html','online.html','admin.html'):
             body=get(page)
