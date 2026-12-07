@@ -4,3 +4,5 @@ const header=h.slice(h.indexOf('<header class="header shell-header club-shell"')
 a.ok(!h.includes('id="dash-loan-list"'));a.ok(!h.includes('id="dash-training-plan"'));a.ok(h.includes('class="club-transfer-link" href="/career.html?view=transfers"'));a.ok(h.includes('data-tab="loans"'));console.log('PASS compact medicine, discipline and direct transfer navigation');
 
 a.ok(!h.includes('id="club-play"'));a.ok(h.includes('id="game-continue-label">Далее'));a.ok(j.includes("by('game-continue-label').textContent='Далее'"));a.ok(!j.includes("by('game-continue-label').textContent='Сообщения'"));
+
+a.ok(j.includes("uploaded-crest crest-art"));a.ok(j.includes("emblem crest-art shape-"));a.ok(j.includes("emblem-monogram"));const crestCss=fs.readFileSync('public/assets/style.css','utf8');a.ok(crestCss.includes('.emblem.crest-art .emblem-inner{position:absolute;inset:6% 11%'));a.ok(crestCss.includes('object-fit:contain;object-position:center'));console.log('PASS proportional crest rendering and transparent upload layout contract');

@@ -493,3 +493,46 @@ body.route-booting .route-loading{display:flex}
 .calendar-day.current{background:#365333;border-color:#b6f66c;box-shadow:inset 0 0 0 1px #b6f66c33}.calendar-day.current strong{color:#c7fa91}
 #event-close:disabled{opacity:.35;cursor:wait}
 @media(prefers-reduced-motion:reduce){.calendar-progress i{transition:none}}
+
+/* Crest rendering: one intrinsic canvas, independent of row height and viewport. */
+.crest-art{box-sizing:border-box;position:relative;display:block;flex:none;min-width:0;min-height:0;max-width:100%;padding:0!important;isolation:isolate;container-type:inline-size}
+.emblem.crest-art{aspect-ratio:1!important;overflow:visible;clip-path:none!important;background:none;border-radius:0!important;filter:none}
+.emblem.crest-art::before{content:"";position:absolute;inset:2% 7%;background:var(--crest-accent);clip-path:var(--crest-clip);pointer-events:none}
+.emblem.crest-art.shape-shield{--crest-clip:url(#crest-shield)}
+.emblem.crest-art.shape-classic{--crest-clip:url(#crest-classic)}
+.emblem.crest-art.shape-round{--crest-clip:url(#crest-round)}
+.emblem.crest-art.shape-hex{--crest-clip:url(#crest-hex)}
+.emblem.crest-art.shape-diamond{--crest-clip:url(#crest-diamond)}
+.emblem.crest-art.shape-oval{--crest-clip:url(#crest-oval)}
+.emblem.crest-art .emblem-inner{position:absolute;inset:6% 11%;width:auto!important;height:auto!important;min-width:0;min-height:0;display:block;padding:0!important;overflow:hidden;clip-path:var(--crest-clip);border-radius:0;box-shadow:none}
+.emblem.crest-art .emblem-word,.emblem.crest-art .emblem-monogram,.emblem.crest-art .emblem-caption{position:absolute;left:50%;transform:translateX(-50%);width:72%;max-width:72%;margin:0;padding:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;font-weight:900;letter-spacing:.015em;line-height:1.1;text-shadow:0 1px 1px #0008;color:var(--crest-fg)}
+.emblem.crest-art .emblem-word{top:19%;font-size:calc(var(--name-scale,10)*1cqi)!important}
+.emblem.crest-art .emblem-monogram{display:none;top:22%;font-size:15cqi}
+.emblem.crest-art .emblem-caption{top:72%;font-size:8cqi!important;letter-spacing:.06em}
+.emblem.crest-art .fa-symbol{position:absolute;top:36%;left:50%;transform:translateX(-50%);width:36%!important;height:36%!important;aspect-ratio:1;min-width:0;min-height:0}
+.emblem.crest-art.shape-diamond .emblem-word{width:50%;max-width:50%;top:27%;font-size:calc(var(--name-scale,8)*.7cqi)!important}
+.emblem.crest-art.shape-diamond .emblem-caption{top:66%}
+.emblem.crest-art.shape-diamond .fa-symbol{top:39%;width:30%!important;height:30%!important}
+@container(max-width:47px){.emblem.crest-art .emblem-word,.emblem.crest-art .emblem-caption,.emblem.crest-art .emblem-monogram{display:none}.emblem.crest-art .fa-symbol{top:27%;width:48%!important;height:48%!important}}
+@container(min-width:48px) and (max-width:70px){.emblem.crest-art .emblem-word{display:none}.emblem.crest-art .emblem-monogram{display:block}.emblem.crest-art.shape-diamond .emblem-monogram{top:26%;font-size:12cqi}}
+.uploaded-crest.crest-art,.source-crest{aspect-ratio:1!important;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:transparent;overflow:visible;border-radius:0;box-shadow:none;padding:0!important}
+.uploaded-crest.crest-art img,.source-crest img,.online-crest-img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border:0;border-radius:0;background:transparent}
+.club-session .header-club-link #header-club-crest{width:48px;height:48px;overflow:visible;display:grid;place-items:center;flex:none;grid-template: minmax(0,1fr)/minmax(0,1fr)}
+.club-session .header-club-link #header-club-crest>.crest-art{width:100%;height:100%;max-height:100%}
+.club-session .club-shell .brand img{width:36px;height:36px;object-fit:contain;flex:none}
+.dash-fixture-crest{width:clamp(70px,6vw,94px)!important;height:clamp(70px,6vw,94px)!important;overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.dash-fixture-crest>.crest-art{width:100%;height:100%;max-height:100%;aspect-ratio:1!important}
+.dash-fixture-team{gap:10px}.dash-fixture-team strong{line-height:1.3;min-height:2.6em}
+.dash-standing-club>.crest-art,.dash-standings .dash-standing-club>.crest-art,.full-stand-table .club-label>.crest-art{width:26px;height:26px;flex:none}
+.dash-standings .dash-table td{padding-top:4px;padding-bottom:4px}
+.club-label>.crest-art,.stand-result-row .club-label>.crest-art,.club-match-row .club-label>.crest-art,.dash-recent .club-label>.crest-art{width:28px;height:28px;flex:none}
+.club-label,.dash-standing-club{align-items:center}
+#transfer-grid .transfer-head>.crest-art,#transfer-grid .transfer-head>.crest-art:first-child{width:30px;height:30px;flex:none}
+.slot-option>.crest-art{width:40px;height:40px}
+.career-v2 .market-emblem>.crest-art{width:94px;height:94px}
+.im-team .club-label>.crest-art,.event-team>.crest-art{width:66px;height:66px;flex:none}
+.inbox-offer .crest-art{width:38px;height:38px}
+.online-crest{width:30px;height:30px;min-width:30px;box-sizing:border-box;overflow:visible}
+.online-crest.online-crest-custom{background:transparent;border:0;border-radius:0;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+@media(max-width:850px){.club-session .header-club-link #header-club-crest{width:40px;height:40px}.club-session .club-shell .brand img{width:32px;height:32px}.dash-fixture-crest{width:76px!important;height:76px!important}.im-team .club-label>.crest-art,.event-team>.crest-art{width:48px;height:48px}}
+@media(max-width:560px){.club-session .header-club-link #header-club-crest{width:34px;height:34px}.club-session .club-shell .brand img{width:30px;height:30px}.dash-standing-club>.crest-art,.dash-standings .dash-standing-club>.crest-art,.full-stand-table .club-label>.crest-art{width:21px;height:21px}.club-label>.crest-art,.stand-result-row .club-label>.crest-art,.club-match-row .club-label>.crest-art{width:22px;height:22px}.career-v2 .market-emblem>.crest-art{width:72px;height:72px}.im-team .club-label>.crest-art{width:36px;height:36px}.event-team>.crest-art{width:56px;height:56px}.online-crest{width:25px;height:25px;min-width:25px}}
