@@ -44,3 +44,18 @@
  a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,1);a.deepEqual(f.loadDemo(x).development,x.development);
  console.log('PASS youth plays on preparation day once, youth scoring totals and journal replay');
 }
+
+{
+ const f=require('../../public/assets/app.js');
+ let x=f.foundClub(f.loadDemo(null),{name:'Академия V3',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});
+ for(const type of ['enable-inbox-v1','upgrade-inbox-v2','enable-development-v1','enable-youth-schedule-v2','enable-academy-v3'])x=f.applyCareerAction(x,{type});
+ const club=f.worldClubs(x).find(c=>c.owner),before=f.getSquad(x,club),young=f.youthSquad(x,club),p=young.find(p=>p.position==='ЗАЩ'&&p.skills.attack<p.potential);
+ const cfg={formation:'4-3-3',style:'attack',press:'high',tempo:'fast'},ids=f.tacticalLineup(young,cfg).map(x=>x.player.id);
+ x=f.applyCareerAction(x,{type:'youth-tactics-v3',...cfg,players:ids});a.equal(f.youthConfig(x,club).formation,'4-3-3');
+ x=f.applyCareerAction(x,{type:'youth-role-v3',player:p.id,slot:'ST'});const q=f.youthSquad(x,club).find(q=>q.id===p.id);a.equal(q.position,'НАП');
+ x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});a.ok(f.youthFreeTraining(x));const skill=Object.keys(q.skills).find(k=>q.skills[k]<q.potential);
+ x=f.applyCareerAction(x,{type:'youth-train-v3',scope:'player',skill,player:q.id,payment:'free'});a.equal(f.youthSquad(x,club).find(p=>p.id===q.id).skills[skill],q.skills[skill]+1);a.ok(!f.youthFreeTraining(x));a.deepEqual(f.getSquad(x,club),before);
+ x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,1);const m=x.development.youthRounds[club.level][0].find(m=>m.home===club.id||m.away===club.id);a.ok(m.report);a.equal(m.report.formations[m.home===club.id?0:1],'4-3-3');
+ a.deepEqual(f.loadDemo(JSON.parse(JSON.stringify(x))).development,x.development);
+ console.log('PASS persistent U19 tactics, independent skill training, preparation day, full automatic match and replay');
+}

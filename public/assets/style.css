@@ -436,3 +436,15 @@ body.route-booting .route-loading{display:flex}
 
 /* Admin authorization: explicit visibility and request status */
 .kf-admin #adm-login[hidden],.kf-admin #adm-work[hidden]{display:none!important}.kf-admin #adm-login-error:not(:empty){padding:10px;border:1px solid #92535b;background:#3a2529;color:#ffd0d4;border-radius:9px}.kf-admin #adm-login-submit:disabled{opacity:.6;cursor:wait}.kf-admin #adm-retry{width:100%}
+
+/* Youth team uses the same dashboard and work windows as the first team */
+#club.youth-mode .dash-medical,#club.youth-mode .dash-discipline{display:block}
+#club.youth-mode .dash-grid{grid-template-areas:"roster tactics next team" "roster youth medical discipline"}
+#youth-lineup{grid-template-columns:1fr}#youth-lineup .button{width:100%;justify-content:center}
+#youth-players a{color:inherit;text-decoration:none}#youth-players a:hover{background:#344e35}
+.youth-report{grid-column:1/-1;padding:5px 8px;border-radius:7px;background:#1a2d23}
+.youth-report summary{cursor:pointer;color:#b6f66c;font-size:12px}
+.youth-report p{margin:6px 0}
+@media(max-width:1150px){#club.youth-mode .dash-grid{grid-template-areas:"roster tactics next" "roster youth team" "medical medical discipline"}}
+@media(max-width:850px){#club.youth-mode .dash-grid{grid-template-areas:"next tactics" "roster roster" "youth team" "medical discipline"}}
+@media(max-width:560px){#club.youth-mode .dash-grid{grid-template-areas:"next" "roster" "tactics" "medical" "discipline" "youth" "team"}}
