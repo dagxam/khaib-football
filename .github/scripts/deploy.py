@@ -157,6 +157,8 @@ def main():
         sync_asset(ftp,'api/db-bootstrap.php',(ROOT/'api/db-bootstrap.php').read_bytes())
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
         sync_asset(ftp,'api/world-store.php',(ROOT/'api/world-store.php').read_bytes())
+        sync_asset(ftp,'api/payment-lib.php',(ROOT/'api/payment-lib.php').read_bytes())
+        sync_asset(ftp,'api/payments.php',(ROOT/'api/payments.php').read_bytes())
         sync_asset(ftp,'api/admin.php',(ROOT/'api/admin.php').read_bytes())
         sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
         for attempt in range(6):

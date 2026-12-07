@@ -48,6 +48,9 @@ jobs:
           php -l public/api/world.php
           php -l public/api/world-store.php
           php -l public/api/admin.php
+          php -l public/api/payment-lib.php
+          php -l public/api/payments.php
+          php .github/tests/payment.php
           php .github/tests/admin-store.php
           node --check public/assets/admin.js
           php .github/tests/online-world.php
