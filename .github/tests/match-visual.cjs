@@ -1,1 +1,30 @@
 'use strict';const a=require('node:assert/strict'),fs=require('node:fs');const {overallSquadRating,playerRating,matchVisualFrame,loadDemo,foundClub,worldClubs,getSquad,clubOverview,beginInteractiveMatch}=require('../../public/assets/app.js');const s=foundClub(loadDemo(null),{name:'Горец',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{}),c=worldClubs(s).find(c=>c.owner),ps=getSquad(s,c);a.equal(overallSquadRating(ps),Math.round(ps.reduce((n,p)=>n+playerRating(p),0)/ps.length));a.equal(clubOverview(s,c).rating,overallSquadRating(ps));const m=beginInteractiveMatch(s).pendingMatch,formations=m.configs.map(x=>x.formation),lineups=m.slots.map(x=>x.map((p,n)=>({...p,number:n+1})));const f0=matchVisualFrame(lineups,formations,m.events,0),f1=matchVisualFrame(lineups,formations,m.events,6);a.equal(f1.sides[0].length,11);a.equal(f1.sides[1].length,11);a.notDeepEqual(f0.sides,f1.sides);a.ok(f1.sides.flat().every(p=>p.x>=16&&p.x<=584&&p.y>=16&&p.y<=229));const id=lineups[0][1].id,e={minute:7,type:'red',side:0,player:id};const red=matchVisualFrame(lineups,formations,[e],7);a.equal(red.sides[0].find(p=>p.id===id).hidden,true);a.equal(red.sides[0].filter(p=>p.hidden).length,1);a.deepEqual(f1,matchVisualFrame(lineups,formations,m.events,6));const h=fs.readFileSync('public/career.html','utf8'),j=fs.readFileSync('public/assets/app.js','utf8');a.ok(h.includes('id="im-ball"'));a.ok(h.includes('class="im-live-layout"'));a.ok(!j.includes('events.slice(-7).reverse()'));a.ok(!h.includes('id="tactic-attack"'));console.log('PASS roster-wide ratings, moving numbered players, visual red-card removal and latest event');
+{
+ const {applyCareerAction,youthSquad,youthLine,youthTable,canMove,gameCalendar,availableMatchSquad,clubInjury,MEDICAL_STAFF}=require('../../public/assets/app.js');
+ let x=foundClub(loadDemo(null),{name:'Академия',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});
+ x=applyCareerAction(x,{type:'enable-inbox-v1'});
+ x=applyCareerAction(x,{type:'upgrade-inbox-v2'});
+ x=applyCareerAction(x,{type:'enable-development-v1'});
+ const own=worldClubs(x).find(c=>c.owner),young=youthSquad(x,own),ids=youthLine(x,own).map(p=>p.id);
+ a.equal(young.length,23);a.ok(young.every(p=>p.age>=16&&p.age<=19));a.equal(new Set(ids).size,11);
+ const swapped=[...ids];[swapped[1],swapped[2]]=[swapped[2],swapped[1]];
+ x=applyCareerAction(x,{type:'youth-line-v1',players:swapped});a.deepEqual(youthLine(x,own).map(p=>p.id),swapped);
+ a.throws(()=>applyCareerAction(x,{type:'youth-line-v1',players:Array(11).fill(ids[0])}));
+ const balance=x.wallet.balance;
+ if(balance>=MEDICAL_STAFF[0].price){x=applyCareerAction(x,{type:'hire-medic-v1',staff:'masseur'});a.equal(x.wallet.balance,balance-MEDICAL_STAFF[0].price);a.throws(()=>applyCareerAction(x,{type:'hire-medic-v1',staff:'masseur'}));}
+ while(gameCalendar(x).next!==null)x=applyCareerAction(x,{type:'calendar-advance-inbox'});
+ const sale=getSquad(x,own).find(p=>canMove(x,own,p));
+ x=applyCareerAction(x,{type:'list-v2',player:sale.id,mode:'loan',term:10});
+ a.ok(x.inbox.some(m=>m.kind==='offer'&&m.player===sale.id&&m.mode==='loan'&&!m.read));
+ a.throws(()=>applyCareerAction(x,{type:'interactive-start'}));
+ x=applyCareerAction(x,{type:'inbox-read',id:'all'});
+ x=applyCareerAction(x,{type:'interactive-start'});
+ const pending=x.pendingMatch;
+ x=applyCareerAction(x,{type:'interactive-finish',players:pending.slots[pending.side].map(p=>p.id),style:'balanced',press:'normal',tempo:'normal'});
+ a.equal(youthTable(x,own.level).find(r=>r.club.id===own.id).played,1);
+ a.deepEqual(loadDemo(JSON.parse(JSON.stringify(x))).development,x.development);
+ const p=getSquad(x,own)[0],day=gameCalendar(x).day,injured={...x,development:{...x.development,injuries:{[p.id]:{level:'light',until:day+5,treated:false}}}};
+ a.ok(clubInjury(injured,p.id));a.ok(!availableMatchSquad(injured,own).some(q=>q.id===p.id));
+ a.ok(j.includes('kit:clubKit(state,c)'));
+ console.log('PASS versioned U19 league, lineup, transfer inbox, medical staff and injury availability');
+}
