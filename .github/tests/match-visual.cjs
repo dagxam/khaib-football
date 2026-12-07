@@ -85,3 +85,7 @@
  x=f.applyCareerAction(x,{type:'instant-match-v4'});a.deepEqual(x.sport,played.sport);a.deepEqual(x.development,played.development);a.deepEqual(f.loadDemo(JSON.parse(JSON.stringify(x))).sport,x.sport);
  console.log('PASS V4 calendar stops, youth match once, separate training days and instant match equivalence');
 }
+
+{
+ const f=require('../../public/assets/app.js');let x=f.foundClub(f.loadDemo(null),{name:'Призовые',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});x=f.applyCareerAction(x,{type:'enable-competitions'});x=f.applyCareerAction(x,{type:'world-catalog-v1'});x=f.applyCareerAction(x,{type:'enable-tournament-prizes-v1'});const club=f.worldClubs(x).find(c=>c.owner),old=x.wallet.balance;const stage={label:'Предварительный раунд',matches:[{home:club.id,away:'rival',hg:1,ag:0,winner:club.id}],byes:[]};const final={label:'Финал',matches:[{home:club.id,away:'rival',hg:1,ag:0,winner:club.id}],byes:[],champion:club.id};const simulated={...x,sport:{...x.sport,cups:{...x.sport.cups,cup:[stage,...Array.from({length:5},()=>({matches:[],byes:[]})),final]}}};const paid=f.settleTournamentAwards(simulated);a.equal(paid.wallet.balance,old+f.CUP_PRIZES[0]+f.CUP_PRIZES[6]);a.equal(paid.tournamentAwards.length,2);a.equal(paid.tournamentAwards[1].trophy,true);a.equal(f.settleTournamentAwards(paid).wallet.balance,paid.wallet.balance);a.deepEqual(f.loadDemo(f.compactCareer(x)).wallet,x.wallet);a.equal(f.tournamentStatus(paid,'cup').label,'Победитель');console.log('PASS tournament prizes, award idempotency, trophy status and journal migration');
+}
