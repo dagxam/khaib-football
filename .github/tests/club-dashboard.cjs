@@ -6,3 +6,5 @@ a.ok(!h.includes('id="dash-loan-list"'));a.ok(!h.includes('id="dash-training-pla
 a.ok(!h.includes('id="club-play"'));a.ok(h.includes('id="game-continue-label">Далее'));a.ok(j.includes("by('game-continue-label').textContent='Далее'"));a.ok(!j.includes("by('game-continue-label').textContent='Сообщения'"));
 
 a.ok(j.includes("uploaded-crest crest-art"));a.ok(j.includes("emblem crest-art shape-"));a.ok(j.includes("emblem-monogram"));const crestCss=fs.readFileSync('public/assets/style.css','utf8');a.ok(crestCss.includes('.emblem.crest-art .emblem-inner{position:absolute;inset:6% 11%'));a.ok(crestCss.includes('object-fit:contain;object-position:center'));console.log('PASS proportional crest rendering and transparent upload layout contract');
+
+a.ok(h.includes('class="dash-match-tactics"'));a.ok(h.indexOf('class="panel dash-panel dash-next"')<h.indexOf('class="panel dash-panel dash-tactics"'));a.ok(h.includes('id="dash-other-roster"'));a.ok(j.includes('renderOtherStandings(c)'));console.log('PASS compact fixture above tactics and second league standings');
