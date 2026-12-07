@@ -76,16 +76,23 @@ def connect_ftp():
         ftp = ftplib.FTP(timeout=40)
         try:
             print('FTP connection attempt ' + str(attempt), flush=True)
+            phase = 'TCP connection / FTP greeting'
             ftp.connect(os.environ['FTP_SERVER'], int(os.environ.get('FTP_PORT') or 21))
+            print('PASS: FTP greeting received.', flush=True)
+            phase = 'FTP authentication'
             ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+            print('PASS: FTP authenticated.', flush=True)
+            phase = 'FTP target directory'
             ftp.cwd(os.environ['FTP_SERVER_DIR'])
             print('PASS: FTP connected and target directory selected.', flush=True)
             return ftp
-        except (OSError, EOFError, ftplib.error_temp):
+        except (OSError, EOFError, ftplib.error_temp) as exc:
+            print('FTP retry: '+phase+' / '+type(exc).__name__, flush=True)
             ftp.close()
             if attempt == 4: raise
             time.sleep(attempt * 4)
-        except Exception:
+        except Exception as exc:
+            print('FTP failure: '+phase+' / '+type(exc).__name__, flush=True)
             ftp.close()
             raise
 def main():
