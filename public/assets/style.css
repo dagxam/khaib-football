@@ -340,3 +340,34 @@ body.route-booting .route-loading{display:flex}
 #transfer-tabs button[data-tab=buy],#transfer-tabs button[data-tab=world]{min-height:44px;padding:10px 14px;font-weight:800}#transfer-tabs{flex-wrap:wrap}#transfer-grid .legend-chance{line-height:1.4;font-size:11px;padding:6px 8px;border-radius:7px;background:#192a20;color:#d1e1cd}#transfer-grid .market-deal-footer>.button{min-height:42px;white-space:normal}
 
 .inbox-header-button{position:relative;display:flex;align-items:center;gap:7px;background:#223b2a;border:1px solid #50724d;color:#e3efdc;border-radius:10px;min-height:44px;padding:8px 11px;cursor:pointer}.inbox-header-button[hidden],#inbox-count[hidden]{display:none!important}#inbox-count{background:#f07171;color:#241414;min-width:20px;height:20px;border-radius:12px;display:grid;place-items:center;font-size:11px;font-weight:900;padding:0 4px}.inbox-dialog{width:min(680px,calc(100vw - 22px));max-height:88dvh;padding:18px;border:1px solid #456448;border-radius:16px;background:#17291f;color:#e1eadb;overflow:auto}.inbox-dialog::backdrop{background:#07110bc9}.inbox-title,.inbox-toolbar,.inbox-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.inbox-title h2{margin:0}.inbox-toolbar{margin:12px 0}.inbox-list{display:grid;gap:10px}.inbox-card{background:#203528;border:1px solid #3f5941;border-radius:12px;padding:13px;display:grid;gap:8px}.inbox-card.unread{border-left:3px solid #b6f66c}.inbox-card h3,.inbox-card p{margin:0}.inbox-offer{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#16271d;padding:10px;border-radius:9px}.inbox-offer-info{flex:1;display:grid;gap:3px;min-width:120px}.inbox-offer .emblem,.inbox-offer .uploaded-crest{width:32px;height:36px;flex:none}.inbox-offer-actions{display:flex;gap:5px}.inbox-dialog .button{min-height:40px}.inbox-card-head small{white-space:nowrap}@media(max-width:700px){.inbox-header-label{display:none}.inbox-header-button{padding:7px}.inbox-dialog{padding:12px}.inbox-offer-actions{flex-basis:100%}.inbox-offer-actions .button{flex:1}.inbox-toolbar{flex-wrap:wrap}}
+
+/* Career store: independent skills and accessible responsive cards */
+#career-local-shop{display:grid;gap:22px}
+#career-local-shop[hidden],#career-local-shop [data-shop-panel][hidden],.profile-finances[hidden]{display:none!important}
+#career-local-shop .store-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px!important}
+#career-local-shop .store-tile{--skill-color:#fbbf24;position:relative;overflow:hidden;padding:16px!important;gap:12px!important;border:1px solid color-mix(in srgb,var(--skill-color) 34%,#34443b);border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--skill-color) 15%,#16221c),#151e1a 74%);transition:transform .18s,border-color .18s;min-height:178px}
+#career-local-shop .store-tile:hover{border-color:var(--skill-color);transform:translateY(-2px)}
+#career-local-shop .store-tile h3,#career-local-shop .store-title{font-size:16px!important}
+#career-local-shop .store-tile p{font-size:12px!important;line-height:1.5;color:#c3d0c7}
+#career-local-shop .store-tile-icon{width:42px;height:42px;border-radius:12px;color:var(--skill-color);background:color-mix(in srgb,var(--skill-color) 18%,#19271f)}
+#career-local-shop .store-tile-icon::before{width:22px;height:22px}
+#career-local-shop .store-service-card{--skill-color:#c084fc}
+#career-local-shop .store-medical-card{--skill-color:#34d399}
+.store-medic-icon{font-size:24px}
+.store-medic-icon::before{display:none}
+.store-skill-gain{margin-left:auto;color:var(--skill-color);font-size:24px;line-height:1}
+.store-inventory{font-size:11px;color:#b7c5bc}
+#career-local-shop .store-tile-footer{margin-top:auto;gap:8px;flex-wrap:wrap}
+#career-local-shop .store-price{font-size:17px;color:#f4f8f4}
+#career-local-shop .store-tile .button{min-height:38px;flex:1;padding:8px 12px;font-size:12px!important;background:var(--skill-color);color:#102018;border-color:transparent;font-weight:800}
+#career-local-shop .store-tile .button:disabled{opacity:.4;cursor:not-allowed}
+.store-training-groups{display:grid;gap:24px}
+.store-training-head{margin:8px 0 12px}
+.store-training-head h3{margin:0 0 5px;font-size:18px}
+.store-training-head p{margin:0}
+.profile-finances{margin-top:18px;display:grid;gap:12px}
+.profile-finances h2,.profile-finances p{margin:0}
+.profile-ledger-filter{display:grid;gap:6px;max-width:260px}
+.profile-finances .ledger{max-height:480px;overflow:auto;padding-right:5px}
+@media(max-width:650px){#career-local-shop .store-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}#career-local-shop .store-tile{padding:12px!important;min-height:174px}#career-local-shop .store-tile-footer{flex-direction:column;align-items:stretch}#career-local-shop .store-tile .button{width:100%;min-height:42px}#career-local-shop .store-tile h3{font-size:14px!important}.store-training-head h3{font-size:16px}.profile-finances .wallet-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){#career-local-shop .store-grid{grid-template-columns:1fr}}
