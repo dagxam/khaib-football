@@ -448,3 +448,5 @@ body.route-booting .route-loading{display:flex}
 @media(max-width:1150px){#club.youth-mode .dash-grid{grid-template-areas:"roster tactics next" "roster youth team" "medical medical discipline"}}
 @media(max-width:850px){#club.youth-mode .dash-grid{grid-template-areas:"next tactics" "roster roster" "youth team" "medical discipline"}}
 @media(max-width:560px){#club.youth-mode .dash-grid{grid-template-areas:"next" "roster" "tactics" "medical" "discipline" "youth" "team"}}
+
+.inbox-dialog .inbox-clear{border-color:#a56a69;color:#ffb8b8;background:#39282a}.inbox-dialog .inbox-clear:hover{background:#573436}.inbox-dialog [hidden]{display:none!important}.manager-popup #inbox-history-open{width:100%;text-align:left}.inbox-card{border-radius:14px}.inbox-card.unread{border-left:3px solid #b6f66c}

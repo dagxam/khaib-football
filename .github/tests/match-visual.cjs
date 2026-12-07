@@ -59,3 +59,15 @@
  a.deepEqual(f.loadDemo(JSON.parse(JSON.stringify(x))).development,x.development);
  console.log('PASS persistent U19 tactics, independent skill training, preparation day, full automatic match and replay');
 }
+
+{
+ const f=require('../../public/assets/app.js');let x=f.foundClub(f.loadDemo(null),{name:'Архив',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});
+ x=f.applyCareerAction(x,{type:'enable-inbox-v1'});x=f.applyCareerAction(x,{type:'upgrade-inbox-v2'});x=f.applyCareerAction(x,{type:'enable-development-v1'});
+ x=f.applyCareerAction(x,{type:'admin-credit',id:'112',amount:100});const prior=x;const id=x.inbox[0].id;
+ x=f.applyCareerAction(x,{type:'inbox-read',id});a.equal(f.inboxMessages(x).length,0);a.equal(f.inboxMessages(x,true).length,1);
+ a.ok(f.journalPrefix(prior,x));a.ok(!f.journalPrefix(x,prior));a.deepEqual(f.loadDemo(JSON.parse(JSON.stringify(f.compactCareer(x)))).wallet,x.wallet);
+ x=f.applyCareerAction(x,{type:'inbox-clear-v1'});a.equal(f.inboxMessages(x,true).length,0);a.equal(f.loadDemo(f.compactCareer(x)).inbox.length,0);a.equal(x.wallet.balance,prior.wallet.balance);
+ const packed=f.compactCareer(x);a.ok(!('sport' in packed));a.ok(f.journalPrefix(x,packed));a.deepEqual(f.loadDemo(packed).development,x.development);
+ const club=f.worldClubs(x).find(c=>c.owner),player=f.getSquad(x,club).find(p=>f.canMove(x,club,p));x=f.applyCareerAction(x,{type:'list-v2',player:player.id,mode:'sale',term:10});while(!f.inboxUnread(x)&&f.inboxTarget(x)!==null)x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});const offer=x.inbox.find(m=>m.kind==='offer'&&m.offers.some(o=>o.status==='pending'));if(offer){x=f.applyCareerAction(x,{type:'inbox-read',id:'all'});x=f.applyCareerAction(x,{type:'inbox-clear-v1'});a.ok(x.inbox.some(m=>m.id===offer.id));}
+ console.log('PASS inbox archive, safe clearance of messages, journal prefix and compact save replay');
+}
