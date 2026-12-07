@@ -198,6 +198,10 @@ def main():
         else:
             raise RuntimeError('Admin session check permits anonymous access')
         print('PASS admin session endpoint returns structured authorization error')
+        for entry_page in ('create-club.html','manager-register.html','club-catalog.html'):
+            entry=(ROOT/entry_page).read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+            publish(ftp,entry_page,entry)
+            verify(entry_page,entry)
         publish(ftp,'online.html',online)
         verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
@@ -232,10 +236,10 @@ def main():
         version = (json.dumps({'version':BUILD})+'\n').encode()
         publish(ftp,'version.json',version)
         verify('version.json',version)
-        for page in ('index.html','career.html','online.html','admin.html'):
+        for page in ('index.html','career.html','online.html','admin.html','create-club.html','manager-register.html','club-catalog.html'):
             body=get(page)
             if ('assets/update.'+BUILD[:12]+'.js').encode() not in body or ('content="'+BUILD+'"').encode() not in body or b'id="update"' not in body: raise RuntimeError('Update notification missing: '+page)
-        print('PASS all four pages and update marker match this commit.')
+        print('PASS all seven pages and update marker match this commit.')
     finally:
         ftp.close()
 if __name__ == '__main__':
