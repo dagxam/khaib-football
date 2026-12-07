@@ -12,11 +12,13 @@ const url=new URL(location.href);
 function acknowledge(v){acknowledged=v;try{localStorage.setItem(key,v);}catch{}}
 if(url.searchParams.get('release')===current){acknowledge(current);url.searchParams.delete('release');url.searchParams.delete('_refresh');try{history.replaceState(null,'',url);}catch{}}
 if(!valid(acknowledged))acknowledge(current);
-function hide(){pending=null;box.hidden=true;}
+function hide(){pending=null;box.hidden=true;placeBanner();}
+function placeBanner(){const dialogs=Array.from(document.querySelectorAll('dialog[open]'));const host=!box.hidden&&dialogs.length?dialogs[dialogs.length-1]:document.body;if(box.parentNode!==host)host.append(box);}
+const observer=new MutationObserver(()=>{if(!box.hidden||box.parentNode!==document.body)placeBanner();});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
 function note(text){const p=box.querySelector('p');if(p)p.textContent=text;}
-function show(v){pending=v;box.hidden=false;btn.disabled=false;btn.textContent=originalButton;note('Новая версия '+v.slice(0,8)+' доступна. Нажми «Обновить». Сохранённые данные не удаляются.');}
+function show(v){pending=v;box.hidden=false;placeBanner();btn.disabled=false;btn.textContent=originalButton;note('Новая версия '+v.slice(0,8)+' доступна. Нажми «Обновить». Сохранённые данные не удаляются.');}
 function target(v){const u=new URL(location.href);u.searchParams.delete('v');u.searchParams.delete('release');u.searchParams.set('_refresh',Date.now().toString());if(valid(v))u.searchParams.set('release',v);return u;}
-async function get(u){const res=await fetch(u,{cache:'no-store',credentials:'same-origin'});if(!res.ok)throw Error('http');return res;}
+async function get(u){const res=await fetch(u,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('http');return res;}
 async function manifest(){const data=await (await get('/version.json?t='+Date.now())).json();if(!valid(data.version))throw Error('manifest');return data.version;}
 async function pageVersion(v){const u=target(v),res=await get(u),doc=new DOMParser().parseFromString(await res.text(),'text/html'),build=doc.querySelector('meta[name="khaib-build"]')?.content;if(!valid(build))throw Error('page');return {build,u};}
 async function check(force=false){
@@ -29,17 +31,16 @@ async function check(force=false){
   const page=await pageVersion(v);
   if(busy)return;
   if(page.build===v)show(v);
-  else if(page.build===current){if(acknowledged!==current)show(current);else hide();}
-  else if(pending!==current)hide();
+  else {show(v);btn.textContent='Повторить';note('Новая версия '+v.slice(0,8)+' объявлена, но страница ещё не обновилась. Повтори после завершения публикации.');}
  }catch{}finally{checking=false;}
 }
 btn.onclick=async()=>{
  if(!pending||busy)return;
- if(pending===current){acknowledge(current);hide();return;}
+ if(pending===current){try{const latest=await manifest();if(latest===current){acknowledge(current);hide();return;}pending=latest;}catch{acknowledge(current);hide();return;}}
  busy=true;btn.disabled=true;btn.textContent='Обновление…';
  try{
   const next=await manifest(),page=await pageVersion(next);
-  if(page.build===current){acknowledge(current);hide();return;}
+  if(next===current&&page.build===current){acknowledge(current);hide();return;}
   if(page.build!==next){pending=next;note('Публикация новой версии ещё не завершена. Нажми «Повторить» после её завершения.');return;}
   pending=next;location.replace(page.u.href);
  }catch{note('Сервер обновлений временно недоступен. Нажми «Повторить». Сохранённые данные не удаляются.');}
