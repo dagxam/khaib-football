@@ -86,11 +86,37 @@ jobs:
           set -euo pipefail
           mkdir -p public/assets/icons
           archive=$(npm pack @fortawesome/fontawesome-free@6.7.2 --silent)
-          for icon in futbol mountain dragon crown bolt fire star horse-head anchor tree tower-observation horse cat dog crow dove fish frog hippo otter spider paw feather chess-rook chess-knight archway landmark shield-halved leaf seedling clover sun moon snowflake compass gem bullseye trophy water car motorcycle truck bus car-side bicycle train plane helicopter ship rocket tractor building city bridge church mosque monument tower-broadcast kiwi-bird shrimp worm basketball medal flag volleyball baseball dumbbell person-running snowman cloud umbrella wind volcano globe yin-yang crosshairs lightbulb hourglass-half key hand-fist infinity heart skull; do
+          for icon in futbol mountain dragon crown bolt fire star horse-head anchor tree tower-observation horse cat dog crow dove fish frog hippo otter spider paw feather chess-rook chess-knight archway landmark shield-halved leaf seedling clover sun moon snowflake compass gem bullseye trophy water car motorcycle truck bus car-side bicycle train plane helicopter ship rocket tractor building city bridge church mosque monument tower-broadcast kiwi-bird shrimp worm basketball medal flag volleyball baseball dumbbell person-running snowman cloud umbrella wind volcano globe yin-yang crosshairs lightbulb hourglass-half key hand-fist infinity heart skull shirt; do
             tar -xOf "$archive" "package/svgs/solid/$icon.svg" > "public/assets/icons/$icon.svg"
             test -s "public/assets/icons/$icon.svg"
           done
           tar -xOf "$archive" package/LICENSE.txt > public/assets/icons/LICENSE.txt
           rm "$archive"
+      - name: Prepare local crest typography
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/fonts
+          while read -r name weight style; do
+            archive=$(npm pack "@fontsource/$name@5" --silent)
+            for subset in latin cyrillic; do
+              file="$name-$subset-$weight-$style.woff2"
+              tar -xOf "$archive" "package/files/$file" > "public/assets/fonts/$file"
+              test -s "public/assets/fonts/$file"
+            done
+            license=$(tar -tzf "$archive" | grep -E '^package/LICENSE(\.txt)?        run: python3 -u .github/scripts/deploy.py
+ | head -n 1)
+            test -n "$license"
+            tar -xOf "$archive" "$license" > "public/assets/fonts/$name-LICENSE.txt"
+            rm "$archive"
+          done <<'FONTS'
+          russo-one 400 normal
+          oswald 700 normal
+          yeseva-one 400 normal
+          roboto-slab 900 normal
+          rubik-mono-one 400 normal
+          exo-2 800 italic
+          lobster 400 normal
+          unbounded 800 normal
+          FONTS
       - name: Verify domain, publish and verify release
         run: python3 -u .github/scripts/deploy.py

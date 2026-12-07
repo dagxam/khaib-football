@@ -140,6 +140,13 @@ def main():
             dest = 'assets/icons/' + icon.name
             if sync_asset(ftp, dest, data): verify(dest, data)
             print('PASS icon FTP bytes: ' + dest)
+        ensure_dir(ftp, 'assets/fonts')
+        for font in sorted((ROOT/'assets/fonts').iterdir()):
+            if font.suffix not in ('.woff2','.txt'): continue
+            data = font.read_bytes()
+            dest = 'assets/fonts/' + font.name
+            if sync_asset(ftp, dest, data): verify(dest, data)
+            print('PASS font FTP bytes: ' + dest)
         # Retire only explicitly supplied old starter crests; never delete user uploads.
         ensure_dir(ftp, 'api')
         # Detect and safely relocate only the exact configuration filename, without reading or logging credentials.
