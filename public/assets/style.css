@@ -371,3 +371,34 @@ body.route-booting .route-loading{display:flex}
 .profile-finances .ledger{max-height:480px;overflow:auto;padding-right:5px}
 @media(max-width:650px){#career-local-shop .store-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}#career-local-shop .store-tile{padding:12px!important;min-height:174px}#career-local-shop .store-tile-footer{flex-direction:column;align-items:stretch}#career-local-shop .store-tile .button{width:100%;min-height:42px}#career-local-shop .store-tile h3{font-size:14px!important}.store-training-head h3{font-size:16px}.profile-finances .wallet-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){#career-local-shop .store-grid{grid-template-columns:1fr}}
+
+/* Compact club dashboard and direct transfers navigation */
+.club-nav .club-transfer-link{display:flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.club-nav .club-transfer-link[aria-current=page]{color:#b6f66c;background:#2e4733}
+#club .dash-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1.05fr) minmax(0,1fr) minmax(0,.9fr);grid-template-areas:"roster tactics next team" "roster youth medical discipline";align-items:stretch}
+.dash-medical,.dash-discipline{min-width:0}
+.dash-medical-summary{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#a8d9b7;margin:4px 0 8px}
+.dash-medical-summary strong{font-size:12px;color:#e9f7ec}
+.dash-medical-staff{display:grid;gap:5px}
+.dash-medic-row{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;align-items:center;gap:7px;padding:7px;background:#1c2e25;border:1px solid #354b3c;border-radius:8px}
+.dash-medic-row.hired{border-color:#4c8963;background:#203a2b}
+.dash-medic-symbol{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#2c4735;color:#83dba4;font-size:16px}
+.dash-medic-row>div{display:grid;gap:2px;min-width:0}
+.dash-medic-row strong{font-size:12px;overflow-wrap:anywhere}
+.dash-medic-row small{font-size:10px;color:#a3b9a8}
+.dash-medic-status{font-size:13px;color:#94a79a}
+.dash-medic-row.hired .dash-medic-status{color:#8bedad}
+.dash-medical-injuries{display:grid;gap:4px;margin-top:8px;max-height:126px;overflow:auto}
+.dash-injury-row{display:grid;gap:2px;padding:5px 0;border-top:1px solid #405243}
+.dash-injury-row strong{font-size:11px}.dash-injury-row small{font-size:10px;color:#f3be85}
+.dash-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.dash-card-stat{display:grid;justify-items:center;align-content:center;gap:7px;padding:12px 5px;border:1px solid #5e5839;border-radius:9px;background:#363520;color:#f5d16b}
+.dash-card-stat.red{background:#392727;border-color:#684040;color:#ff9d9d}
+.dash-card-symbol{width:15px;height:21px;border-radius:3px;background:#f0c744;transform:rotate(-9deg)}
+.dash-card-stat.red .dash-card-symbol{background:#ef6666}
+.dash-card-stat strong{font-size:23px;line-height:1}.dash-card-stat small{font-size:10px}
+.player-role-control{display:grid;gap:7px;padding:12px;border:1px solid #4d785c;border-radius:10px;background:#22392c;grid-column:1/-1}
+.player-role-control label{display:grid;gap:5px}.player-role-control p{margin:0}
+@media(max-width:1150px){#club .dash-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"roster tactics next" "roster youth team" "medical medical discipline"}}
+@media(max-width:850px){#club .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"next tactics" "roster roster" "youth team" "medical discipline"}}
+@media(max-width:560px){#club .dash-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"next" "roster" "tactics" "medical" "discipline" "youth" "team"}}
