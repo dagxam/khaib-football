@@ -36,10 +36,11 @@ async function check(force=false){
 }
 btn.onclick=async()=>{
  if(!pending||busy)return;
- if(pending===current){try{const latest=await manifest();if(latest===current){acknowledge(current);hide();return;}pending=latest;}catch{acknowledge(current);hide();return;}}
  busy=true;btn.disabled=true;btn.textContent='Обновление…';
  try{
-  const next=await manifest(),page=await pageVersion(next);
+  const next=await manifest();
+  if(next===current&&pending===current){acknowledge(current);hide();return;}
+  const page=await pageVersion(next);
   if(next===current&&page.build===current){acknowledge(current);hide();return;}
   if(page.build!==next){pending=next;note('Публикация новой версии ещё не завершена. Нажми «Повторить» после её завершения.');return;}
   pending=next;location.replace(page.u.href);
