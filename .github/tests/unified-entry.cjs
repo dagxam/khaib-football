@@ -13,7 +13,7 @@ a.ok(j.includes('const CREST_CENTER='));a.ok(j.includes("'text-anchor':'middle'"
 
 a.ok(j.includes("['diamond-dynamo','Ромб Динамо','M72 5 L117 72 L72 139 L27 72Z']"));a.ok(j.includes("['diamond-spartak','Ромб Спартак','M72 33 L140 72 L72 111 L4 72Z']"));a.ok(j.includes('CREST_SHAPES[h%8][0]'));a.ok(j.includes('CREST_TEXT_SCALE[d.shape]'));a.ok(css.includes('[data-shape=diamond-dynamo]')&&css.includes('[data-shape=diamond-spartak]'));console.log('PASS distinct tall and wide rhombus contours, centered artwork and stable legacy fallback');
 
-a.ok(j.includes('function restoredClubHome()'));a.ok(j.includes('function updateClubHeader()'));a.ok(j.includes('function dashboardStandings('));a.ok(j.includes('function dashboardPitch('));a.ok(j.includes("navigateClub('matchday')"));a.ok(j.includes('world.dashboard?.next'));a.ok(css.includes('restored-dash-grid'));a.ok(css.includes('restored-club-session'));console.log('PASS restored shared club dashboard, header navigation, server fixture and responsive layout');
+a.ok(j.includes('function restoredClubHome(target=content)'));a.ok(j.includes('function updateClubHeader()'));a.ok(j.includes('function dashboardStandings('));a.ok(j.includes('function dashboardPitch('));a.ok(j.includes("navigateClub('matchday')"));a.ok(j.includes('world.dashboard?.next'));a.ok(css.includes('restored-dash-grid'));a.ok(css.includes('restored-club-session'));console.log('PASS restored shared club dashboard, header navigation, server fixture and responsive layout');
 
 a.ok(j.indexOf('const entryPage=')<j.indexOf('if(!entryPage&&!embedded){const header='));console.log('PASS shared header initializes after page mode');
 
