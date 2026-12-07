@@ -547,3 +547,14 @@ body.route-booting .route-loading{display:flex}
 @media(max-width:1150px){#club .dash-grid,#club.youth-mode .dash-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"roster matchtactics other" "team youth medical" "discipline discipline discipline"}}
 @media(max-width:850px){#club .dash-grid,#club.youth-mode .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"matchtactics team" "roster other" "youth medical" "discipline discipline"}.super-participants{grid-template-columns:1fr}}
 @media(max-width:560px){#club .dash-grid,#club.youth-mode .dash-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"matchtactics" "roster" "other" "team" "medical" "discipline" "youth"}.dash-match-tactics .dash-fixture-crest{width:60px!important;height:60px!important}}
+
+/* Four standings tabs and compact health column */
+#club .dash-grid,#club.youth-mode .dash-grid{grid-template-areas:"roster matchtactics health team";grid-template-columns:minmax(0,1.5fr) minmax(0,1.05fr) minmax(0,.95fr) minmax(0,.9fr);align-items:start}
+.dash-health-column{grid-area:health;display:flex;flex-direction:column;gap:10px;min-width:0}.dash-health-column>.dash-panel{width:100%;min-width:0;margin:0}
+#club .dash-roster .standings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px}
+#club .dash-roster .standings-tabs button{min-width:0;min-height:36px;padding:6px 3px;font-size:11px;line-height:1.25;white-space:normal;border-radius:7px}
+#club .dash-roster .standings-tabs button[aria-pressed=true]{background:#405d36;color:#d5ffaf}
+#club .dash-roster [hidden]{display:none!important}
+@media(max-width:1150px){#club .dash-grid,#club.youth-mode .dash-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"roster matchtactics health" "roster team team"}}
+@media(max-width:850px){#club .dash-grid,#club.youth-mode .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"roster matchtactics" "health team"}}
+@media(max-width:560px){#club .dash-grid,#club.youth-mode .dash-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"matchtactics" "roster" "health" "team"}#club .dash-roster .standings-tabs button{font-size:10px;min-height:42px}}
