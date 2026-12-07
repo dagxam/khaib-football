@@ -402,3 +402,34 @@ body.route-booting .route-loading{display:flex}
 @media(max-width:1150px){#club .dash-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"roster tactics next" "roster youth team" "medical medical discipline"}}
 @media(max-width:850px){#club .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"next tactics" "roster roster" "youth team" "medical discipline"}}
 @media(max-width:560px){#club .dash-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"next" "roster" "tactics" "medical" "discipline" "youth" "team"}}
+
+/* Club and youth switch, free session and scoring leaderboard */
+.dash-medic-row:not(.hired){background:#382629;border-color:#825058;color:#ffd0d1}
+.dash-medic-row:not(.hired) .dash-medic-symbol{background:#5c333b;color:#ff9b9b}
+.dash-medic-row:not(.hired) small,.dash-medic-row:not(.hired) .dash-medic-status{color:#ff9b9b}
+.dash-medic-row.hired{background:#203c2b;border-color:#56a875;color:#c0f7d2}
+.dash-medic-row.hired small,.dash-medic-row.hired .dash-medic-status{color:#8bedad}
+.club-team-switch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;background:#203328;border:1px solid #3e5845;border-radius:10px}
+.club-team-switch strong{font-size:14px}.club-team-switch nav{display:flex;flex-wrap:wrap;gap:5px}
+.club-team-switch a{padding:7px 10px;border-radius:7px;border:1px solid #486a4e;color:#cbe5cc;font-size:12px;text-decoration:none}
+#club:not(.youth-mode) .club-team-switch a:first-child,#club.youth-mode .club-team-switch a:last-child{background:#b6f66c;color:#172419;border-color:#b6f66c;font-weight:800}
+.free-training-cta{width:100%;min-height:39px;background:#b6f66c;color:#172419;margin:4px 0;border:1px solid #b6f66c}
+.free-training-cta[hidden],#youth-dashboard-extra[hidden]{display:none!important}
+.scorer-filter{display:grid;gap:4px;font-size:11px;margin-bottom:8px}.scorer-filter select{width:100%;min-width:0;font-size:11px}
+.scorer-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:5px;padding:7px 5px;border-bottom:1px solid #3a4d40;font-size:11px;min-width:0}
+.scorer-row>div{display:grid;gap:2px;min-width:0}.scorer-row strong{overflow-wrap:anywhere}.scorer-row small{font-size:9px;color:#b1c2b4}
+.scorer-row.scorer-own{background:#344d2e;border:1px solid #6a9e58;border-radius:6px;color:#d9fcae}
+.scorer-rank{color:#b0c2b0}.scorer-goals{color:#dbf5a2;font-size:15px}
+#youth-dashboard-extra{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.youth-extra-panel{min-width:0;padding:14px}.youth-extra-panel:last-child{grid-column:1/-1}
+#youth-lineup{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#youth-lineup label{display:grid;gap:3px;font-size:11px}#youth-lineup select{min-width:0;width:100%;font-size:12px}
+#youth-lineup>button{grid-column:1/-1}
+#youth-players{max-height:420px;overflow:auto}
+.youth-calendar-row{display:grid;grid-template-columns:26px minmax(0,1fr) 50px minmax(0,1fr) minmax(80px,auto);gap:6px;align-items:center;padding:8px 4px;border-bottom:1px solid #405243;font-size:12px}
+.youth-calendar-row strong{text-align:center;color:#c6ee96}.youth-calendar-row small{font-size:10px;color:#a7b8aa}
+#club.youth-mode .dash-medical,#club.youth-mode .dash-discipline{display:none}
+#club.youth-mode .dash-grid{grid-template-areas:"roster tactics next team" "roster youth youth team"}
+@media(max-width:1150px){#club.youth-mode .dash-grid{grid-template-areas:"roster tactics next" "roster youth team"}}
+@media(max-width:850px){#club.youth-mode .dash-grid{grid-template-areas:"next tactics" "roster roster" "youth team"}#youth-dashboard-extra{grid-template-columns:1fr}}
+@media(max-width:560px){#club.youth-mode .dash-grid{grid-template-areas:"next" "roster" "tactics" "team" "youth"}.club-team-switch{align-items:flex-start;flex-direction:column}.youth-calendar-row{font-size:10px;grid-template-columns:19px minmax(0,1fr) 34px minmax(0,1fr)}.youth-calendar-row small:last-child{grid-column:2/-1}.scorer-row{font-size:12px}}

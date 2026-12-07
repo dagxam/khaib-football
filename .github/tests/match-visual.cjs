@@ -28,3 +28,19 @@
  a.ok(j.includes('kit:clubKit(state,c)'));
  console.log('PASS versioned U19 league, lineup, transfer inbox, medical staff and injury availability');
 }
+
+{
+ const f=require('../../public/assets/app.js');
+ let x=f.foundClub(f.loadDemo(null),{name:'U19 Calendar',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});
+ x=f.applyCareerAction(x,{type:'enable-inbox-v1'});x=f.applyCareerAction(x,{type:'upgrade-inbox-v2'});x=f.applyCareerAction(x,{type:'enable-development-v1'});x=f.applyCareerAction(x,{type:'enable-youth-schedule-v2'});
+ const club=f.worldClubs(x).find(c=>c.owner);
+ a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,0);
+ x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});
+ a.equal(f.gameCalendar(x).phase,'training');a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,1);
+ const goals=x.development.youthRounds[club.level][0].reduce((n,m)=>n+m.hg+m.ag,0);
+ a.equal(f.leagueScorers(x,club.level,true).reduce((n,p)=>n+p.goals,0),goals);
+ x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});x=f.applyCareerAction(x,{type:'interactive-start'});
+ const m=x.pendingMatch;x=f.applyCareerAction(x,{type:'interactive-finish',players:m.slots[m.side].map(p=>p.id),style:'balanced',press:'normal',tempo:'normal'});
+ a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,1);a.deepEqual(f.loadDemo(x).development,x.development);
+ console.log('PASS youth plays on preparation day once, youth scoring totals and journal replay');
+}

@@ -35,3 +35,12 @@ console.log('PASS squad release, free agent re-sign, loan buyout and replay');
  a.throws(()=>f.applyCareerAction(x,{type:'change-player-role-v1',player:p.id,slot:'invalid'}));
  console.log('PASS persistent player role change, position-aware training and rating replay');
 }
+
+{
+ let x=f.foundClub(f.loadDemo(null),{name:'Амплуа 2',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});
+ const club=f.worldClubs(x).find(c=>c.owner),p=f.getSquad(x,club).find(p=>p.position==='ЗАЩ');
+ x=f.applyCareerAction(x,{type:'change-player-role-v2',player:p.id,slot:'ST'});
+ const q=f.getSquad(x,club).find(q=>q.id===p.id);
+ a.equal(q.position,'НАП');a.equal(q.skills.attack,Math.max(...Object.values(p.skills)));a.equal(Object.values(q.skills).reduce((a,b)=>a+b,0),Object.values(p.skills).reduce((a,b)=>a+b,0));a.deepEqual(f.loadDemo(x).sport,x.sport);
+ console.log('PASS role-specific skills redistribution with unchanged total points');
+}
