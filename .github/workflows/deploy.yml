@@ -103,8 +103,7 @@ jobs:
               tar -xOf "$archive" "package/files/$file" > "public/assets/fonts/$file"
               test -s "public/assets/fonts/$file"
             done
-            license=$(tar -tzf "$archive" | grep -E '^package/LICENSE(\.txt)?        run: python3 -u .github/scripts/deploy.py
- | head -n 1)
+            license=$(tar -tzf "$archive" | grep -E '^package/LICENSE(\.txt)?$' | head -n 1)
             test -n "$license"
             tar -xOf "$archive" "$license" > "public/assets/fonts/$name-LICENSE.txt"
             rm "$archive"
