@@ -71,3 +71,17 @@
  const club=f.worldClubs(x).find(c=>c.owner),player=f.getSquad(x,club).find(p=>f.canMove(x,club,p));x=f.applyCareerAction(x,{type:'list-v2',player:player.id,mode:'sale',term:10});while(!f.inboxUnread(x)&&f.inboxTarget(x)!==null)x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});const offer=x.inbox.find(m=>m.kind==='offer'&&m.offers.some(o=>o.status==='pending'));if(offer){x=f.applyCareerAction(x,{type:'inbox-read',id:'all'});x=f.applyCareerAction(x,{type:'inbox-clear-v1'});a.ok(x.inbox.some(m=>m.id===offer.id));}
  console.log('PASS inbox archive, safe clearance of messages, journal prefix and compact save replay');
 }
+
+{
+ const f=require('../../public/assets/app.js');
+ let x=f.foundClub(f.loadDemo(null),{name:'Календарь V4',city:'Махачкала',region:'dagestan',color:'#b6f66c'},{});
+ for(const type of ['enable-inbox-v1','upgrade-inbox-v2','enable-development-v1','enable-youth-schedule-v2','enable-academy-v3','enable-events-v4'])x=f.applyCareerAction(x,{type});
+ const club=f.worldClubs(x).find(c=>c.owner),match=f.gameCalendar(x).match;
+ a.equal(f.youthPrepDay(x),match-3);a.equal(f.youthMatchDay(x),match-2);a.ok(f.youthFreeTraining(x));
+ x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});a.equal(f.gameCalendar(x).day,match-2);a.ok(f.youthMatchDue(x));a.equal(f.inboxTarget(x),null);a.throws(()=>f.applyCareerAction(x,{type:'calendar-advance-inbox'}));a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,0);
+ x=f.applyCareerAction(x,{type:'youth-play-v4'});a.equal(f.youthTable(x,club.level).find(r=>r.club.id===club.id).played,1);a.throws(()=>f.applyCareerAction(x,{type:'youth-play-v4'}));
+ if(f.inboxUnread(x))x=f.applyCareerAction(x,{type:'inbox-read',id:'all'});x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});a.equal(f.gameCalendar(x).day,match-1);a.ok(f.freeCalendarTraining(x));x=f.applyCareerAction(x,{type:'calendar-advance-inbox'});a.equal(f.gameCalendar(x).day,match);
+ const normal=f.applyCareerAction(x,{type:'interactive-start'}),m=normal.pendingMatch,cfg=m.configs[m.side],played=f.applyCareerAction(normal,{type:'interactive-finish',players:m.slots[m.side].map(p=>p.id),style:cfg.style,press:cfg.press,tempo:cfg.tempo});
+ x=f.applyCareerAction(x,{type:'instant-match-v4'});a.deepEqual(x.sport,played.sport);a.deepEqual(x.development,played.development);a.deepEqual(f.loadDemo(JSON.parse(JSON.stringify(x))).sport,x.sport);
+ console.log('PASS V4 calendar stops, youth match once, separate training days and instant match equivalence');
+}
