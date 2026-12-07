@@ -29,12 +29,20 @@ function kf_init(string $seed): array {
  $w=['schema'=>1,'seed'=>$seed,'season'=>1,'clubs'=>$clubs,'round'=>0,'cup'=>[],'super'=>[],'results'=>[],'event'=>null,'serial'=>0,'last'=>null];kf_apply_catalog($w);return $w;
 }
 require_once __DIR__.'/world-store.php';
+function kf_found_name_pool(string $mode): array {
+ $groups=[
+ 'caucasus'=>[['Магомед Ахмед Али Мурад Шамиль Гаджи Расул Абдулла Ибрагим Ислам Арсен Хабиб','Магомедов Алиев Гаджиев Ахмедов Омаров Расулов Абдуллаев Ибрагимов Атаев Сулейманов Юсупов Курбанов'],['Аслан Алан Тимур Заур Руслан Казбек Сослан Азамат Ислам Хетаг','Тедеев Кокоев Габараев Дзагоев Беков Куаджеев Тхагалегов Дударов Барагунов Кушхов'],['Муса Адам Адамхан Иса Мансур Умар Хамзат Салман Абубакар Асланбек','Мусаев Исаев Умаров Ахмадов Дадаев Батаев Хасанов Кадыров Эльмурзаев Муртазов']],
+ 'russia'=>[['Александр Дмитрий Иван Артём Максим Никита Михаил Сергей Павел Андрей Кирилл Илья Алексей Денис Егор Роман','Иванов Петров Соколов Орлов Волков Морозов Кузнецов Попов Смирнов Васильев Фёдоров Ковалёв Новиков Сидоров Лебедев Тихонов']],
+ 'world'=>[['Лукас Тиаго Рафаэл Габриэл Винисиус Матеус Педру','Силва Сантос Коста Алмейда Рибейро Перейра Соареш'],['Матео Хоакин Томас Николас Леандро Хулиан','Феррейра Гомес Соса Ромеро Молина Перес'],['Альваро Даниэль Марк Пабло Уго Диего','Гарсия Лопес Мартин Руис Торрес Наварро'],['Луи Тео Жюль Антуан Максим Ноа','Дюран Лоран Моро Лефевр Ришар Бернар'],['Лукас Феликс Йонас Леон Эмиль Никлас','Мюллер Вебер Вагнер Фишер Келлер Беккер'],['Оливер Джеймс Джек Итан Ноа Чарли','Уилсон Тейлор Браун Кларк Уокер Рид'],['Лоренцо Маттео Марко Андреа Лука Федерико','Росси Риччи Конти Марино Феррари Галли'],['Харуто Рэн Юто Такуми Кайто Сота','Танака Сато Кобаяси Ито Накамура Ямамото'],['Эмир Арда Керем Бурак Мерт Озан','Йылмаз Кая Демир Челик Акын Айдын'],['Амир Юсеф Амин Анас Омар Хамза','Бенали Идрисси Амрани Тази Мансури Алауи'],['Мамаду Ибраима Мусса Шейх Абду Исса','Диоп Ндиайе Фаль Сарр Гейе Ба']]];
+ $pairs=$mode==='auto'?array_merge($groups['caucasus'],$groups['russia'],$groups['world']):($groups[$mode]??$groups['world']);$pool=[];foreach($pairs as [$first,$last])foreach(explode(' ',$first) as $a)foreach(explode(' ',$last) as $b)$pool[]=$a.' '.$b;return array_values(array_unique($pool));
+}
 function kf_roster(array $w,string $id): array {
  $club=$w['clubs'][$id]??null;if(!$club)throw new DomainException('Клуб не найден.');
  if(isset($w['rosterOverrides'][$id]))return array_merge($w['rosterOverrides'][$id],$w['extraPlayers'][$id]??[]);
  $first=['Адам','Алан','Амир','Артур','Даниэль','Давид','Эмир','Ильяс','Леон','Лукас','Марк','Милан','Никлас','Омар','Рафаэль','Роман','Самир','Тимур','Эрик','Юлиан','Ренат','Натан','Алекс','Матео'];
  $last=['Альвар','Арден','Беккер','Вален','Грант','Дарио','Дилан','Иверс','Каро','Келлер','Ларсен','Левин','Мартен','Морель','Норден','Орлан','Ривер','Ройс','Савин','Солар','Талер','Фальк','Харден','Эллис'];
  $pool=[];foreach($first as $a)foreach($last as $b)$pool[]=$a.' '.$b;
+ if(isset($club['nameMode']))$pool=kf_found_name_pool($club['nameMode']);
  $seed=$w['seed'].'|roster|'.$id.(isset($club['rosterSeed'])?'|'.$club['rosterSeed']:'');$names=kf_shuffle($pool,$seed);$roles=array_merge(array_fill(0,3,'ВРТ'),array_fill(0,8,'ЗАЩ'),array_fill(0,8,'ПЗ'),array_fill(0,4,'НАП'));$out=[];
  foreach($roles as $i=>$role){$key=$seed.'|'.$i;$rating=36+(5-$club['origin'])*9+kf_rand($key.'rating',16);$potential=min(99,$rating+5+kf_rand($key.'potential',21));$skills=[];foreach(['attack','defense','passing','dribbling','pace','stamina','keeping'] as $k){$bonus=($role==='ВРТ'&&$k==='keeping'||$role==='ЗАЩ'&&$k==='defense'||$role==='ПЗ'&&$k==='passing'||$role==='НАП'&&$k==='attack')?7:0;$skills[$k]=max(8,min($potential,$rating+$bonus+kf_rand($key.$k,15)-7));if($k==='keeping'&&$role!=='ВРТ')$skills[$k]=min(20,$skills[$k]);}
  $out[]=['id'=>$id.(isset($club['rosterSeed'])?'-g'.$club['rosterSeed']:'').'-p'.($i+1),'number'=>$i+1,'name'=>$names[$i],'position'=>$role,'age'=>18+kf_rand($key.'age',16),'rating'=>$rating,'potential'=>$potential,'skills'=>$skills];}
@@ -137,6 +145,12 @@ function kf_advance_shared(array &$w,string $uid,?string $expected,int $now): vo
  if(!empty($w['event'])&&!$w['event']['complete'])throw new DomainException('Дождись завершения текущих матчей.');
  $w['event']=null;$next=kf_next($w);if(!$next){kf_new_season($w);$next=kf_next($w);}if($next['type']==='league'&&!isset($next['extra']))kf_youth_round($w);kf_start($w,$next,$now);kf_finish($w);
 }
+function kf_found_crest($v,string $color): array {
+ if($v===null)$v=['primary'=>$color,'secondary'=>'#f7cc56','ink'=>'#f7f0d7','border'=>'#e8eef4','shape'=>'shield','pattern'=>'stripe','symbol'=>'futbol'];
+ if(!is_array($v))throw new DomainException('Некорректная эмблема.');
+ $allowed=['shape'=>['shield','round','diamond','hex','classic','oval','square','pennant'],'pattern'=>['plain','stripe','diagonal','split','hoops','quarters','chevron','center','check','sash','border','rays'],'symbol'=>['futbol','mountain','dragon','crown','bolt','fire','star','horse-head','anchor','tree','tower-observation','horse','cat','dog','crow','dove','fish','frog','hippo','otter','spider','paw','feather','chess-rook','chess-knight','archway','landmark','shield-halved','leaf','seedling','clover','sun','moon','snowflake','compass','gem','bullseye','trophy','water']];
+ $out=[];foreach($allowed as $key=>$choices){if(!in_array($v[$key]??null,$choices,true))throw new DomainException('Выбери допустимый элемент эмблемы.');$out[$key]=$v[$key];}foreach(['primary','secondary','ink','border'] as $key)$out[$key]=kf_color($v[$key]??null);return $out;
+}
 function kf_found_shared(array &$w,string $uid,array $v): string {
  if(kf_mine($w,$uid))throw new DomainException('У тебя уже есть клуб в сезоне.');
  $name=kf_text($v['name']??null,120);$city=kf_text($v['city']??null,100);$color=kf_color($v['color']??null);
@@ -145,8 +159,7 @@ function kf_found_shared(array &$w,string $uid,array $v): string {
  if(!is_string($id)||!isset($w['clubs'][$id])||$w['clubs'][$id]['owner']!==null)throw new DomainException('Выбери свободный клуб ИИ.');
  if((int)$w['clubs'][$id]['level']!==5)throw new DomainException('Новый клуб можно создать только в низшем дивизионе.');
  // Preserve slot, standings and match identifiers. Regenerate the new club roster independently.
- $logo=isset($v['logo'])?kf_logo($v['logo']):null;$old=$w['clubs'][$id];$backup=['club'=>$old,'data'=>[],'founder'=>$uid];foreach(['extraPlayers','wallets','inventory','rosterOverrides','youthOverrides','injuries','medicalStaff','tactics','youthTactics','trainingUsed','clubXP'] as $key)if(isset($w[$key][$id]))$backup['data'][$key]=$w[$key][$id];$w['foundedBackups'][$id]=$backup;$w['clubs'][$id]=['id'=>$id,'name'=>$name,'city'=>$city,'level'=>$old['level'],'origin'=>$old['level'],'color'=>$color,'owner'=>$uid,'rosterSeed'=>bin2hex(random_bytes(16))];
- if($logo!==null)$w['clubs'][$id]['logo']=$logo;
+ if(array_key_exists('logo',$v)||array_key_exists('customLogo',$v))throw new DomainException('Своя эмблема доступна только после покупки услуги в магазине.');$crest=kf_found_crest($v['crest']??null,$color);$nameMode=$v['nameMode']??'auto';if(!in_array($nameMode,['auto','caucasus','russia','world'],true))throw new DomainException('Выбери стиль генерации имён.');$old=$w['clubs'][$id];$backup=['club'=>$old,'data'=>[],'founder'=>$uid];foreach(['extraPlayers','wallets','inventory','rosterOverrides','youthOverrides','injuries','medicalStaff','tactics','youthTactics','trainingUsed','clubXP'] as $key)if(isset($w[$key][$id]))$backup['data'][$key]=$w[$key][$id];$w['foundedBackups'][$id]=$backup;$w['clubs'][$id]=['id'=>$id,'name'=>$name,'city'=>$city,'level'=>$old['level'],'origin'=>$old['level'],'color'=>$crest['primary'],'crest'=>$crest,'nameMode'=>$nameMode,'owner'=>$uid,'rosterSeed'=>bin2hex(random_bytes(16))];
  $w['extraPlayers'][$id]=[];$w['wallets'][$id]=1000;$w['inventory'][$id]=['logos'=>0,'kits'=>[]];foreach(['rosterOverrides','youthOverrides','injuries','medicalStaff','tactics','youthTactics','trainingUsed','clubXP'] as $key)unset($w[$key][$id]);kf_manager_ensure($w,$uid);kf_contract($w,$uid,$id);
  // A fixture already drawn is not rewritten; the new manager participates from the next event.
  kf_audit($w,'found',$id,'Основание клуба · '.$name);
