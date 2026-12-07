@@ -187,6 +187,15 @@ def main():
         else:
             raise RuntimeError('Admin endpoint permits unauthenticated access')
         print('PASS admin anonymous access rejected')
+        try:
+            get('api/admin.php?action=me')
+        except urllib.error.HTTPError as exc:
+            if exc.code!=401: raise
+            body=json.loads(exc.read())
+            if body.get('ok') is not False: raise RuntimeError('Invalid anonymous admin JSON response')
+        else:
+            raise RuntimeError('Admin session check permits anonymous access')
+        print('PASS admin session endpoint returns structured authorization error')
         publish(ftp,'online.html',online)
         verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()

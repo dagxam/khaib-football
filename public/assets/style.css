@@ -433,3 +433,6 @@ body.route-booting .route-loading{display:flex}
 @media(max-width:1150px){#club.youth-mode .dash-grid{grid-template-areas:"roster tactics next" "roster youth team"}}
 @media(max-width:850px){#club.youth-mode .dash-grid{grid-template-areas:"next tactics" "roster roster" "youth team"}#youth-dashboard-extra{grid-template-columns:1fr}}
 @media(max-width:560px){#club.youth-mode .dash-grid{grid-template-areas:"next" "roster" "tactics" "team" "youth"}.club-team-switch{align-items:flex-start;flex-direction:column}.youth-calendar-row{font-size:10px;grid-template-columns:19px minmax(0,1fr) 34px minmax(0,1fr)}.youth-calendar-row small:last-child{grid-column:2/-1}.scorer-row{font-size:12px}}
+
+/* Admin authorization: explicit visibility and request status */
+.kf-admin #adm-login[hidden],.kf-admin #adm-work[hidden]{display:none!important}.kf-admin #adm-login-error:not(:empty){padding:10px;border:1px solid #92535b;background:#3a2529;color:#ffd0d4;border-radius:9px}.kf-admin #adm-login-submit:disabled{opacity:.6;cursor:wait}.kf-admin #adm-retry{width:100%}
