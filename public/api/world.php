@@ -162,7 +162,7 @@ function kf_market_available(array $w,string $club,string $pid): array {
  return $p;
 }
 function kf_free_catalog(array $w): array {
- $copy=$w;$copy['worldProspectSigned']=[];$out=[];
+ $copy=$w;$copy['seed']=$w['seed'].'|free-agents';$copy['worldProspectSigned']=[];$out=[];
  foreach(array_slice(kf_world_prospects($copy),0,24) as $p){
   $p['id']='free-'.$p['id'];if(isset($w['freeSigned'][$p['id']]))continue;
   $p['age']=23+kf_rand($w['seed'].'|'.$p['id'].'age',11);
@@ -245,6 +245,7 @@ function kf_market_tick(array &$w,int $now): bool {
   $changed=true;
  }
  foreach($w['marketExchanges']??[] as $key=>$o)if($o['status']==='pending'&&$o['until']<=kf_clock($w)){$w['marketExchanges'][$key]['status']='expired';$changed=true;}
+ foreach(['marketAuctions'=>'open','marketExchanges'=>'pending'] as $field=>$active){$items=$w[$field]??[];if(count($items)>500){$closed=array_filter($items,fn($o)=>$o['status']!==$active);$drop=max(0,count($items)-500);foreach(array_slice(array_keys($closed),0,$drop) as $key){unset($w[$field][$key]);$changed=true;}}}
  return $changed;
 }
 function kf_market_release(array &$w,string $id): void {
@@ -267,7 +268,7 @@ function kf_market_scout(array &$w,string $uid,string $id,array $v): void {
 }
 function kf_market_public(array $w,?string $uid): array {
  $id=kf_mine($w,$uid);if(!$id)return [];
- return ['stars'=>array_keys($w['marketStars'][$uid]??[]),'scout'=>$w['marketScouts'][$uid]??null,'auctions'=>array_values(array_filter($w['marketAuctions']??[],fn($a)=>$a['status']==='open'||$a['seller']===$id||$a['bidder']===$id)),'exchanges'=>array_values(array_filter($w['marketExchanges']??[],fn($o)=>$o['from']===$id||$o['to']===$id))];
+ return ['stars'=>array_keys($w['marketStars'][$uid]??[]),'scout'=>($w['marketScouts'][$uid]['club']??null)===$id?$w['marketScouts'][$uid]:null,'auctions'=>array_values(array_filter($w['marketAuctions']??[],fn($a)=>$a['status']==='open'||$a['seller']===$id||$a['bidder']===$id)),'exchanges'=>array_values(array_filter($w['marketExchanges']??[],fn($o)=>$o['from']===$id||$o['to']===$id))];
 }
 
 function kf_transfer_quote(array $p,?array $w=null): int {return max(50,(int)floor(($p['rating']*$p['rating']-1000)*kf_economy($w??[])['transferPercent']/100));}
