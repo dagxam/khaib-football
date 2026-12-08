@@ -114,3 +114,14 @@ $before=kf_roster($w,$a);kf_save_roster($w,$a,$before);check(kf_roster($w,$a)===
 $overview=kf_club_overview($w,$a);check(count(array_filter($overview['roster'],fn($p)=>isset($p['country'])))===count($before),'club overview exposes country');
 $p=kf_roster($w,$b)[3];$price=kf_transfer_quote($p,$w);kf_transfer_move($w,$a,$b,$p['id'],$price);$moved=array_values(array_filter(kf_roster($w,$a),fn($q)=>$q['id']===$p['id']))[0];check($moved['country']===$p['country']&&$moved['name']===$p['name'],'transfer preserves nationality and name');
 echo "PASS sporting nationality, legacy identity, overview, roster persistence and transfer stability\n";
+
+
+$w=kf_init('academy-age');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';kf_claim($w,'8701',$a);
+$y=kf_youth_roster($w,$a);$y[0]['age']=20;$y[1]['age']=20;$y[2]['age']=19;$first=$y[0];$second=$y[1];$third=$y[2];kf_save_roster($w,$a,$y,true);
+foreach(array_keys($w['clubs']) as $id)$w['wallets'][$id]=100000;
+$w['season']=2;check(kf_youth_age_transition($w,true),'season ages academy players');$new=kf_youth_roster($w,$a);check(count($new)===count($y)&&!array_filter($new,fn($p)=>$p['age']>20),'academy age limit and replacement count');
+check(isset($w['youthGraduates'][$a][$first['id']],$w['youthGraduates'][$a][$second['id']]),'21-year-old graduates held for decision');check(!in_array($first['id'],array_column($new,'id'),true),'graduate excluded from youth');check(array_values(array_filter($new,fn($p)=>$p['id']===$third['id']))[0]['age']===20,'20-year-old stays eligible');check(!kf_youth_age_transition($w,false),'no repeat aging');
+$cash=kf_balance($w,$a);kf_youth_graduate_decide($w,$a,['player'=>$first['id'],'mode'=>'contract']);$p=array_values(array_filter(kf_roster($w,$a),fn($p)=>$p['id']===$first['id']))[0];check($p['age']===21&&$p['skills']===$first['skills']&&$p['country']===$first['country']&&kf_balance($w,$a)===$cash,'contract preserves identity and skills');
+$before=$w;try{kf_youth_graduate_decide($w,$a,['player'=>$first['id'],'mode'=>'contract']);throw new RuntimeException('repeat contract');}catch(DomainException $e){}check($w===$before,'duplicate graduation rejected');
+$offers=kf_youth_graduate_offers($w,$a,$w['youthGraduates'][$a][$second['id']]);check(count($offers)>0,'real graduate sale offers');$o=$offers[0];$buyerCash=kf_balance($w,$o['club']);$cash=kf_balance($w,$a);kf_youth_graduate_decide($w,$a,['player'=>$second['id'],'mode'=>'sale','club'=>$o['club'],'price'=>$o['price']]);check(kf_balance($w,$a)===$cash+$o['price']&&kf_balance($w,$o['club'])===$buyerCash-$o['price']&&in_array($second['id'],array_column(kf_roster($w,$o['club']),'id'),true)&&!isset($w['youthGraduates'][$a][$second['id']]),'real graduate transfer and balanced cash');
+echo "PASS academy aging, U19 age limit, preserved graduate identity, contract and paid sale\n";
