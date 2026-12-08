@@ -1201,3 +1201,46 @@ body.route-booting .route-loading{display:flex}
 .my-transfer-offers{display:grid;gap:5px}.my-transfer-offer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:7px;background:#14251d80;border-radius:6px}.my-transfer-offer>strong{color:var(--transfer-accent);white-space:nowrap}.my-transfer-offer>small{grid-column:1/-1;color:#a8c2a0}
 .my-transfer-card[data-status=completed]{border-color:#91c983}.my-transfer-card[data-status=failed],.my-transfer-card[data-status=cancelled]{opacity:.75}
 @media(max-width:600px){.training-player-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.training-player-card{padding:4px;gap:3px}.training-player-card>.market-online-rating{width:23px}.medical-staff-grid{grid-template-columns:1fr}.medical-staff-card{gap:5px}.medical-team-bonus{flex-wrap:wrap}.restored-club-session .shared-career-window.medical-work-window{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}}
+
+
+/* Compact medical cards and competition workspace. */
+.medical-staff-card{padding:clamp(7px,.75vw,14px);gap:8px;border-radius:9px;transition:transform .15s,border-color .15s,background .15s}
+.medical-staff-card:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.medical-staff-summary{display:flex;align-items:center;gap:8px;min-width:0}
+.medical-staff-summary .medical-staff-emblem{width:clamp(28px,2.5vw,43px);flex:none;border-radius:7px;font-size:1.1em}
+.medical-staff-info{display:grid;gap:3px;flex:1;min-width:0}
+.medical-staff-info h3{font-size:clamp(12px,1.1vw,18px)}
+.medical-staff-info small{font-size:clamp(9px,.7vw,12px);overflow-wrap:anywhere}
+.medical-staff-summary .medical-staff-days{font-size:clamp(14px,1.3vw,23px);white-space:nowrap}
+.medical-staff-card[data-hired=true] .medical-staff-info>small:last-child{color:var(--med-accent)}
+.medical-staff-card>.button{min-height:32px;font-size:clamp(11px,.8vw,14px);padding:5px}
+.tournament-hero{display:flex;align-items:center;gap:clamp(10px,1vw,18px);padding:clamp(10px,1.15vw,22px);background:linear-gradient(120deg,#4b4129,#263a2b 72%);border:1px solid #a18e56;border-radius:11px;margin-bottom:10px}
+.tournament-hero>.store-tile-icon{width:clamp(34px,4vw,68px);height:clamp(34px,4vw,68px);color:#efd380;flex:none}
+.tournament-hero h2,.tournament-hero p{margin:3px 0}.tournament-hero h2{font-size:clamp(18px,1.8vw,30px)}
+.tournament-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.tournament-tabs>.button{flex:1;min-width:105px;font-size:clamp(10px,.85vw,15px)}
+.kh-group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(7px,.75vw,15px)}
+.tournament-group,.tournament-stage,.tournament-detail{padding:clamp(7px,.8vw,14px);border:1px solid #54744d;border-radius:10px;background:#223a2b;min-width:0}
+.tournament-group h3,.tournament-stage h3{margin:0 0 8px;color:#d7e9ce;font-size:clamp(13px,1vw,18px)}
+.tournament-table-scroll{overflow-x:auto;max-width:100%}
+.tournament-table{font-size:clamp(10px,.75vw,13px);width:100%;border-collapse:collapse}
+.tournament-table td,.tournament-table th{padding:5px 4px;white-space:nowrap}
+.tournament-table td:last-child{color:#d3e99f;font-weight:750}
+.tournament-table .tournament-qualified{background:#395335;border-left:3px solid #b6f66c}
+.tournament-table .kf-club-crest{width:20px;height:20px}
+.tournament-bracket{display:grid;grid-auto-columns:minmax(210px,1fr);grid-auto-flow:column;gap:10px;overflow-x:auto;align-items:start;padding:4px}
+.tournament-stage{display:grid;gap:6px}.tournament-stage .online-match{font-size:11px;gap:4px;padding:6px}
+.tournament-result{border:1px solid #49674d;border-radius:8px;background:#20372a;margin:7px 0;padding:7px}
+.tournament-result summary{cursor:pointer;font-weight:650;padding:6px}
+.tournament-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.tournament-tile{--tc:#e9cc7e;display:grid;gap:7px;align-content:start;padding:13px;background:linear-gradient(135deg,#433d28,#263c2c);border:1px solid var(--tc);border-radius:10px;min-width:0}
+.tournament-tile[data-format=league]{--tc:#8bbdf5;background:linear-gradient(135deg,#293f53,#263c2c)}
+.tournament-tile>.store-tile-icon{color:var(--tc);width:32px;height:32px}.tournament-tile h3{margin:0;font-size:16px}.tournament-tile>strong{color:var(--tc)}
+.tournament-detail{margin-top:14px}.tournament-prize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;margin:10px 0}
+.tournament-prize{padding:8px;background:#182f22;border:1px solid #4c6a4d;border-radius:7px;display:grid;gap:3px}.tournament-prize strong{color:#edd28b}
+.adm-economy-form{display:grid;gap:14px;margin:12px 0}.adm-economy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.adm-economy-card{display:grid;align-content:start;gap:9px;padding:14px;border:1px solid var(--adm-accent,#739b64);border-radius:10px;background:var(--panel,#1d3227)}
+.adm-economy-card h3{margin:0 0 5px;font-size:16px;color:var(--adm-accent,#b6f66c)}
+.adm-economy-card label{display:grid;gap:4px;font-size:12px}.adm-economy-card input{width:100%;min-width:0;box-sizing:border-box}
+.adm-tournament-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+@media(max-width:700px){.medical-staff-grid{grid-template-columns:1fr}.medical-staff-card{padding:8px}.kh-group-grid{grid-template-columns:1fr}.tournament-table td,.tournament-table th{padding:4px 3px}.tournament-bracket{grid-auto-columns:minmax(220px,80%)}}
