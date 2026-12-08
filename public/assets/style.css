@@ -1329,3 +1329,17 @@ body.route-booting .route-loading{display:flex}
  .restored-club-session .restored-header-tools{width:100%;justify-content:flex-start}
  .restored-club-session .restored-header-date{flex:0 0 169px}
 }
+
+
+/* Competition calendar and fatigue meters. */
+.cup-calendar-panel{display:grid;gap:5px;border:1px solid #536f50;border-radius:9px;padding:10px;background:#20372a;margin:8px 0 12px}
+.cup-calendar-panel h3{margin:0 0 4px;font-size:14px}
+.cup-calendar-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto) 74px;gap:8px;align-items:center;background:#192d22;border-radius:5px;padding:7px 9px}
+.cup-calendar-row>strong{font-size:12px}.cup-calendar-row>small{font-size:11px}.cup-calendar-row>small:last-child{text-align:right;color:#a8d78f}
+.cup-calendar-row[data-status=finished]{opacity:.75}.cup-calendar-row[data-status=playing]{border:1px solid #b6f66c}
+.player-fatigue-meter{--fatigue-color:#88ca72;display:grid;gap:3px;min-width:0;font-size:11px;color:#c7d8c2}
+.player-fatigue-meter[data-fatigue=medium]{--fatigue-color:#e2bc6e}.player-fatigue-meter[data-fatigue=high]{--fatigue-color:#ef8176}
+.player-fatigue-track{height:5px;border-radius:5px;background:#15291e;overflow:hidden}.player-fatigue-track>span{display:block;height:100%;background:var(--fatigue-color);border-radius:5px}
+.training-player-card .player-fatigue-meter{font-size:9px}.shared-player-profile>.player-fatigue-meter{padding:10px;border:1px solid #4e6a4e;border-radius:7px;margin:8px 0}
+.market-main-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tournament-invitation{border-left:3px solid #e9c873}
+@media(max-width:700px){.market-main-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.cup-calendar-row{grid-template-columns:minmax(0,1fr) auto}.cup-calendar-row>small:last-child{grid-column:1/-1;text-align:left}}
