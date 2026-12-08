@@ -1097,3 +1097,24 @@ body.route-booting .route-loading{display:flex}
 .scout-contract-tag[data-state=premium]{color:#f0d07c}.scout-contract-tag[data-state=refused]{color:#e69a93}
 .scout-contract-status[data-state=premium]{border-color:#ac8e47}.scout-contract-status[data-state=waiting],.scout-contract-status[data-state=consider]{border-color:#6189b3}.scout-contract-status[data-state=refused]{border-color:#a35c54}
 @media(max-width:600px){.scout-country .scout-flag{width:20px}.scout-country-text strong{font-size:11px}.scout-country-grid{grid-auto-rows:minmax(42px,auto)}}
+
+
+/* Player citizenship uses the same local SVG flag atlas as scouting. */
+.player-national-name{display:inline-flex;align-items:center;gap:.38em;min-width:0;max-width:100%;line-height:1.2;vertical-align:middle}
+.player-national-name>.player-national-text{min-width:0;overflow-wrap:anywhere}
+.player-national-name>.player-national-flag,.player-national-country>.player-national-flag{width:clamp(13px,1.2em,23px);height:auto;aspect-ratio:4/3;flex:none;border-radius:2px;box-shadow:0 0 0 1px #ffffff25}
+.player-national-country{display:inline-flex;align-items:center;gap:.4em;font-size:.85em;color:#bed5b7;min-width:0}
+.player-national-button{max-width:100%;min-width:0;text-align:left;justify-content:flex-start}
+.player-national-button .player-national-name{font-weight:inherit}
+.market-compact-card .player-national-name{font-size:clamp(10px,8cqi,19px);gap:4px}
+.market-compact-card .player-national-name>.player-national-flag{width:clamp(12px,10cqi,21px)}
+.market-compact-card .player-national-text{line-height:1.15}
+.club-tactics-player .player-national-name{justify-content:center;gap:3px}
+.club-tactics-player .player-national-name>.player-national-flag{width:clamp(10px,1em,17px)}
+.club-tactics-player-info .player-national-name{max-width:100%;gap:5px}
+.player-pitch-national{position:relative}
+.player-pitch-national>.player-national-flag{position:absolute;bottom:0;left:0;width:clamp(11px,1.1vw,19px);height:auto;aspect-ratio:4/3;z-index:2;transform:translate(-18%,14%)}
+.shared-player-profile h2.player-national-name,.market-profile-heading h2.player-national-name,.tactic-menu-head h2.player-national-name{display:flex;gap:.45em;flex-wrap:nowrap}
+.shared-player-profile h2 .player-national-flag,.market-profile-heading h2 .player-national-flag,.tactic-menu-head h2 .player-national-flag{width:clamp(20px,1.25em,36px)}
+.scout-player .player-national-name{gap:5px}
+@media(max-width:600px){.player-national-name>.player-national-flag{width:14px}.player-pitch-national>.player-national-flag{width:11px}}
