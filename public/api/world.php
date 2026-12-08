@@ -454,9 +454,9 @@ function kf_scout_regions(): array {
  'Oceania'=>explode(' ','AU FJ KI MH FM NR NZ PW PG WS SB TO TV VU')];
 }
 function kf_scout_tiers(array $w=[]): array {
- return ['basic'=>['id'=>'basic','name'=>'Региональный','min'=>0,'max'=>65,'hire'=>250,'fee'=>100,'minDays'=>8,'maxDays'=>10,'count'=>4,'chance'=>75],
+ $tiers=['basic'=>['id'=>'basic','name'=>'Региональный','min'=>0,'max'=>65,'hire'=>250,'fee'=>100,'minDays'=>8,'maxDays'=>10,'count'=>4,'chance'=>75],
  'pro'=>['id'=>'pro','name'=>'Профессиональный','min'=>66,'max'=>85,'hire'=>900,'fee'=>300,'minDays'=>4,'maxDays'=>7,'count'=>3,'chance'=>55],
- 'elite'=>['id'=>'elite','name'=>'Элитный','min'=>85,'max'=>99,'hire'=>2500,'fee'=>750,'minDays'=>2,'maxDays'=>4,'count'=>2,'chance'=>35]];
+ 'elite'=>['id'=>'elite','name'=>'Элитный','min'=>85,'max'=>99,'hire'=>2500,'fee'=>750,'minDays'=>2,'maxDays'=>4,'count'=>2,'chance'=>35]]; $eco=kf_economy($w);foreach(['basic'=>'Basic','pro'=>'Pro','elite'=>'Elite'] as $id=>$name){$tiers[$id]['hire']=$eco['scout'.$name.'Hire'];$tiers[$id]['fee']=$eco['scout'.$name.'Fee'];}return $tiers;
 }
 function kf_scout_region(string $country): ?string {foreach(kf_scout_regions() as $region=>$codes)if(in_array($country,$codes,true))return $region;return null;}
 function kf_scout_name(string $country,string $region,string $seed): string {
@@ -563,18 +563,18 @@ function kf_scout_chance(array $tier,string $country,string $role): int {
  return max(15,min(90,$tier['chance']+($hot?8:0)-($role!==''?8:0)));
 }
 function kf_scout_result_count(array $w,array $mission): int {
- $tier=kf_scout_tiers()[$mission['tier']];$seed=$w['seed'].'|scout-result|'.$mission['id'];
+ $tier=kf_scout_tiers($w)[$mission['tier']];$seed=$w['seed'].'|scout-result|'.$mission['id'];
  if(kf_rand($seed.'success',100)>=kf_scout_chance($tier,$mission['country'],$mission['role']))return 0;
  return 1+kf_rand($seed.'count',$tier['count']);
 }
 function kf_scout_hire(array &$w,string $club,array $v): void {
- $id=$v['tier']??null;$tiers=kf_scout_tiers();if(!is_string($id)||!isset($tiers[$id]))throw new DomainException('Неизвестный скаут.');
+ $id=$v['tier']??null;$tiers=kf_scout_tiers($w);if(!is_string($id)||!isset($tiers[$id]))throw new DomainException('Неизвестный скаут.');
  if(!empty($w['scoutStaff'][$club][$id]))throw new DomainException('Скаут уже нанят.');
  $price=$tiers[$id]['hire'];if(($v['price']??null)!==$price)throw new DomainException('Цена найма изменилась.');
  kf_spend($w,$club,$price,'Найм скаута · '.$tiers[$id]['name']);$w['scoutStaff'][$club][$id]=true;
 }
 function kf_scout_generate(array $w,array $mission): array {
- $tier=kf_scout_tiers()[$mission['tier']];$out=[];$count=kf_scout_result_count($w,$mission);
+ $tier=kf_scout_tiers($w)[$mission['tier']];$out=[];$count=kf_scout_result_count($w,$mission);
  for($i=0;$i<$count;$i++){
   $pid='scout-'.$mission['id'].'-'.$i;$seed=$w['seed'].'|'.$pid;$role=$mission['role']?:['ВРТ','ЗАЩ','ПЗ','НАП'][kf_rand($seed.'role',4)];
   $rating=$tier['min']+kf_rand($seed.'rating',$tier['max']-$tier['min']+1);$potential=min(99,$rating+5+kf_rand($seed.'potential',19));
@@ -585,7 +585,7 @@ function kf_scout_generate(array $w,array $mission): array {
  }return $out;
 }
 function kf_scout_send(array &$w,string $uid,string $club,array $v,int $now): void {
- $tier=$v['tier']??null;$country=$v['country']??null;$role=$v['role']??'';$tiers=kf_scout_tiers();
+ $tier=$v['tier']??null;$country=$v['country']??null;$role=$v['role']??'';$tiers=kf_scout_tiers($w);
  if(!is_string($tier)||!isset($tiers[$tier])||!is_string($country)||!($region=kf_scout_region($country))||!in_array($role,['','ВРТ','ЗАЩ','ПЗ','НАП'],true))throw new DomainException('Выбери скаута, страну и амплуа.');
  $config=$tiers[$tier];if(empty($w['scoutStaff'][$club][$tier]))throw new DomainException('Сначала найми скаута.');if(($v['price']??null)!==$config['fee'])throw new DomainException('Цена задания изменилась.');
  $missions=$w['scoutMissions'][$uid]??[];foreach($missions as $m)if($m['club']===$club&&$m['tier']===$tier&&$m['status']==='active')throw new DomainException('Этот скаут уже выполняет задание.');
@@ -709,7 +709,7 @@ function kf_youth_promote(array &$w,string $club,array $v): void {
 }
 function kf_scout_public(array $w,?string $uid): array {
  $club=kf_mine($w,$uid);if(!$club)return [];
- return ['tiers'=>array_values(kf_scout_tiers()),'hired'=>array_keys(array_filter($w['scoutStaff'][$club]??[])),'regions'=>kf_scout_regions(),'missions'=>array_values(array_filter($w['scoutMissions'][$uid]??[],fn($m)=>$m['club']===$club&&$m['status']!=='cancelled')),'day'=>kf_clock($w),'serverTime'=>time()];
+ return ['tiers'=>array_values(kf_scout_tiers($w)),'hired'=>array_keys(array_filter($w['scoutStaff'][$club]??[])),'regions'=>kf_scout_regions(),'missions'=>array_values(array_filter($w['scoutMissions'][$uid]??[],fn($m)=>$m['club']===$club&&$m['status']!=='cancelled')),'day'=>kf_clock($w),'serverTime'=>time()];
 }
 
 function kf_market_scout(array &$w,string $uid,string $id,array $v): void {
