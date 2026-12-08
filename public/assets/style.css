@@ -854,3 +854,57 @@ body.route-booting .route-loading{display:flex}
 .market-online-card>h3{margin:0;overflow-wrap:anywhere}
 .market-online-history article>span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){.market-online-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.market-online-tabs>.button{min-height:42px;font-size:11px}.market-online-foot>.button{min-height:40px}}
+
+
+/* Full-page transfer market with concise cards and separate player profile. */
+.market-page-view .online-main{max-width:1800px;margin:0 auto;padding:18px clamp(12px,2vw,32px) 30px}
+.market-page-view #online-content{padding:clamp(10px,1.2vw,22px);overflow:visible}
+.market-page-view .market-online-header{padding:16px 20px;min-height:0}
+.market-page-view .market-online-header h2{font-size:clamp(22px,2vw,30px)}
+.market-page-view .market-main-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.market-main-tabs>.button{justify-content:flex-start;min-height:68px;padding:10px 15px;text-align:left;gap:12px}
+.market-main-tabs>.button>span:last-child{display:grid;gap:3px;min-width:0}
+.market-main-tabs strong{font-size:15px;white-space:normal}
+.market-main-tabs small{font-size:11px;font-weight:500;opacity:.8}
+.market-main-tabs .store-tile-icon{width:30px;height:30px;flex:none}
+.market-management{display:flex;justify-content:flex-end;margin-bottom:10px}
+.market-management select,.market-player-profile select{background:#17281e;color:#e9f5e5;border:1px solid #4d6951;border-radius:8px;padding:9px 12px;max-width:100%}
+.market-page-view .market-online-filters{grid-template-columns:minmax(200px,2fr) repeat(5,minmax(100px,1fr));gap:10px;padding:12px;overflow:visible}
+.market-search-label{position:relative}
+.market-search-suggestions{position:absolute;top:100%;left:0;right:0;min-width:230px;z-index:15;background:#1b3024;border:1px solid #56755a;border-radius:9px;padding:5px;box-shadow:0 10px 30px #0006}
+.market-search-suggestions[hidden]{display:none}
+.market-search-suggestions .button{width:100%;display:flex;justify-content:flex-start;text-align:left;gap:10px;font-size:12px;margin:2px 0}
+.market-page-view .market-online-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:9px}
+.market-compact-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;gap:9px;padding:11px;transition:transform .14s,border-color .14s,box-shadow .14s}
+.market-compact-card:hover,.market-compact-card:focus-visible{transform:translateY(-2px);border-color:var(--quality,#b6f66c);box-shadow:0 5px 18px #0005;outline:none}
+.market-compact-card .market-online-source{justify-content:space-between;min-width:0;gap:5px}
+.market-compact-card .market-online-source .online-club{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.market-compact-card .market-online-source small{font-size:9px;max-width:45%;text-align:right}
+.market-source-symbol{color:#e5d17d;font-size:18px}
+.market-compact-card .market-online-identity{min-height:47px}
+.market-compact-card .market-online-identity strong{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.market-compact-card .market-online-rating{width:40px;min-width:40px;height:40px;font-size:21px}
+.market-compact-foot{display:flex;justify-content:space-between;align-items:center;gap:5px;padding-top:7px;border-top:1px solid #ffffff18}
+.market-compact-foot strong{font-size:14px;color:#eed17c}
+.market-compact-status{font-size:10px;color:#b6d1ad;text-align:right;min-height:12px}
+.market-compact-status[data-interest=premium]{color:#efd077}
+.market-compact-status[data-interest=refused],.market-compact-status[data-interest=unavailable]{color:#e5a09a}
+.market-player-profile{background:#1b2c22;color:#eaf4e6;border:1px solid #59735c;border-radius:15px;max-width:calc(100vw - 24px)!important;width:min(540px,calc(100vw - 24px))!important;padding:20px!important;max-height:90dvh;overflow:auto}
+.market-player-profile::backdrop{background:#07130cbb;backdrop-filter:blur(3px)}
+.market-profile-heading h2{margin:3px 0;font-size:22px}
+.market-profile-heading p{margin:0}
+.market-profile-hero{display:flex;gap:15px;align-items:center;padding:14px;background:color-mix(in srgb,var(--quality-bg,#294635) 55%,#14241b);border-radius:10px;margin:13px 0}
+.market-profile-hero .market-online-rating{width:64px;height:64px;font-size:32px}
+.market-profile-hero>div{display:grid;gap:5px}
+.market-player-profile h3{font-size:14px;margin:12px 0 8px}
+.market-player-profile .market-online-skills{gap:12px}
+.market-player-profile .market-online-skills>div{font-size:12px}
+.market-player-profile .shared-overview-track{height:6px}
+.market-interest{display:grid;gap:5px;background:#243c2d;border-radius:10px;padding:12px;margin:15px 0;border:1px solid #4a6b50}
+.market-interest p{margin:0}
+.market-interest[data-interest=premium]{border-color:#a78b4a}
+.market-interest[data-interest=refused],.market-interest[data-interest=unavailable]{border-color:#9b5c51}
+.market-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.market-profile-actions .button{min-height:42px;white-space:normal}
+@media(max-width:1050px){.market-page-view .market-online-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.market-page-view .market-main-tabs{gap:5px}.market-main-tabs>.button{flex-direction:column;justify-content:center;text-align:center;min-height:65px;padding:6px;gap:4px}.market-main-tabs strong{font-size:11px}.market-main-tabs small{display:none}.market-main-tabs .store-tile-icon{width:22px;height:22px}.market-page-view .market-online-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.market-search-label{grid-column:1/-1}.market-page-view .market-online-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.market-compact-card{padding:8px;gap:6px}.market-compact-card .market-online-source small{display:none}.market-compact-card .market-online-identity strong{font-size:11px}.market-compact-card .market-online-rating{width:33px;min-width:33px;height:33px;font-size:17px}.market-compact-foot strong{font-size:12px}.market-player-profile{padding:13px!important}}
