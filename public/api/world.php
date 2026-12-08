@@ -130,7 +130,7 @@ function kf_outgoing_offers(array $w,string $id,string $pid,string $mode,int $te
  if(!in_array($mode,['sale','loan'],true)||!in_array($term,[5,10,15],true)||kf_club_live($w,$id)||kf_loaned($w,$pid)||kf_market_locked($w,$pid))return [];
  $ps=kf_roster($w,$id);$player=null;foreach($ps as $q)if($q['id']===$pid){$player=$q;break;}if(!$player||!kf_can_sell($ps,$player)||kf_injured($w,$id,$pid))return [];
  $quote=kf_transfer_quote($player,$w);$price=$mode==='loan'?max(10,(int)ceil($quote*$term*.024/5)*5):$quote;$out=[];
- foreach($w['clubs'] as $cid=>$c){if($cid===$id||$c['owner']!==null||kf_club_live($w,$cid)||kf_balance($w,$cid)<$price)continue;$roster=kf_roster($w,$cid);if(count($roster)+kf_loan_reserved($w,$cid)>=30||in_array($pid,array_column($roster,'id'),true))continue;$out[]=['club'=>$cid,'price'=>$price,'term'=>$term,'need'=>count(array_filter($roster,fn($q)=>$q['position']===$player['position']))];}
+ foreach($w['clubs'] as $cid=>$c){if($cid===$id||$c['owner']!==null||kf_club_live($w,$cid)||kf_balance($w,$cid)<$price)continue;$roster=kf_roster($w,$cid);if(count($roster)+kf_loan_reserved($w,$cid)>=30||in_array($pid,array_column($roster,'id'),true))continue;$interest=kf_player_interest($w,$cid,$player,$id);if($interest['status']==='refused')continue;$offerPrice=kf_interest_price($price,$interest);if(kf_balance($w,$cid)<$offerPrice)continue;$out[]=['club'=>$cid,'price'=>$offerPrice,'term'=>$term,'need'=>count(array_filter($roster,fn($q)=>$q['position']===$player['position']))];}
  usort($out,fn($a,$b)=>$a['need']<=>$b['need']?:strcmp($a['club'],$b['club']));return array_slice($out,0,3);
 }
 function kf_outgoing_accept(array &$w,string $id,array $v): void {
@@ -191,7 +191,7 @@ function kf_star_catalog(array $w): array {
 function kf_market_external_sign(array &$w,string $club,array $v): void {
  $pid=$v['player']??null;if(!is_string($pid)||kf_club_live($w,$club))throw new DomainException('Переход недоступен.');
  $p=null;foreach(array_merge(kf_world_prospects($w),kf_star_catalog($w)) as $q)if($q['id']===$pid){$p=$q;break;}if(!$p)throw new DomainException('Игрок уже подписан или недоступен.');
- $price=kf_interest_price($p['price'],kf_player_interest($w,$club,$p));if(($v['price']??null)!==$price)throw new DomainException('Цена изменилась.');kf_interest_require($w,$club,$p,null,$price,$p['price']);
+ $base=$p['price'];$price=kf_interest_price($base,kf_player_interest($w,$club,$p));if(($v['offer']??false)===true){$price=kf_int($v['price']??null,max(1,(int)ceil($base*.5)),min(1000000,$base*2));if($price<(int)ceil($base*.85))throw new DomainException('Игрок отклонил предложение: сумма слишком мала.');}elseif(($v['price']??null)!==$price)throw new DomainException('Цена изменилась.');kf_interest_require($w,$club,$p,null,$price,$base);
  $ps=kf_roster($w,$club);if(count($ps)+kf_loan_reserved($w,$club)>=30)throw new DomainException('Состав заполнен.');
  kf_spend($w,$club,$price,'Мировой трансфер · '.$p['name']);unset($p['price']);$p['number']=max([0,...array_column($ps,'number')])+1;$ps[]=$p;kf_save_roster($w,$club,$ps);$w['worldProspectSigned'][$pid]=$club;kf_market_history($w,$p,null,$club,$price,'world');
 }
@@ -308,8 +308,8 @@ function kf_market_star(array &$w,string $uid,array $v): void {
 function kf_market_scout(array &$w,string $uid,string $id,array $v): void {
  $role=$v['role']??'';if(!in_array($role,['','ВРТ','ЗАЩ','ПЗ','НАП'],true))throw new DomainException('Неверное амплуа.');
  $budget=kf_int($v['budget']??null,50,1000000);$age=kf_int($v['age']??null,18,35);
- $items=array_merge(kf_market_catalog($w,$id,'buy',10),kf_market_catalog($w,$id,'world',10),kf_free_catalog($w));
- $items=array_values(array_filter($items,fn($x)=>$x['price']<=$budget&&$x['player']['age']<=$age&&(!$role||$x['player']['position']===$role)));
+ $items=array_merge(kf_market_catalog($w,$id,'buy',10),kf_market_catalog($w,$id,'world',10));
+ $items=array_values(array_filter($items,fn($x)=>($x['available']??true)&&$x['price']<=$budget&&$x['player']['age']<=$age&&(!$role||$x['player']['position']===$role)));
  usort($items,fn($a,$b)=>($b['player']['potential']*2+$b['player']['rating']-$b['price']/100)<=>($a['player']['potential']*2+$a['player']['rating']-$a['price']/100));
  $w['marketScouts'][$uid]=['club'=>$id,'clock'=>kf_clock($w),'role'=>$role,'budget'=>$budget,'age'=>$age,'items'=>array_slice(array_column(array_column($items,'player'),'id'),0,12)];
 }
@@ -329,7 +329,7 @@ function kf_market_catalog(array $w,string $own,string $mode,int $term): array {
  if($mode==='famous')return array_map(fn($p)=>kf_market_item($w,$own,$p,null,$p['price'],'famous'),kf_star_catalog($w));
  if(!in_array($mode,['buy','rent','world'],true)||!in_array($term,[5,10,15],true))throw new DomainException('Неверный раздел рынка.');
  if($mode==='world')return array_merge(array_map(fn($p)=>kf_market_item($w,$own,$p,null,$p['price'],'world'),array_merge(kf_world_prospects($w),kf_star_catalog($w))),array_map(fn($x)=>kf_market_item($w,$own,$x['player'],null,$x['price'],'free'),kf_free_catalog($w)));
- $out=[];foreach($w['clubs'] as $id=>$c){if($id===$own||($mode==='rent'&&$c['owner']!==null))continue;$ps=kf_roster($w,$id);foreach($ps as $p){if(kf_market_locked($w,$p['id'])||kf_loaned($w,$p['id'])||!kf_can_sell($ps,$p)||kf_injured($w,$id,$p['id'])||kf_club_live($w,$id))continue;$quote=kf_transfer_quote($p,$w);$out[]=kf_market_item($w,$own,$p,$id,$mode==='rent'?max(10,(int)ceil($quote*$term*.024/5)*5):$quote,$mode);}}return $out;
+ $out=[];foreach($w['clubs'] as $id=>$c){if($id===$own||($mode==='rent'&&$c['owner']!==null))continue;$ps=kf_roster($w,$id);foreach($ps as $p){$unavailable=kf_market_locked($w,$p['id'])||kf_loaned($w,$p['id'])||!kf_can_sell($ps,$p)||kf_injured($w,$id,$p['id'])||kf_club_live($w,$id);if($mode==='rent'&&$unavailable)continue;$quote=kf_transfer_quote($p,$w);$item=kf_market_item($w,$own,$p,$id,$mode==='rent'?max(10,(int)ceil($quote*$term*.024/5)*5):$quote,$mode);if($unavailable){$item['available']=false;$item['interest']=['status'=>'unavailable','factor'=>100,'reason'=>'Клуб не может отпустить игрока сейчас: состав, аренда, травма, аукцион или матч.'];}$out[]=$item;}}return $out;
 }
 function kf_rent_player(array &$w,string $own,array $v): void {
  $seller=$v['seller']??null;$pid=$v['player']??null;$term=$v['term']??null;if(!is_string($seller)||!is_string($pid)||!is_int($term)||!in_array($term,[5,10,15],true)||$seller===$own||!isset($w['clubs'][$seller])||$w['clubs'][$seller]['owner']!==null)throw new DomainException('Аренда доступна у клубов ИИ.');
@@ -467,7 +467,7 @@ try {
  if(in_array($action,['purchase','crest','service','prospect-buy'],true)){$club=kf_mine($w,$uid);if(!$club)throw new DomainException('Сначала возглавь клуб.');if(kf_club_live($w,$club))throw new DomainException('Сначала заверши текущий матч.');if($action==='purchase'){$pid=(string)($input['product']??'');if(isset($input['expectedPrice'])&&($w['shop'][$pid]['price']??null)!==$input['expectedPrice'])throw new DomainException('Цена изменилась. Обнови магазин.');kf_deliver($w,$club,$pid);}elseif($action==='service')kf_apply_service($w,$club,$input);elseif($action==='prospect-buy')kf_market_external_sign($w,$club,$input);else kf_crest_change($w,$club,$input);$changed=true;}
  if($changed){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$version++;}$db->commit();
  if($action==='tick')kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>$version,'season'=>$w['season'],'round'=>$w['round']]);
- if($action==='prospects')kf_reply(200,['ok'=>true,'players'=>kf_world_prospects($w)]);
+ if($action==='prospects'){$id=kf_mine($w,$uid);$ps=kf_world_prospects($w);if($id)foreach($ps as &$p){$p['price']=kf_interest_price($p['price'],kf_player_interest($w,$id,$p));}unset($p);kf_reply(200,['ok'=>true,'players'=>$ps]);}
  if($action==='market-catalog'){$id=kf_mine($w,$uid);if(!$id)kf_reply(403,['ok'=>false,'error'=>'Нет клуба.']);kf_reply(200,['ok'=>true,'items'=>kf_market_catalog($w,$id,(string)($_GET['mode']??'buy'),(int)($_GET['term']??10))]);}
  if($action==='player-offers'){$id=kf_mine($w,$uid);if(!$id)kf_reply(403,['ok'=>false,'error'=>'Нет клуба.']);kf_reply(200,['ok'=>true,'offers'=>kf_outgoing_offers($w,$id,(string)($_GET['player']??''),(string)($_GET['mode']??''),(int)($_GET['term']??10))]);}
  if($action==='roster')kf_reply(200,['ok'=>true,'players'=>kf_roster($w,(string)($_GET['club']??''))]);
