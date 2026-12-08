@@ -1118,3 +1118,25 @@ body.route-booting .route-loading{display:flex}
 .shared-player-profile h2 .player-national-flag,.market-profile-heading h2 .player-national-flag,.tactic-menu-head h2 .player-national-flag{width:clamp(20px,1.25em,36px)}
 .scout-player .player-national-name{gap:5px}
 @media(max-width:600px){.player-national-name>.player-national-flag{width:14px}.player-pitch-national>.player-national-flag{width:11px}}
+
+
+/* Club navigation: compact, consistent control heights, no changes to the game screens. */
+.restored-header-nav{align-items:center;gap:clamp(3px,.4vw,8px)}
+.restored-header-nav>.button,.restored-header-nav .restored-nav-group>summary{display:flex;align-items:center;justify-content:center;gap:clamp(4px,.4vw,8px);min-height:36px;padding:6px clamp(5px,.65vw,12px);border:1px solid #49664d;border-radius:8px;background:#263d2d;color:#e9f4e4;font-size:clamp(10px,.76vw,14px);white-space:nowrap}
+.restored-header-nav>.button:hover,.restored-header-nav .restored-nav-group>summary:hover,.restored-header-nav .restored-nav-group[open]>summary{border-color:#a4d77d;background:#36543a}
+.restored-header-nav .store-tile-icon{flex:none;width:1.6em;height:1.6em}
+.restored-nav-menu{padding:6px;gap:3px;min-width:185px}
+.restored-nav-menu>.button{border-radius:6px;min-height:36px;padding:7px 10px}
+.restored-stand-tabs.restored-stand-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.youth-graduate-notice{border-color:#cda963!important;color:#f6d68c!important}
+.youth-graduate-dialog{width:min(780px,94vw);max-height:90dvh;padding:0;border:1px solid #6c8a60;border-radius:14px;background:#192c23;color:#e8f4e3;overflow:auto;box-shadow:0 20px 70px #0008}
+.youth-graduate-dialog::backdrop{background:#08140dbb;backdrop-filter:blur(3px)}
+.youth-graduate-head{display:flex;gap:12px;align-items:center;padding:clamp(12px,1.5vw,22px);background:linear-gradient(120deg,#304d36,#1a3025);border-bottom:1px solid #4b6b50}
+.youth-graduate-head>div{flex:1;min-width:0}.youth-graduate-head h2{margin:4px 0;font-size:clamp(17px,1.6vw,25px)}.youth-graduate-head p{margin:0}
+.youth-graduate-head>.button{flex:none;white-space:nowrap}
+.youth-graduate-body{display:grid;gap:10px;padding:clamp(10px,1.3vw,20px)}
+.youth-graduate-card{display:grid;gap:10px;padding:12px;border:1px solid #506f52;background:#233b2c;border-radius:10px}
+.youth-graduate-player{display:flex;gap:12px;align-items:center}.youth-graduate-info{flex:1;min-width:0;display:grid;gap:4px}.youth-graduate-info h3{margin:0;font-size:16px}
+.youth-graduate-age{border:1px solid #a68b4d;border-radius:7px;color:#f2d482;padding:5px 8px;font-weight:750}
+.youth-graduate-actions{display:grid;gap:5px}.youth-graduate-offers{display:grid;gap:5px}.youth-graduate-offers>.button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px;min-height:36px}.youth-graduate-offers>.button>strong{color:#f1d27e;white-space:nowrap}
+@media(max-width:600px){.restored-header-nav{gap:4px;flex-wrap:wrap}.restored-header-nav>.button,.restored-header-nav .restored-nav-group>summary{font-size:11px;min-height:36px;padding:6px}.youth-graduate-head{flex-wrap:wrap}.youth-graduate-head>div{flex-basis:65%}.youth-graduate-dialog{max-width:94vw}.youth-graduate-offers>.button{font-size:11px}.youth-graduate-info h3{font-size:14px}}
