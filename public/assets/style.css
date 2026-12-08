@@ -1083,3 +1083,17 @@ body.route-booting .route-loading{display:flex}
 .scout-country-label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:650}.scout-country-label>.scout-flag{width:clamp(22px,1.9vw,36px)}
 .scout-empty-report{padding:10px;background:#322e25;border:1px solid #8c7044;border-radius:7px;color:#e5d3af;font-size:.9em}
 @media(max-width:600px){.scout-country-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scout-country{min-height:43px;padding:6px;gap:5px}.scout-country-text strong{font-size:11px}.scout-flag{width:29px}.scout-country-check{font-size:9px}}
+
+
+/* Small flags, even country tiles and readable negotiations. */
+.scout-country-grid{grid-auto-rows:minmax(42px,auto);align-items:stretch}
+.scout-country{align-items:center;min-height:42px;padding:5px 7px;gap:6px;box-sizing:border-box}
+.scout-country .scout-flag{width:clamp(17px,1.55vw,26px);height:auto;aspect-ratio:4/3;border-radius:3px}
+.scout-country-text{gap:1px}.scout-country-text strong{font-size:clamp(10px,.78vw,14px);line-height:1.12;overflow-wrap:normal;hyphens:auto}.scout-country-text small{font-size:9px;line-height:1}
+.scout-country-label>.scout-flag,.scout-route-point .scout-flag{width:clamp(17px,1.5vw,27px);border-radius:3px}
+.scout-contract-status{display:grid;gap:5px;padding:10px;border:1px solid #4a7050;background:#243b2b;border-radius:8px}
+.scout-contract-tag[data-state=accepted],.scout-contract-tag[data-state=signed]{color:#a8e98b}
+.scout-contract-tag[data-state=consider],.scout-contract-tag[data-state=waiting]{color:#9bc8f5}
+.scout-contract-tag[data-state=premium]{color:#f0d07c}.scout-contract-tag[data-state=refused]{color:#e69a93}
+.scout-contract-status[data-state=premium]{border-color:#ac8e47}.scout-contract-status[data-state=waiting],.scout-contract-status[data-state=consider]{border-color:#6189b3}.scout-contract-status[data-state=refused]{border-color:#a35c54}
+@media(max-width:600px){.scout-country .scout-flag{width:20px}.scout-country-text strong{font-size:11px}.scout-country-grid{grid-auto-rows:minmax(42px,auto)}}
