@@ -137,7 +137,7 @@ function kf_roster_rating(array $p): int {$keys=['ВРТ'=>['keeping','defense']
 function kf_training_catalog(array $w): array {
  $base=['attack'=>100,'defense'=>90,'passing'=>80,'dribbling'=>90,'pace'=>90,'stamina'=>80,'keeping'=>100];$e=kf_economy($w);$out=[];
  foreach($base as $skill=>$price){$key='player-'.$skill;$out[$key]=['id'=>$key,'scope'=>'player','skill'=>$skill,'price'=>max(1,(int)round($price*$e['trainPlayer']/60))];}
- $out['team-session']=['id'=>'team-session','scope'=>'team','skill'=>'session','price'=>max(1,(int)round(180*$e['trainTeam']/240))];return $out;
+ $out['team-session']=['id'=>'team-session','scope'=>'team','skill'=>'session','price'=>max(1,(int)round(180*$e['trainTeam']/240))];foreach($out as $id=>&$course)if(isset($w['economy']['trainingPrices'][$id]))$course['price']=$w['economy']['trainingPrices'][$id];unset($course);return $out;
 }
 function kf_training_inventory(array $w,string $id): array {
  $inv=$w['inventory'][$id]['training']??[];$team=(int)($inv['team-session']??0);
