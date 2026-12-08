@@ -142,7 +142,7 @@ function kf_calendar_mail(array &$w,string $club,string $key,string $title,strin
 function kf_calendar_training(array &$w,string $club,bool $youth,string $key): void {if($w['clubs'][$club]['owner']===null)return;$team=$youth?'youth':'main';$w['freeTeamTraining'][$club][$team]=['day'=>kf_clock($w),'key'=>$key,'used'=>false];kf_calendar_mail($w,$club,$key.'-free-'.$club,'Бесплатная командная тренировка',($youth?'U19':'Основа').' · доступна до конца игрового дня.');}
 function kf_calendar_friendly_slots(array $w,string $from,string $to): array {
  $c=kf_calendar_state($w);if($c['status']!=='running'||!$c['plan']||!isset($w['clubs'][$to])||$to===$from)return [];
- $out=[];for($day=$c['day']+1;$day<$c['plan']['day']-1;$day++){ $busy=false;foreach($w['friendlies']??[] as $f)if(in_array($f['status'],['pending','scheduled'],true)&&$f['day']===$day&&array_intersect([$from,$to],[$f['from'],$f['to']])){$busy=true;break;}if(!$busy)$out[]=['day'=>$day,'at'=>$c['nextAt']+($day-$c['day']-1)*300];}return $out;
+ $out=[];for($day=$c['day']+1;$day<=$c['day']+14;$day++){ $offset=(($c['plan']['day']-$day)%4+4)%4;if($offset<2)continue;$busy=false;foreach($w['friendlies']??[] as $f)if(in_array($f['status'],['pending','scheduled'],true)&&$f['day']===$day&&array_intersect([$from,$to],[$f['from'],$f['to']])){$busy=true;break;}if(!$busy)$out[]=['day'=>$day,'at'=>$c['nextAt']+($day-$c['day']-1)*300];}return $out;
 }
 function kf_friendly_request(array &$w,string $club,array $v): void {
  $to=$v['club']??null;$day=$v['day']??null;if(!is_string($to)||!is_int($day)||!in_array($day,array_column(kf_calendar_friendly_slots($w,$club,$to),'day'),true))throw new DomainException('Выбери свободный день и время.');
@@ -157,7 +157,7 @@ function kf_friendly_tick(array &$w,int $at,int $now): void {
  $pairs=[];$ids=[];$day=kf_clock($w);
  foreach($w['friendlies']??[] as $id=>$f){
   if($f['day']>$day||!in_array($f['status'],['pending','scheduled'],true))continue;
-  if($f['status']==='pending'){$w['friendlies'][$id]['status']='expired';continue;}
+  if($f['status']==='pending'){$w['friendlies'][$id]['status']='expired';kf_calendar_mail($w,$f['from'],'friendly-expired-'.$id,'Приглашение истекло','Соперник не подтвердил товарищеский матч.');continue;}
   $pairs[]=[$f['from'],$f['to']];$ids[]=$id;$w['friendlies'][$id]['status']='playing';
  }
  if(!$pairs)return;
@@ -178,13 +178,13 @@ function kf_calendar_tick(array &$w,int $now): bool {
  if(!empty($w['event'])&&!$w['event']['complete']){$changed=kf_shared_tick($w,$now);if(!$w['event']['complete'])return $changed;}if(!$w['calendar']['plan']){kf_calendar_plan($w);$changed=true;}
  for($i=0;$i<4&&$w['calendar']['nextAt']<=$now;$i++){
  $at=$w['calendar']['nextAt'];$w['calendar']['day']++;$w['calendar']['nextAt']=$at+300;$day=kf_clock($w);$changed=true;kf_calendar_plan($w);$p=$w['calendar']['plan'];$draw=$p['draw'];$league=$draw['type']==='league'&&!isset($draw['extra']);
- kf_return_loans($w);kf_outgoing_tick($w);kf_scout_tick($w,$at);
+ kf_return_loans($w);kf_outgoing_tick($w);kf_scout_tick($w,$at);foreach($w['friendlies']??[] as $fid=>$f)if($f['status']==='scheduled'&&$f['day']===$day+1)foreach([$f['from'],$f['to']] as $club)kf_calendar_mail($w,$club,'friendly-soon-'.$fid,'Товарищеский матч через 5 минут','Соперник: '.$w['clubs'][$f['from']===$club?$f['to']:$f['from']]['name']);
  if($day===$p['day']-2&&$league)foreach($w['clubs'] as $club=>$v){kf_calendar_training($w,$club,true,$p['id'].'-youth');kf_calendar_mail($w,$club,$p['id'].'-youth-soon-'.$club,'Матч U19 через 5 минут','Подготовь молодёжный состав.');}
  if($day===$p['day']-1){if($league){kf_youth_round($w);foreach($w['youthRounds'][$w['round']]??[] as $m)foreach([$m['home'],$m['away']] as $club)kf_calendar_mail($w,$club,$p['id'].'-youth-result-'.$club,'Матч U19 завершён',$w['clubs'][$m['home']]['name'].' '.$m['hg'].':'.$m['ag'].' '.$w['clubs'][$m['away']]['name']);}foreach($draw['pairs'] as [$a,$b])foreach([$a,$b] as $club){kf_calendar_training($w,$club,false,$p['id']);kf_calendar_mail($w,$club,$p['id'].'-soon-'.$club,'Матч через 5 минут',$draw['label'].' · подготовь состав.');}}
  if($day<$p['day']-1){kf_friendly_tick($w,$at,$now);if(!empty($w['event'])&&!$w['event']['complete'])break;}
  if($day>=$p['day']){$w['event']=null;kf_start($w,$draw,$at);$w['event']['deadline']=$at+120;$w['event']['scheduled']=true;
  foreach($w['event']['matches'] as &$m){if($m['hg']!==null)continue;foreach($m['humans'] as $club)kf_calendar_mail($w,$club,$p['id'].'-kickoff-'.$club,'Матч начался',$draw['label']);$m['mode']='normal';kf_start_live($w,$m,$at);}unset($m);$w['calendar']['plan']=null;kf_finish($w);kf_shared_tick($w,$now);if(!$w['event']['complete'])break;kf_calendar_plan($w);}
- }if($changed)$w['calendar']['lastTick']=$now;return $changed;
+ }if($changed){$w['calendar']['lastTick']=$now;if(count($w['friendlies']??[])>500){foreach($w['friendlies'] as $id=>$f){if(count($w['friendlies'])<=500)break;if(in_array($f['status'],['finished','expired','declined'],true))unset($w['friendlies'][$id]);}}}return $changed;
 }
 
 function kf_injured(array $w,string $id,string $player): bool {return ($w['injuries'][$id][$player]['until']??0)>kf_clock($w);}
