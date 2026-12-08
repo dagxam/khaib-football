@@ -165,8 +165,8 @@ $w=kf_init('server-calendar');kf_store_init($w);kf_enable_shared_career($w);$a='
 kf_calendar_control($w,['mode'=>'start'],1000);check(kf_clock($w)===0&&$w['calendar']['nextAt']===1300&&$w['calendar']['plan']['day']===4,'calendar start stores epoch and schedule');
 $before=$w;try{kf_advance_shared($w,'99001',null,1001);throw new RuntimeException('manual advance accepted');}catch(DomainException $e){}check($w===$before,'manager cannot advance shared clock');
 check(!kf_tick($w,1299)&&kf_clock($w)===0,'no early game day');
-$slots=kf_calendar_friendly_slots($w,$a,$b);check(count($slots)===2&&$slots[0]['at']===1300,'free dates and timestamps');
-kf_friendly_request($w,$a,['club'=>$b,'day'=>1]);$id=array_key_first($w['friendlies']);check($w['friendlies'][$id]['status']==='pending','human invitation requires approval');kf_friendly_reply($w,$b,['id'=>$id,'accept'=>true]);check($w['friendlies'][$id]['status']==='scheduled','friendly accepted');check(count(kf_calendar_friendly_slots($w,$a,$ai))===1,'no overlapping dates');
+$slots=kf_calendar_friendly_slots($w,$a,$b);check(count($slots)===8&&$slots[0]['at']===1300,'free dates and timestamps');
+kf_friendly_request($w,$a,['club'=>$b,'day'=>1]);$id=array_key_first($w['friendlies']);check($w['friendlies'][$id]['status']==='pending','human invitation requires approval');kf_friendly_reply($w,$b,['id'=>$id,'accept'=>true]);check($w['friendlies'][$id]['status']==='scheduled','friendly accepted');check(count(kf_calendar_friendly_slots($w,$a,$ai))===7,'no overlapping dates');
 kf_tick($w,1300);check(kf_clock($w)===1&&$w['round']===0&&$w['friendlies'][$id]['status']==='playing','friendly starts automatically');
 kf_tick($w,1370);check($w['friendlies'][$id]['status']==='finished'&&$w['round']===0&&count($w['results'])===0,'friendly live result does not affect league');
 kf_friendly_request($w,$a,['club'=>$ai,'day'=>2]);$id2=array_key_last($w['friendlies']);check($w['friendlies'][$id2]['status']==='scheduled','AI immediately accepts');
