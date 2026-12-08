@@ -151,7 +151,7 @@ function kf_training(array &$w,string $id,array $v): void {
   foreach(array_keys($links) as $pair){[$a,$b]=explode('|',$pair,2);if(!in_array($a,$all,true)||!in_array($b,$all,true))unset($links[$pair]);}
   for($i=0;$i<count($ids);$i++)for($j=$i+1;$j<count($ids);$j++){$pair=kf_chemistry_pair($ids[$i],$ids[$j]);$links[$pair]=min(100,($links[$pair]??40)+4);}
   $w['teamChemistry'][$id][$key]=$links;
-  foreach($ps as $p){$pid=$p['id'];if(!kf_injured($w,$id,$pid))continue;$inj=$w['injuries'][$id][$pid];if($inj['severity']!=='light')continue;$w['injuries'][$id][$pid]['until']=max($stamp,$inj['until']-1);$report['recovered'][]=$p['name'];}
+  foreach($ps as $p){$pid=$p['id'];if(!kf_injured($w,$id,$pid))continue;$inj=$w['injuries'][$id][$pid];if($inj['severity']!=='light')continue;$w['injuries'][$id][$pid]['until']=max($stamp+1,$inj['until']-1);$report['recovered'][]=$p['name'];}
   if(random_int(1,100)<=35){$eligible=[];foreach($ps as $i=>$p)if(in_array($p['id'],$ids,true))foreach(KF_TRAIN_SKILLS as $k)if($p['skills'][$k]<min(99,$p['potential']))$eligible[]=[$i,$k];if($eligible){[$i,$k]=$eligible[random_int(0,count($eligible)-1)];$ps[$i]['skills'][$k]++;$ps[$i]['rating']=kf_roster_rating($ps[$i]);$report['improved']=['name'=>$ps[$i]['name'],'skill'=>$k];}}
   if(random_int(1,100)<=12){$p=$healthy[random_int(0,count($healthy)-1)];kf_record_injury($w,$id,$p,'light','training',bin2hex(random_bytes(10)));kf_invalidate_line($w,$id,$p['id'],$youth);$report['injured']=$p['name'];}
   $report['chemistry']=kf_chemistry($links,$ids);
@@ -216,6 +216,7 @@ function kf_outgoing_complete(array &$w,string $id,string $pid,string $to,string
 function kf_outgoing_list(array &$w,string $id,array $v): void {
  $mode=$v['mode']??'';$pid=$v['player']??null;$term=$v['term']??10;if(!is_string($pid)||!in_array($mode,['sale','loan'],true)||!in_array($term,[5,10,15],true))throw new DomainException('Некорректное объявление.');
  $p=kf_market_available($w,$id,$pid);$key=bin2hex(random_bytes(12));$day=kf_clock($w);$days=3+kf_rand($w['seed'].'|'.$key.'duration',8);
+ if(count(array_filter($w['outgoingListings']??[],fn($l)=>$l['seller']===$id&&$l['status']==='open'))>=10)throw new DomainException('Не более 10 активных объявлений.');
  $w['outgoingListings'][$key]=['id'=>$key,'seller'=>$id,'player'=>$p,'mode'=>$mode,'term'=>$term,'startDay'=>$day,'dueDay'=>$day+$days,'lastDay'=>$day,'status'=>'open','offers'=>[],'winner'=>null];
 }
 function kf_outgoing_cancel(array &$w,string $id,array $v): void {
@@ -228,7 +229,7 @@ function kf_outgoing_tick(array &$w): bool {
   if($l['status']!=='open')continue;
   $id=$l['seller'];$pid=$l['player']['id'];$uid=$w['clubs'][$id]['owner']??null;
   if($uid===null||!in_array($pid,array_column(kf_roster($w,$id),'id'),true)){$w['outgoingListings'][$key]['status']='cancelled';$changed=true;continue;}
-  if(kf_club_live($w,$id))continue;
+  if(kf_club_live($w,$id)||$day<=$l['lastDay']&&$day<$l['dueDay'])continue;
   $trial=$w;$trial['outgoingListings'][$key]['status']='settling';
   $candidates=kf_outgoing_offers($trial,$id,$pid,$l['mode'],$l['term'],true);
   $byClub=array_column($candidates,null,'club');
@@ -252,6 +253,7 @@ function kf_outgoing_tick(array &$w): bool {
   if($w['outgoingListings'][$key]['status']==='open')$w['outgoingListings'][$key]['status']='failed';
   $winner=$w['outgoingListings'][$key]['winner'];kf_manager_mail($w,$uid,'outgoing-end-'.$key,'Трансфер завершён',$l['player']['name'].' · '.($winner?$w['clubs'][$winner['club']]['name'].' · '.$winner['price'].' KC':'Нет действительных предложений. Игрок остаётся в клубе.'));$changed=true;
  }
+ if(count($w['outgoingListings']??[])>500){foreach($w['outgoingListings'] as $key=>$l){if(count($w['outgoingListings'])<=500)break;if($l['status']!=='open'){unset($w['outgoingListings'][$key]);$changed=true;}}}
  return $changed;
 }
 
