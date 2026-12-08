@@ -103,3 +103,14 @@ $before=$w;try{kf_scout_sign($w,'7101',$a,['mission'=>$m['id'],'player'=>$pid,'p
 $beforePlayer=array_values(array_filter(kf_youth_roster($w,$a),fn($p)=>$p['id']===$pid))[0];$cash=kf_balance($w,$a);kf_youth_promote($w,$a,['player'=>$pid]);$afterPlayer=array_values(array_filter(kf_roster($w,$a),fn($p)=>$p['id']===$pid))[0];check(!in_array($pid,array_column(kf_youth_roster($w,$a),'id'),true)&&$afterPlayer['skills']===$beforePlayer['skills']&&kf_balance($w,$a)===$cash,'manual promotion preserves skills and is free');
 foreach(['BG','JP','BR','DE','RU'] as $c){$name=kf_scout_name($c,kf_scout_region($c),'test-name');check(str_contains($name,' '),'national first and last name');}
 echo "PASS scouting calendar duration, negotiations, premium, country names, U19 signing and manual promotion\n";
+
+
+$w=kf_init('sporting-nationality');kf_store_init($w);kf_enable_shared_career($w);
+$a='kf-5-01';$b='kf-5-02';kf_claim($w,'8101',$a);$w['wallets'][$a]=100000;
+$countries=[];foreach(array_keys($w['clubs']) as $id){foreach(array_merge(kf_roster($w,$id),kf_youth_roster($w,$id)) as $p){check(is_string($p['country'])&&kf_scout_region($p['country'])!==null,'all senior and youth players have valid countries');$countries[$p['country']]=true;}}
+check(count($countries)>5,'international fictional roster variety');
+$ps=kf_roster($w,$a);$p=$ps[0];$legacy=$p;unset($legacy['country']);check(kf_player_country($legacy)===$p['country'],'stable legacy identity');$legacy['country']='JP';check(kf_player_country($legacy)==='JP','explicit nationality preserved');
+$before=kf_roster($w,$a);kf_save_roster($w,$a,$before);check(kf_roster($w,$a)===$before,'save preserves roster identity and nationality');
+$overview=kf_club_overview($w,$a);check(count(array_filter($overview['roster'],fn($p)=>isset($p['country'])))===count($before),'club overview exposes country');
+$p=kf_roster($w,$b)[3];$price=kf_transfer_quote($p,$w);kf_transfer_move($w,$a,$b,$p['id'],$price);$moved=array_values(array_filter(kf_roster($w,$a),fn($q)=>$q['id']===$p['id']))[0];check($moved['country']===$p['country']&&$moved['name']===$p['name'],'transfer preserves nationality and name');
+echo "PASS sporting nationality, legacy identity, overview, roster persistence and transfer stability\n";
