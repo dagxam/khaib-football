@@ -95,7 +95,49 @@ def connect_ftp():
             print('FTP failure: '+phase+' / '+type(exc).__name__, flush=True)
             ftp.close()
             raise
+
+def prepare_scout_flags():
+    # Pin the MIT-licensed flag-icons package. No third-party requests from players' browsers.
+    import subprocess, tempfile, tarfile, re, xml.etree.ElementTree as ET
+    source = (ROOT/'api/world.php').read_text(encoding='utf-8')
+    region_source = source.split('function kf_scout_regions()', 1)[1].split('function kf_scout_tiers()', 1)[0]
+    codes = sorted(set(code.lower() for group in re.findall(r"explode\(' ','([A-Z ]+)'\)", region_source) for code in group.split()))
+    if len(codes) < 190: raise RuntimeError('Incomplete scout country list')
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(['npm','pack','flag-icons@7.3.2','--ignore-scripts','--silent','--pack-destination',folder],check=True,timeout=90)
+        archive = pathlib.Path(folder)/'flag-icons-7.3.2.tgz'
+        with tarfile.open(archive,'r:gz') as package:
+            ns='http://www.w3.org/2000/svg'
+            ET.register_namespace('',ns)
+            ET.register_namespace('xlink','http://www.w3.org/1999/xlink')
+            cols=14
+            rows=(len(codes)+cols-1)//cols
+            sheet=ET.Element('{'+ns+'}svg',{'viewBox':f'0 0 {cols*4} {rows*3}','width':str(cols*400),'height':str(rows*300)})
+            rules=[]
+            name='scout-flags.'+BUILD[:12]+'.svg'
+            for i,code in enumerate(codes):
+                raw=package.extractfile('package/flags/4x3/'+code+'.svg').read()
+                flag=ET.fromstring(raw)
+                # Prefix internal IDs to prevent collisions between independent flags.
+                ids={el.attrib['id']:code+'-'+el.attrib['id'] for el in flag.iter() if 'id' in el.attrib}
+                for el in flag.iter():
+                    for key,val in list(el.attrib.items()):
+                        if key=='id': el.set(key,ids[val])
+                        else:
+                            for old,new in ids.items():
+                                val=val.replace('url(#'+old+')','url(#'+new+')')
+                                if val=='#'+old and key.endswith('href'): val='#'+new
+                            el.set(key,val)
+                col,row=i%cols,i//cols
+                flag.attrib.update({'x':str(col*4),'y':str(row*3),'width':'4','height':'3','preserveAspectRatio':'none'})
+                sheet.append(flag)
+                rules.append(f'.scout-flag[data-country="{code.upper()}"]{{background-image:url("{name}");background-size:{cols*100}% {rows*100}%;background-position:{100*col/(cols-1):.8f}% {100*row/max(1,rows-1):.8f}%;color:transparent}}')
+            license_name=next(n for n in package.getnames() if n.lower() in ('package/license','package/license.txt','package/license.md'))
+            license_data=package.extractfile(license_name).read()
+            return name,ET.tostring(sheet,encoding='utf-8',xml_declaration=True),('\n'+'\n'.join(rules)+'\n').encode(),license_data
+
 def main():
+    flag_name,flag_sprite,flag_css,flag_license=prepare_scout_flags()
     ftp = connect_ftp()
     probe = 'khaib-football-probe-' + secrets.token_hex(18) + '.txt'
     payload = secrets.token_hex(32).encode()
@@ -122,9 +164,15 @@ def main():
             try: ftp.delete(probe)
             except ftplib.error_perm: pass
         ensure_dir(ftp, 'assets')
+        upload(ftp,'assets/'+flag_name,flag_sprite)
+        verify('assets/'+flag_name,flag_sprite)
+        upload(ftp,'assets/scout-flags-license.txt',flag_license)
+        verify('assets/scout-flags-license.txt',flag_license)
+        print('PASS local scouting flag sprite')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
         for name in ('logo.svg','style.css','app.js','update.js','online.js','admin.js'):
             data = (ROOT/'assets'/name).read_bytes()
+            if name=='style.css': data+=flag_css
             dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
             upload(ftp, dest, data)
             verify(dest, data)
