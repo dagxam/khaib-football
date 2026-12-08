@@ -1167,3 +1167,37 @@ body.route-booting .route-loading{display:flex}
 .club-tactics-player.out-of-position .club-tactics-position{border:1px dashed #e0b65a;color:#f2d37b;border-radius:4px;padding:1px 4px}
 @media(max-width:850px){.training-center-grid{grid-template-columns:1fr}.training-center-team .shared-training-skills{grid-template-columns:1fr}.training-inventory-grid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
 @media(max-width:600px){.restored-club-session .shared-career-window.training-work-window{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}.training-player-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.training-player-card{padding:6px}.training-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Compact training roster, medical staff and outgoing negotiations. */
+.training-player-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(112px,10vw,180px)),1fr));gap:clamp(3px,.35vw,7px)}
+.training-player-card{padding:clamp(3px,.36vw,7px);gap:5px;min-height:0}
+.training-player-card>.market-online-rating{width:clamp(23px,2vw,36px);font-size:clamp(12px,1.1vw,19px)}
+.training-player-card>div strong{font-size:clamp(10px,8.5cqi,14px);line-height:1.1}
+.training-player-card>div small{font-size:clamp(8px,6.5cqi,11px)}
+.training-player-card.training-player-injured{border-color:#c5776a}
+.restored-club-session .shared-career-window.medical-work-window{width:90vw;height:88dvh;max-width:98vw;max-height:98dvh;overflow:hidden;margin:auto}
+.medical-work-window .shared-work-body{min-height:0;overflow:auto;overflow-x:hidden;padding:clamp(6px,.9vw,18px)}
+.medical-center-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #4d6c51;background:#233b2b;border-radius:9px}
+.medical-center-header h2,.medical-center-header p{margin:3px 0}
+.medical-staff-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.75vw,15px);margin:12px 0}
+.medical-staff-card{--med-accent:#8cd39c;--med-bg:#284735;display:grid;align-content:start;gap:7px;min-width:0;padding:clamp(10px,1.2vw,24px);border:1px solid var(--med-accent);border-radius:12px;background:linear-gradient(135deg,var(--med-bg),#182b23)}
+.medical-staff-card[data-staff=therapist]{--med-accent:#8bbdf5;--med-bg:#293e53}
+.medical-staff-card[data-staff=surgeon]{--med-accent:#e9c873;--med-bg:#4b3f27}
+.medical-staff-card h3,.medical-staff-card p{margin:0}
+.medical-staff-emblem{display:grid;place-items:center;width:clamp(32px,3vw,56px);aspect-ratio:1;border:1px solid var(--med-accent);border-radius:10px;color:var(--med-accent);font-size:1.4em;font-weight:800}
+.medical-staff-days{font-size:clamp(18px,2vw,32px);color:var(--med-accent)}
+.medical-team-bonus{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid #83b56f;background:#304a32;border-radius:9px;margin-bottom:15px}
+.medical-injury-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+.medical-injury-card{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #89665b;background:#302f28;border-radius:8px}
+.medical-injury-card>div{display:grid;gap:4px;flex:1;min-width:0}.medical-injury-time{color:#efb09c;white-space:nowrap}
+.my-transfer-heading{padding:10px 0}.my-transfer-heading h3,.my-transfer-heading p{margin:3px 0}
+.my-transfer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(7px,.75vw,15px)}
+.my-transfer-card{--transfer-accent:#e4ca83;display:grid;align-content:start;gap:8px;padding:clamp(9px,1vw,17px);border:1px solid #8a7850;border-radius:10px;background:#2d382a}
+.my-transfer-card[data-mode=loan]{--transfer-accent:#9bc8f5;border-color:#6486a4;background:#263c43}
+.my-transfer-top{display:flex;align-items:center;gap:8px}.my-transfer-top>div{flex:1;min-width:0;display:grid;gap:3px}
+.my-transfer-type{font-size:11px;color:var(--transfer-accent);border:1px solid currentColor;padding:4px 7px;border-radius:5px;white-space:nowrap}
+.my-transfer-card .scout-progress>span{background:var(--transfer-accent)}
+.my-transfer-offers{display:grid;gap:5px}.my-transfer-offer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:7px;background:#14251d80;border-radius:6px}.my-transfer-offer>strong{color:var(--transfer-accent);white-space:nowrap}.my-transfer-offer>small{grid-column:1/-1;color:#a8c2a0}
+.my-transfer-card[data-status=completed]{border-color:#91c983}.my-transfer-card[data-status=failed],.my-transfer-card[data-status=cancelled]{opacity:.75}
+@media(max-width:600px){.training-player-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.training-player-card{padding:4px;gap:3px}.training-player-card>.market-online-rating{width:23px}.medical-staff-grid{grid-template-columns:1fr}.medical-staff-card{gap:5px}.medical-team-bonus{flex-wrap:wrap}.restored-club-session .shared-career-window.medical-work-window{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}}
