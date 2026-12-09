@@ -65,7 +65,11 @@ const slotRating=new Function(j.slice(j.indexOf('function positionRating('),j.in
 a.ok(!j.slice(j.indexOf('function careerTraining()'),j.indexOf('function openSharedPlayer(')).includes('Магазин тренировок →'));a.ok(j.includes("data.staff")||j.includes("d.staff"));a.ok(j.includes("marketDo('outgoing-cancel'"));a.ok(css.includes('.medical-staff-card[data-staff=surgeon]'));a.ok(css.includes('.my-transfer-card[data-mode=loan]'));console.log('PASS compact training, medical staff tiers and outgoing market UI');
 
 
-const admSource=fs.readFileSync('public/assets/admin.js','utf8');a.ok(j.includes("['Турниры','trophy'"));a.ok(j.includes('function khCupPanel()'));a.ok(j.includes("['1/8 финала','Четвертьфинал','Полуфинал','Финал']"));a.ok(j.includes('function tournamentTable('));a.ok(j.includes('selectedTournament=t.id'));a.ok(j.includes('medical-staff-summary'));a.ok(admSource.includes('raw.trainingPrices=Object.fromEntries'));a.ok(admSource.includes("entryFee:Number(v.get('entryFee'))"));a.ok(admSource.includes('winReward:Number'));a.ok(css.includes('.kh-group-grid'));console.log('PASS KH groups and playoff interface, dynamic tournaments, compact medical cards and admin price controls');
+const admSource=fs.readFileSync('public/assets/admin.js','utf8');a.ok(j.includes("['Турниры','trophy'"));a.ok(j.includes('function khCupPanel()'));a.ok(j.includes("['1/8 финала','Четвертьфинал','Полуфинал','Финал']"));a.ok(j.includes('function tournamentTable('));a.ok(j.includes('selectedTournament=t.id'));a.ok(j.includes('kf-med-card-info'));a.ok(admSource.includes('raw.trainingPrices=Object.fromEntries'));a.ok(admSource.includes("entryFee:Number(v.get('entryFee'))"));a.ok(admSource.includes('winReward:Number'));a.ok(css.includes('.kh-group-grid'));console.log('PASS KH groups and playoff interface, dynamic tournaments, compact medical cards and admin price controls');
+a.match(j,/section\.append\(head, medicalStaffCards\(\), bonus/);
+a.match(j,/med\.append\(node\('h3','','Медперсонал'\),medicalStaffCards\(\)\)/);
+a.match(j,/title\.append\(injury\);return title/);
+a.match(fs.readFileSync('public/assets/update.js','utf8'),/showLogin\(url, link\)/);
 
 a.ok(!j.includes("act('advance'"));a.ok(j.includes('function calendarClock()'));a.ok(j.includes('function friendlyDialog(c)'));a.ok(j.includes("act('friendly-request'"));a.ok(j.includes("act('friendly-reply'"));a.ok(admSource.includes("op:'calendar'"));a.ok(css.includes('.adm-calendar-card'));console.log('PASS shared calendar, countdown, friendly invitations and free pre-match training UI');
 

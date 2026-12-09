@@ -53,3 +53,136 @@ btn.onclick=async()=>{
 if(current!==acknowledged)show(current);
 check(true);setInterval(check,15000);window.addEventListener('focus',()=>check(true));window.addEventListener('online',()=>check(true));window.addEventListener('pageshow',()=>check(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(true);});
 })();
+
+(() => {
+    'use strict';
+    const origin = 'https://football.khaib.ru';
+    const frameName = 'khaib-desktop-login';
+    const entry = '/manager-register.html';
+    if (location.origin !== origin) return;
+
+    function installStyle(css) {
+        const style = document.createElement('style');
+        style.textContent = css;
+        (document.head || document.documentElement).append(style);
+        return style;
+    }
+
+    if (window.parent !== window) {
+        if (window.name !== frameName) return;
+        const send = (action, path) => window.parent.postMessage({ source: frameName, action, path }, origin);
+        if (location.pathname !== entry) {
+            if (location.pathname === '/' || location.pathname === '/index.html') send('close');
+            else send('continue', location.pathname + location.search + location.hash);
+            return;
+        }
+        addEventListener('DOMContentLoaded', () => {
+            document.documentElement.classList.add('khaib-desktop-login-frame');
+            installStyle(`
+                html.khaib-desktop-login-frame body { min-height: 100vh; display: block }
+                html.khaib-desktop-login-frame body > header,
+                html.khaib-desktop-login-frame body > footer { display: none !important }
+                html.khaib-desktop-login-frame .career-entry-form { margin-block-start: 14px }
+            `);
+        }, { once: true });
+        addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+                event.preventDefault();
+                send('close');
+            }
+        }, true);
+        return;
+    }
+
+    if (location.pathname === entry) return;
+    let popup;
+    let opener;
+    addEventListener('message', event => {
+        const frame = popup?.querySelector('iframe');
+        if (!frame || event.origin !== origin || event.source !== frame.contentWindow || event.data?.source !== frameName) return;
+        if (event.data.action === 'close') popup.close();
+        if (event.data.action === 'continue' && typeof event.data.path === 'string') {
+            const target = new URL(event.data.path, origin);
+            if (target.origin === origin && ['/online.html', '/career.html', '/club-catalog.html', '/create-club.html'].includes(target.pathname)) {
+                popup.close();
+                location.assign(target.pathname + target.search + target.hash);
+            }
+        }
+    });
+
+    function showLogin(url, trigger) {
+        if (popup?.open) return;
+        if (!document.getElementById('khaib-desktop-login-style')) {
+            installStyle(`
+                dialog.khaib-desktop-login-popup {
+                    border: 1px solid #536e61; border-radius: 20px; padding: 0;
+                    width: min(760px, calc(100vw - 42px)); max-width: none;
+                    max-height: calc(100dvh - 42px); overflow: hidden;
+                    background: #15241d; color: #eef7eb;
+                    box-shadow: 0 24px 96px #000b;
+                }
+                dialog.khaib-desktop-login-popup::backdrop { background: #06120ed0; backdrop-filter: blur(7px) }
+                .khaib-desktop-login-top { display: flex; align-items: center; justify-content: space-between;
+                    padding: 9px 13px 9px 17px; border-bottom: 1px solid #40554a; }
+                .khaib-desktop-login-top button { border: 1px solid #536e61; border-radius: 9px;
+                    color: #eef7eb; background: #2a3c32; width: 40px; height: 36px;
+                    font: 600 21px/1 system-ui; cursor: pointer; }
+                .khaib-desktop-login-top button:focus-visible { outline: 2px solid #b6f66c; outline-offset: 2px; }
+                dialog.khaib-desktop-login-popup iframe { display: block; border: 0; width: 100%;
+                    height: min(440px, calc(100dvh - 105px)); color-scheme: dark; }
+                dialog.khaib-desktop-login-popup[data-register] { width: min(940px, calc(100vw - 42px)); }
+                dialog.khaib-desktop-login-popup[data-register] iframe { height: min(690px, calc(100dvh - 105px)); }
+            `).id = 'khaib-desktop-login-style';
+        }
+        opener = trigger;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'khaib-desktop-login-popup';
+        dialog.setAttribute('aria-labelledby', 'khaib-desktop-login-title');
+        const bar = document.createElement('div');
+        bar.className = 'khaib-desktop-login-top';
+        const title = document.createElement('strong');
+        title.id = 'khaib-desktop-login-title';
+        title.textContent = 'KHAIB FOOTBALL';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = '×';
+        close.setAttribute('aria-label', 'Закрыть окно входа');
+        close.addEventListener('click', () => dialog.close());
+        bar.append(title, close);
+        const frame = document.createElement('iframe');
+        frame.name = frameName;
+        frame.title = 'Вход в игру';
+        frame.src = url.pathname + url.search + url.hash;
+        frame.addEventListener('load', () => {
+            const page = frame.contentDocument;
+            if (page) {
+                const current = new URL(page.URL);
+                dialog.toggleAttribute('data-register', current.searchParams.get('auth') === 'register');
+            }
+        });
+        dialog.append(bar, frame);
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            if (popup === dialog) popup = null;
+            if (opener?.isConnected) opener.focus();
+        }, { once: true });
+        document.body.append(dialog);
+        popup = dialog;
+        dialog.showModal();
+    }
+
+    document.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element && event.target.closest('a[href]');
+        if (!link) return;
+        const url = new URL(link.href, location.href);
+        if (url.origin !== origin || url.pathname !== entry ||
+            (url.searchParams.get('mode') !== 'login' && url.searchParams.get('auth') !== 'login')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showLogin(url, link);
+    }, true);
+})();

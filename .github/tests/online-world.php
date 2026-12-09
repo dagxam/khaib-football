@@ -139,6 +139,10 @@ echo "PASS paid-only training, legacy inventory, chemistry match impact and posi
 $w=kf_init('medical-outgoing');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'9918',$id);foreach(array_keys($w['clubs']) as $cid)$w['wallets'][$cid]=100000;
 foreach([[[],13,18],[['masseur'],8,12],[['therapist'],4,7],[['surgeon'],2,3],[['masseur','therapist','surgeon'],1,1]] as [$staff,$min,$max])for($i=0;$i<50;$i++){$n=kf_medical_days($staff,'medical-'.$i);check($n>=$min&&$n<=$max,'medical staff duration');}
 $p=kf_roster($w,$id)[0];kf_record_injury($w,$id,$p,'light','training','test-injury');check(kf_injured($w,$id,$p['id'])&&in_array('Травма на тренировке',array_column($w['managers']['9918']['mail'],'title'),true),'training injury mail');
+$status=kf_player_injury_status($w,$id,$p['id']);$record=array_column(kf_club_overview($w,$id)['roster'],null,'id')[$p['id']];
+check($status!==null&&$record['injury']===$status&&(array)kf_public_player_injuries($w)===[$p['id']=>$status],'same active injury in public data and player card');
+$recovered=$w;$recovered['injuries'][$id][$p['id']]['until']=kf_clock($w);
+check(kf_player_injury_status($recovered,$id,$p['id'])===null&&(array)kf_public_player_injuries($recovered)===[],'expired injury is not displayed');
 foreach(array_keys(KF_MEDICS) as $staff)kf_medical($w,$id,['mode'=>'hire','staff'=>$staff]);check($w['injuries'][$id][$p['id']]['until']===kf_clock($w)+1,'all specialists recover in one day');$w['round']=1;check(!kf_injured($w,$id,$p['id']),'recovered after one game day');
 $p=kf_roster($w,$id)[3];kf_outgoing_list($w,$id,['player'=>$p['id'],'mode'=>'sale','term'=>10]);$key=array_key_first($w['outgoingListings']);$l=$w['outgoingListings'][$key];check($l['dueDay']-$l['startDay']>=3&&$l['dueDay']-$l['startDay']<=10&&kf_market_locked($w,$p['id']),'listing duration and lock');check(!kf_outgoing_tick($w),'no offer on listing day');
 $before=$w;try{kf_outgoing_list($w,$id,['player'=>$p['id'],'mode'=>'sale']);throw new RuntimeException('duplicate listing');}catch(DomainException $e){}check($w===$before,'duplicate listing rejected');
