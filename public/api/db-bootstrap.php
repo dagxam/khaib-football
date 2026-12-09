@@ -41,3 +41,21 @@ function kf_credit_schema(PDO $db): void {kf_ensure_table($db,'kf_career_credits
 function kf_career_credits(PDO $db,string $uid): array {$q=$db->prepare('SELECT id,amount FROM kf_career_credits WHERE account_id=? ORDER BY id');$q->execute([$uid]);return array_map(fn($r)=>['id'=>(string)$r['id'],'amount'=>(int)$r['amount']],$q->fetchAll());}
 function kf_credit_actions(array $career): array {$out=[];foreach(($career['careerJournal']['actions']??[]) as $a){if(($a['type']??null)!=='admin-credit')continue;$id=$a['id']??null;$amount=$a['amount']??null;if(!is_string($id)||!preg_match('/^[1-9][0-9]{0,19}$/D',$id)||!is_int($amount)||$amount<1||isset($out[$id]))throw new DomainException('Некорректное начисление KC.');$out[$id]=$amount;}return $out;}
 function kf_validate_credits(PDO $db,string $uid,array $career,array $previous=[]): void {$actions=kf_credit_actions($career);$allowed=[];foreach(kf_career_credits($db,$uid) as $g)$allowed[$g['id']]=$g['amount'];foreach($actions as $id=>$amount)if(($allowed[$id]??null)!==$amount)throw new DomainException('Начисление KC не подтверждено сервером.');foreach(kf_credit_actions($previous) as $id=>$amount)if(($actions[$id]??null)!==$amount)throw new DomainException('Нельзя удалить подтверждённое начисление KC.');}
+
+/* Shared request limits, independent of client supplied headers. Existing MySQL table, no schema reset. */
+function kf_rate_allow(PDO $db,string $scope,string $identity,int $limit,int $seconds=60): bool {
+ $bucket=hash('sha256','rate-v1|'.$scope.'|'.$identity);$window=intdiv(time(),$seconds)*$seconds;
+ $q=$db->prepare('INSERT INTO kf_auth_limits(bucket,window_no,attempts) VALUES(?,?,1) ON DUPLICATE KEY UPDATE attempts=LEAST(attempts+1,1000000)');$q->execute([$bucket,$window]);
+ $q=$db->prepare('SELECT attempts FROM kf_auth_limits WHERE bucket=? AND window_no=?');$q->execute([$bucket,$window]);$allowed=(int)$q->fetchColumn()<=$limit;
+ // Old login counters use a 900-second window number; new counters use Unix seconds.
+ if(random_int(1,1000)===1){$q=$db->prepare('DELETE FROM kf_auth_limits WHERE (window_no<1000000000 AND window_no<?) OR (window_no>=1000000000 AND window_no<?) LIMIT 1000');$q->execute([intdiv(time(),900)-96,time()-86400]);}
+ return $allowed;
+}
+function kf_client_ip(): string {$ip=$_SERVER['REMOTE_ADDR']??'';return is_string($ip)&&filter_var($ip,FILTER_VALIDATE_IP)?$ip:'unknown';}
+function kf_member_session_valid(array &$session,?int $now=null): bool {
+ $now=$now??time();if(!isset($session['uid']))return false;
+ if(!is_scalar($session['uid'])||!preg_match('/^[1-9][0-9]{0,19}$/D',(string)$session['uid'])||!is_string($session['csrf']??null)||!preg_match('/^[a-f0-9]{64}$/D',$session['csrf'])){$session=[];return false;}
+ // Adopt existing valid sessions without forcing a deployment-wide logout.
+ if(!isset($session['issuedAt']))$session['issuedAt']=$now;
+ if(!is_int($session['issuedAt'])||$session['issuedAt']>$now||$now-$session['issuedAt']>=604800){$session=[];return false;}return true;
+}

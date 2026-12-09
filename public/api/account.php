@@ -30,15 +30,15 @@ function account(PDO $db): array {
  $q=$db->prepare('SELECT id,login,career_json,revision FROM kf_accounts WHERE id=?');$q->execute([$_SESSION['uid']]);$a=$q->fetch();if(!$a)fail(401,'Войди в игру.');return $a;
 }
 function userData(array $a): array {return ['id'=>(string)$a['id'],'login'=>$a['login'],'revision'=>(int)$a['revision'],'career'=>json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR)];}
-function establish(string $id): void {session_regenerate_id(true);$_SESSION=['uid'=>$id,'csrf'=>bin2hex(random_bytes(32))];}
+function establish(string $id): void {if(!session_regenerate_id(true))fail(503,'Не удалось создать защищённую сессию.');$_SESSION=['uid'=>$id,'csrf'=>bin2hex(random_bytes(32)),'issuedAt'=>time()];}
 $action=$_GET['action']??'health';
 if($action==='health'&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'){
  try{$db=db();kf_account_schema($db);reply(200,['ok'=>true,'protocol'=>1,'mode'=>'ready']);}catch(Throwable $e){$reason=kf_db_reason($e);reply(200,['ok'=>true,'protocol'=>1,'mode'=>$reason==='configuration_missing'?'setup':'unavailable','reason'=>$reason]);}
 }
 try {
  $db=db();kf_account_schema($db);kf_credit_schema($db);ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
- session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_start();
- $method=$_SERVER['REQUEST_METHOD']??'GET';
+ session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);if(!session_start())fail(503,'Не удалось открыть сессию.');kf_member_session_valid($_SESSION);
+ $method=$_SERVER['REQUEST_METHOD']??'GET';if(!kf_rate_allow($db,'account-ip',kf_client_ip(),180)){header('Retry-After: 60');fail(429,'Слишком много запросов.');}
  if($action==='me'&&$method==='GET'){if(empty($_SESSION['uid']))reply(200,['ok'=>true,'user'=>null]);reply(200,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);}
  if($action==='credits'&&$method==='GET'){$a=account($db);reply(200,['ok'=>true,'credits'=>kf_career_credits($db,(string)$a['id'])]);}
  if($method!=='POST')fail(405,'Метод не поддерживается.');
@@ -55,7 +55,7 @@ try {
    establish($uid);reply(201,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
  }
  if($action==='login'){
-   throttle($db,'login');$login=loginName($v['login']??null);$password=passwordInput($v['password']??null);
+   throttle($db,'login');$login=loginName($v['login']??null);if(!kf_rate_allow($db,'login-name',$login,40,900)){header('Retry-After: 900');fail(429,'Слишком много попыток входа.');}$password=passwordInput($v['password']??null);
    $q=$db->prepare('SELECT id,password_hash FROM kf_accounts WHERE login=?');$q->execute([$login]);$a=$q->fetch();
    $hash=$a['password_hash']??'$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
    if(!password_verify($password,$hash)||!$a)fail(401,'Неверный логин или пароль.');
@@ -65,7 +65,7 @@ try {
  if(!is_string($v['csrf']??null)||!hash_equals($_SESSION['csrf']??'', $v['csrf']))fail(403,'Сессия устарела.');
  if($action==='delete-profile'){
    if(($v['confirmation']??null)!=='УДАЛИТЬ ПРОФИЛЬ')fail(422,'Подтверди удаление профиля.');
-   throttle($db,'login');$password=passwordInput($v['password']??null);
+   throttle($db,'login');if(!kf_rate_allow($db,'delete-profile',(string)$a['id'],8,900)){header('Retry-After: 900');fail(429,'Слишком много попыток.');}$password=passwordInput($v['password']??null);
    kf_world_schema($db);$db->beginTransaction();
    $world=$db->query('SELECT world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();
    $q=$db->prepare('SELECT password_hash FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$a['id']]);$hash=$q->fetchColumn();
