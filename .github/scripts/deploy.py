@@ -9,12 +9,12 @@ ROOT = pathlib.Path('public')
 REQUIRED = ('FTP_SERVER','FTP_USERNAME','FTP_PASSWORD','FTP_SERVER_DIR')
 if any(not os.environ.get(k) for k in REQUIRED):
     raise SystemExit('Missing FTP configuration')
-def get(path, retries=4):
+def get(path, retries=4, timeout=25):
     for attempt in range(retries):
         url = BASE + '/' + path + ('&' if '?' in path else '?') + 'release=' + BUILD + '&t=' + secrets.token_hex(6)
         request = urllib.request.Request(url, headers={'Cache-Control':'no-cache, no-store','User-Agent':'KhaibFootball-Deploy'})
         try:
-            with urllib.request.urlopen(request, timeout=25) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 target = urllib.parse.urlparse(response.geturl())
                 if target.scheme != 'https' or target.hostname != 'football.khaib.ru':
                     raise RuntimeError('Unexpected HTTP destination')
@@ -244,9 +244,9 @@ def main():
         if admin_health.get('mode')!=health['mode'] and health['mode']=='ready': raise RuntimeError('Admin database readiness check failed')
         print('Admin database mode: '+str(admin_health.get('mode','unknown'))+'; reason: '+str(admin_health.get('reason','none'))+'; mysql_code: '+str(admin_health.get('mysql_code','none'))+'; configured target matches: '+str(admin_health.get('configuration_target_matches','not reported')))
         if health['mode']=='ready':
-            world=json.loads(get('api/world.php'))
+            world=json.loads(get('api/world.php?action=release-check', retries=3, timeout=60))
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
-            print('PASS shared MySQL world: 80 clubs')
+            print('PASS read-only shared MySQL world verification: 80 clubs')
         online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         publish(ftp,'admin.html',admin)
