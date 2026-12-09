@@ -177,6 +177,10 @@ def main():
             upload(ftp, dest, data)
             verify(dest, data)
             print('PASS asset: ' + dest)
+        # Landing artwork is content-addressed and verified before publishing index.html.
+        coach_path = 'assets/career-coach-ac766dfe.webp'
+        coach_data = (ROOT/coach_path).read_bytes()
+        if sync_asset(ftp, coach_path, coach_data): verify(coach_path, coach_data)
         coin = (ROOT/'assets/khaib-coin-2026.webp').read_bytes()
         upload(ftp, 'assets/khaib-coin-2026.webp', coin)
         verify('assets/khaib-coin-2026.webp', coin)
