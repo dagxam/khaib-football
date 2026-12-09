@@ -42,6 +42,95 @@ function kf_employment_rewards(array &$w,string $id,array $event,array $match): 
  if($event['type']==='league'&&empty($event['friendly'])){$record=&$w['employees'][$id][$role];$stamp=$event['id'];if(($record['lastPaid']??null)!==$stamp){$record['lastPaid']=$stamp;$owed=$record['arrears']+$record['salaryKC'];$paid=min($owed,max(0,kf_balance($w,$id)));if($paid>0){kf_spend($w,$id,$paid,'Зарплата · '.$job['login']);$p['wallet']+=$paid*kf_economy($w)['salaryPerKC'];}$record['arrears']=$owed-$paid;if($record['arrears']>0){$p['financialWarning']=['club'=>$id,'day'=>kf_clock($w),'arrears'=>$record['arrears']];kf_manager_mail($w,$uid,'employment-unpaid-'.$stamp,'Задолженность по зарплате','Не выплачено '.$record['arrears'].' KC. Можно расторгнуть контракт.');kf_calendar_mail($w,$id,'employment-debt-'.$stamp.'-'.$role,'Задолженность сотруднику',$job['login'].' · '.$record['arrears'].' KC');}else unset($p['financialWarning']);}unset($record);}unset($p);}
 }
 function kf_employment_public(array $w,?string $uid): array {if($uid===null)return ['job'=>null,'offers'=>[],'staff'=>[]];$id=kf_mine($w,$uid);$own=$id?kf_owner_president($w,$id,$uid):false;$offers=[];foreach($w['employmentOffers']??[] as $o)if((($o['uid']===$uid&&!$id)||$o['president']===$uid)&&$o['status']==='pending'){$clean=$o;unset($clean['uid'],$clean['president']);$clean['incoming']=$o['uid']===$uid;$clean['clubName']=$w['clubs'][$o['club']]['name']??'Клуб';$offers[]=$clean;}$staff=[];if($id)foreach($w['employees'][$id]??[] as $role=>$job){$clean=$job;unset($clean['uid'],$clean['contractId'],$clean['lastPaid'],$clean['lastReward']);if(!$own&&$job['uid']!==$uid)$clean=['role'=>$role,'login'=>$job['login']];$staff[$role]=$clean;}$job=$id?kf_employee($w,$id,$uid):null;if($job){unset($job['uid'],$job['contractId'],$job['lastPaid'],$job['lastReward']);}return ['job'=>$job,'offers'=>$offers,'staff'=>$staff];}
+/* Club leadership correspondence. Roles are resolved on the server, not supplied by the client. */
+function kf_board_roles(): array {return ['president'=>'Президент','manager'=>'Менеджер','coach'=>'Главный тренер'];}
+function kf_board_person(array $w,string $id,string $role): array {
+ $c=$w['clubs'][$id];$owner=(string)($c['owner']??'');$real=kf_profession($w,$id)===$role?$owner:($w['employees'][$id][$role]['uid']??null);
+ if($real!==null&&$real!=='')return ['uid'=>(string)$real,'identity'=>'user:'.$real,'profile'=>null];
+ $stored=$role==='manager'?($c['clubManager']['profile']??null):($role==='coach'?($c['coaches']['main']['profile']??null):null);
+ $seed=$w['seed'].'|leadership|'.$id.'|'.$role;
+ $names=[['RU','Александр Волков'],['RU','Магомед Алиев'],['GE','Георгий Мгеладзе'],['AZ','Эльчин Мамедов'],['KZ','Арман Садыков'],['DE','Феликс Вебер'],['IT','Марко Риччи'],['ES','Даниэль Гарсия'],['PT','Мигел Сантуш'],['FR','Лоран Дюбуа']];
+ [$country,$name]=$names[kf_rand($seed.'name',count($names))];$profile=$stored??['name'=>$name,'country'=>$country,'age'=>35+kf_rand($seed.'age',26),'avatar'=>'manager-'.(1+kf_rand($seed.'avatar',16)),'tier'=>'red'];
+ return ['uid'=>null,'identity'=>'virtual:'.$owner.':'.$role.':'.($stored['id']??'acting'),'profile'=>$profile,'acting'=>$stored===null&&$role!=='president'];
+}
+function kf_board_options(string $from,string $to): array {
+ $map=['coach'=>['manager'=>['player'=>'Приобрести футболиста','training'=>'Купить командную тренировку','medical'=>'Нанять медицинского специалиста','salary'=>'Пересмотреть зарплату','scouting-plan'=>'Подобрать усиление состава'],'president'=>['salary'=>'Пересмотреть зарплату','training'=>'Выделить командную тренировку','budget'=>'Выделить финансирование','medical'=>'Усилить медицинский штаб']],
+ 'manager'=>['president'=>['budget'=>'Пополнить бюджет клуба','salary'=>'Пересмотреть зарплату','training'=>'Финансировать тренировку','player'=>'Согласовать трансфер','medical'=>'Финансировать медицинский штаб'],'coach'=>['squad-report'=>'Запросить оценку состава','training-plan'=>'Подготовить план тренировок','youth-plan'=>'Оценить перспективы U19']],
+ 'president'=>['manager'=>['budget-report'=>'Запросить финансовый отчёт','scouting-plan'=>'Подготовить трансферный план'],'coach'=>['squad-report'=>'Запросить оценку состава','training-plan'=>'Подготовить план тренировок','youth-plan'=>'Предложить развитие U19']]];
+ return $map[$from][$to]??[];
+}
+function kf_board_mail(array &$w,string $id,?string $uid,string $key,string $title,string $message): void {
+ if($uid!==null&&isset($w['managers'][$uid]))kf_manager_mail($w,$uid,$key,$title,$message);
+}
+function kf_board_valid(array $w,string $id,array $q): bool {
+ if(!isset($w['clubs'][$id])||($w['clubs'][$id]['owner']??null)!==$q['owner']||!empty($w['clubs'][$id]['bankrupt'])||kf_mine($w,$q['sender'])!==$id||kf_user_role($w,$id,$q['sender'])!==$q['from'])return false;
+ return kf_board_person($w,$id,$q['decisionRole'])['identity']===$q['recipient'];
+}
+function kf_board_player(array $w,string $id,string $mode,string $pid): array {
+ if(!in_array($mode,['world','buy'],true))throw new DomainException('Неизвестный раздел рынка.');
+ foreach(kf_market_catalog($w,$id,$mode,10) as $x)if($x['player']['id']===$pid&&!empty($x['available']))return $x;
+ throw new DomainException('Футболист больше недоступен.');
+}
+function kf_board_request(array &$w,string $id,string $uid,array $v): string {
+ if(kf_mine($w,$uid)!==$id||!empty($w['clubs'][$id]['bankrupt']))throw new DomainException('Клуб недоступен.');
+ $from=kf_user_role($w,$id,$uid);$to=$v['to']??null;$kind=$v['kind']??null;$reason=$v['reason']??'';
+ if(!is_string($to)||!is_string($kind)||!isset(kf_board_options($from,$to)[$kind])||!is_string($reason)||strlen($reason)>1200)throw new DomainException('Недопустимый запрос.');
+ $day=kf_clock($w);$data=[];$amount=0;$title=kf_board_options($from,$to)[$kind];$detail='';
+ if($kind==='player'){$pid=$v['player']??null;$mode=$v['market']??null;if(!is_string($pid)||strlen($pid)>150||!is_string($mode))throw new DomainException('Выберите футболиста.');$x=kf_board_player($w,$id,$mode,$pid);$amount=(int)$x['price'];if(($v['price']??null)!==$amount)throw new DomainException('Цена изменилась. Выберите футболиста заново.');$data=['player'=>$pid,'market'=>$mode,'price'=>$amount,'club'=>$x['club'],'marketMode'=>$x['marketMode']];$detail=$x['player']['name'].' · '.$amount.' KC';}
+ elseif($kind==='training'){$amount=kf_training_catalog($w)['team-session']['price'];$data=['price'=>$amount];$detail='1 командное занятие · '.$amount.' KC';}
+ elseif($kind==='medical'){$staff=$v['staff']??null;if(!is_string($staff)||!isset(KF_MEDICS[$staff])||in_array($staff,$w['medicalStaff'][$id]??[],true))throw new DomainException('Специалист недоступен или уже нанят.');$amount=kf_economy($w)[$staff];$data=['staff'=>$staff,'price'=>$amount];$detail=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$staff].' · '.$amount.' KC';}
+ elseif($kind==='budget'){$amount=kf_int($v['amount']??null,100,500);$data=['amount'=>$amount];$detail=$amount.' KC';}
+ elseif($kind==='salary'){$percent=kf_int($v['percent']??null,5,20);$data=['percent'=>$percent];$detail='+'.$percent.'% к зарплате за матч';if(($w['boardSalary'][$uid]??0)===$w['season'])throw new DomainException('Зарплата уже пересмотрена в этом сезоне.');}
+ $items=$w['boardRequests'][$id]??[];$active=0;foreach($items as $old){if($old['sender']!==$uid)continue;if($old['status']==='pending'){$active++;if($old['kind']===$kind)throw new DomainException('Такой запрос уже рассматривается.');}if($old['kind']===$kind&&$old['day']>$day-3)throw new DomainException('Повторный запрос доступен через три игровых дня.');}if($active>=4)throw new DomainException('Не более четырёх открытых запросов.');
+ $recipient=kf_board_person($w,$id,$to);$key=bin2hex(random_bytes(12));$q=['id'=>$key,'owner'=>$w['clubs'][$id]['owner'],'sender'=>$uid,'from'=>$from,'to'=>$to,'decisionRole'=>$to,'recipient'=>$recipient['identity'],'kind'=>$kind,'title'=>$title,'detail'=>$detail,'reason'=>trim($reason),'data'=>$data,'day'=>$day,'due'=>$day+1,'expires'=>$day+7,'status'=>'pending','result'=>''];
+ $items[$key]=$q;foreach($items as $k=>$old)if(count($items)>80&&$old['status']!=='pending')unset($items[$k]);$w['boardRequests'][$id]=$items;
+ kf_board_mail($w,$id,$recipient['uid'],'board-in-'.$key,'Запрос · '.$title,kf_board_roles()[$from].': '.$detail.' '.trim($reason).' Решение в разделе «Руководство клуба».');
+ return $key;
+}
+function kf_board_apply(array &$w,string $id,array $q,string $reply): string {
+ $kind=$q['kind'];$d=$q['data'];$sender=$q['sender'];$owner=(string)$w['clubs'][$id]['owner'];$president=kf_board_person($w,$id,'president');$virtual=$president['uid']===null;
+ if(in_array($kind,['player','training','medical'],true)&&kf_club_live($w,$id))throw new DomainException('Идёт матч. Отправьте запрос после завершения.');
+ if($kind==='training'){if(kf_training_catalog($w)['team-session']['price']!==$d['price'])throw new DomainException('Стоимость занятия изменилась.');kf_training($w,$id,['mode'=>'buy','scope'=>'team','skill'=>'session','expectedPrice'=>$d['price']]);return 'Куплено одно командное занятие. Оно доступно в тренировочном центре.';}
+ if($kind==='medical'){if(kf_economy($w)[$d['staff']]!==$d['price'])throw new DomainException('Стоимость специалиста изменилась.');$v=['staff'=>$d['staff'],'mode'=>'hire'];if(kf_profession($w,$id)!=='coach'&&!empty($w['contractWorkflow'])){kf_contract_request($w,$id,'medical',$v);return 'Согласовано. Контракт специалиста появится в разделе контрактов.';}kf_medical($w,$id,$v);return 'Медицинский специалист нанят.';}
+ if($kind==='player'){$x=kf_board_player($w,$id,$d['market'],$d['player']);if($x['price']!==$d['price']||$x['club']!==$d['club']||$x['marketMode']!==$d['marketMode'])throw new DomainException('Условия трансфера изменились.');$v=['player'=>$d['player'],'price'=>$d['price']];$action=$x['marketMode']==='free'?'market-free-sign':'prospect-buy';if($x['club']!==null){$action='transfer-request';$v['seller']=$x['club'];if(($w['clubs'][$x['club']]['owner']??null)!==null){kf_transfer_request($w,$owner,$v);return 'Предложение направлено клубу продавца.';}}
+ if(kf_profession($w,$id)!=='coach'&&!empty($w['contractWorkflow'])){kf_contract_request($w,$id,$action,$v);return 'Трансфер согласован. Переговоры начаты, контракт требует подписания.';}kf_contract_execute($w,$id,$owner,$action,$v);return 'Футболист подписан и добавлен в состав.';}
+ if($kind==='budget'){$amount=$d['amount'];if(kf_balance($w,$id)+$amount>100000000)throw new DomainException('Лимит клубного бюджета.');if($virtual){$used=(int)($w['boardReserve'][$id][$w['season']]??0);if($used+$amount>1000)throw new DomainException('Резерв президента на этот сезон исчерпан.');if(kf_balance($w,$id)>1500)throw new DomainException('Текущий бюджет достаточен.');$w['boardReserve'][$id][$w['season']]=$used+$amount;}else{$rate=max(1,(int)kf_economy($w)['salaryPerKC']);$cost=$amount*$rate;if(($w['managers'][$owner]['wallet']??0)<$cost)throw new DomainException('Недостаточно личных средств президента.');$w['managers'][$owner]['wallet']-=$cost;}$w['wallets'][$id]=kf_balance($w,$id)+$amount;kf_audit($w,'board-funding',$id,'Финансирование президентом',$amount);return 'Бюджет клуба пополнен на '.$amount.' KC.';}
+ if($kind==='salary'){if(($w['boardSalary'][$sender]??0)===$w['season']||empty($w['managers'][$sender]['contract']))throw new DomainException('Пересмотр зарплаты недоступен.');$p=&$w['managers'][$sender];$job=kf_employee($w,$id,$sender);$old=$job?(int)$job['salaryKC']:(int)$p['contract']['salary'];$new=min(10000,max($old+1,(int)ceil($old*(100+$d['percent'])/100)));if($new<=$old)throw new DomainException('Достигнут лимит зарплаты.');$kc=$job?$new:(int)ceil($new/max(1,kf_economy($w)['salaryPerKC']));if(kf_balance($w,$id)<3*$kc)throw new DomainException('Бюджет не покрывает три выплаты по новой ставке.');if($job){$w['employees'][$id][$job['role']]['salaryKC']=$new;$p['contract']['salary']=$new*kf_economy($w)['salaryPerKC'];}else $p['contract']['salary']=$new;$w['boardSalary'][$sender]=$w['season'];return 'Новая зарплата за матч: '.$new.($job?' KC.':' ед.').' Действует по текущему контракту.';}
+ if(trim($reply)!=='')return trim($reply);
+ if($kind==='budget-report')return 'Текущий бюджет: '.kf_balance($w,$id).' KC. Финансовые операции доступны в профиле клуба.';
+ $ps=kf_roster($w,$id);$mean=$ps?(int)round(array_sum(array_column($ps,'rating'))/count($ps)):0;
+ if($kind==='squad-report')return 'Основа: '.count($ps).' футболистов, средний рейтинг '.$mean.'. Травмированных: '.count(array_filter($ps,fn($p)=>kf_injured($w,$id,$p['id']))).'.';
+ if($kind==='youth-plan')return 'В U19 '.count(kf_youth_roster($w,$id)).' футболистов. Рекомендуется следить за потенциалом и готовностью к переводу в основу.';
+ if($kind==='training-plan')return 'Рекомендуется использовать предматчевые занятия и учитывать усталость. Тренировки проводятся через тренировочный центр.';
+ return 'Предложение принято к рассмотрению. Конкретные трансферы оформляются отдельно.';
+}
+function kf_board_finish(array &$w,string $id,string $key,bool $accept,string $reply=''): void {
+ $q=$w['boardRequests'][$id][$key];if($q['status']!=='pending')throw new DomainException('Запрос уже рассмотрен.');
+ if(!$accept){$q['status']='declined';$q['result']=trim($reply)!==''?trim($reply):'Запрос отклонён.';}
+ elseif($q['decisionRole']==='manager'&&in_array($q['kind'],['player','training','medical','salary'],true)){$p=kf_board_person($w,$id,'president');$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['due']=kf_clock($w)+1;$q['expires']=kf_clock($w)+7;$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · запрос тренера согласован менеджером. Откройте руководство клуба.');return;}
+ else{try{$trial=$w;$q['result']=kf_board_apply($trial,$id,$q,$reply);$w=$trial;$q['status']='approved';}catch(DomainException $e){$q['status']='failed';$q['result']=$e->getMessage();}}
+ $q['resolvedDay']=kf_clock($w);$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$q['sender'],'board-result-'.$key,'Ответ руководства · '.$q['title'],$q['result']);kf_audit($w,'board-request',$id,$q['title'].' · '.$q['status']);
+}
+function kf_board_reply(array &$w,string $id,string $uid,array $v): void {
+ $key=$v['id']??null;$accept=$v['accept']??null;$reply=$v['reply']??'';$q=is_string($key)?($w['boardRequests'][$id][$key]??null):null;
+ if(!$q||$q['status']!=='pending'||!is_bool($accept)||!is_string($reply)||strlen($reply)>1200||$q['expires']<=kf_clock($w)||!kf_board_valid($w,$id,$q)||kf_board_person($w,$id,$q['decisionRole'])['uid']!==$uid||$q['sender']===$uid)throw new DomainException('Запрос недоступен или нет полномочий.');
+ kf_board_finish($w,$id,$key,$accept,$reply);
+}
+function kf_board_tick(array &$w): bool {
+ $changed=false;$day=kf_clock($w);
+ foreach($w['boardRequests']??[] as $id=>$items)foreach($items as $key=>$q){if($q['status']!=='pending')continue;if($q['expires']<=$day||!kf_board_valid($w,$id,$q)){$w['boardRequests'][$id][$key]['status']='expired';$w['boardRequests'][$id][$key]['result']='Срок истёк или состав руководства изменился.';$changed=true;continue;}if($q['due']<=$day&&kf_board_person($w,$id,$q['decisionRole'])['uid']===null){kf_board_finish($w,$id,$key,true);$changed=true;}}
+ return $changed;
+}
+function kf_board_public(array $w,?string $uid,?PDO $db=null): array {
+ $id=kf_mine($w,$uid);if(!$id||$uid===null)return [];$from=kf_user_role($w,$id,$uid);$people=[];
+ foreach(kf_board_roles() as $role=>$label){if($role===$from)continue;$p=kf_board_person($w,$id,$role);$profile=$p['profile']??[];$human=$p['uid']!==null;
+ if($human){$m=$w['managers'][$p['uid']]??[];$profile=['name'=>'Сотрудник клуба','level'=>kf_manager_level($m),'tier'=>kf_career_rank((int)($m['xp']??0))];if($db){$stmt=$db->prepare('SELECT login,career_json FROM kf_accounts WHERE id=?');$stmt->execute([$p['uid']]);if($row=$stmt->fetch()){$a=json_decode($row['career_json'],true)['manager']??[];$name=trim(($a['name']??'').' '.($a['surname']??''));$profile['name']=$name!==''?$name:$row['login'];foreach(['age','country','avatar'] as $k)if(isset($a[$k]))$profile[$k]=$a[$k];}}}
+ else $profile['level']=($profile['tier']??'red')==='platinum'?4:(($profile['tier']??'red')==='gold'?3:(($profile['tier']??'red')==='silver'?2:1));
+ $people[]=['role'=>$role,'label'=>$label,'human'=>$human,'acting'=>$p['acting']??false,'profile'=>array_intersect_key($profile,array_flip(['name','age','country','nationality','avatar','level','tier','skills'])),'options'=>kf_board_options($from,$role)];}
+ $requests=[];foreach($w['boardRequests'][$id]??[] as $q){$incoming=$q['decisionRole']===$from&&$q['recipient']==='user:'.$uid;$outgoing=$q['sender']===$uid;if(!$incoming&&!$outgoing)continue;$q['incoming']=$incoming;$q['outgoing']=$outgoing;$q['canReply']=$incoming&&$q['status']==='pending'&&$q['expires']>kf_clock($w)&&kf_board_valid($w,$id,$q);unset($q['sender'],$q['owner'],$q['recipient'],$q['data']);$requests[]=$q;}
+ return ['people'=>$people,'requests'=>$requests,'role'=>$from,'virtualReserve'=>kf_board_person($w,$id,'president')['uid']===null?max(0,1000-(int)($w['boardReserve'][$id][$w['season']]??0)):null];
+}
+
 function kf_employee_guard(array $w,string $id,string $uid,string $action,array $v): void {
  $role=kf_user_role($w,$id,$uid);$sport=['ready','live-adjust','tactics','train','youth-promote','youth-graduate'];$common=['manager-read','leave','salary-exchange'];if(kf_employee($w,$id,$uid)){
  if(in_array($action,$common,true))return;
