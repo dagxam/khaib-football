@@ -1564,3 +1564,124 @@ body.career-cinematic{--career-unit:min(1vw,1.65dvh);--career-gap:clamp(10px,cal
 @media(min-width:701px) and (max-width:1050px){.career-cinematic .career-cinematic-content{width:72%}}
 /* Never clip content when the user's text scaling or an exceptionally small viewport needs scrolling. */
 .career-cinematic .home-hero,.career-cinematic .career-feature{overflow-wrap:break-word}
+
+/* KHAIB Control Center — scoped to admin only */
+.kf-admin.adm-v3{--adm-bg:#0d1916;--adm-surface:#152721;--adm-line:#314a40;--adm-accent:#b6f66c;--adm-rgb:182,246,108;background:radial-gradient(ellipse at 86% -10%,#26473a 0,transparent 46%),var(--adm-bg);color:#eaf2eb;min-height:100dvh;color-scheme:dark}
+.adm-v3 .adm-shell{max-width:1800px;margin:auto;padding:18px clamp(12px,2vw,30px)}
+.adm-v3 .adm-layout{grid-template-columns:clamp(210px,17vw,260px) minmax(0,1fr);gap:20px;align-items:start}
+.adm-v3 .adm-sidebar{position:sticky;top:18px;display:flex;flex-direction:column;gap:12px;padding:15px 12px;border:1px solid var(--adm-line);border-radius:20px;background:#13241e;min-height:min(700px,calc(100dvh - 36px));max-height:calc(100dvh - 36px);overflow:auto;scrollbar-width:thin}
+.adm-v3 .adm-sidebar-brand,.adm-v3 .adm-login-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#edf6ed;padding:5px 3px;min-width:0}
+.adm-v3 .adm-sidebar-brand img,.adm-v3 .adm-login-brand img{flex:none}
+.adm-v3 .adm-sidebar-brand span,.adm-v3 .adm-login-brand div{display:grid;gap:3px;min-width:0}
+.adm-v3 .adm-sidebar-brand strong,.adm-v3 .adm-login-brand strong{font-size:14px;font-weight:900;letter-spacing:-.02em}
+.adm-v3 .adm-sidebar-brand small,.adm-v3 .adm-login-brand small{color:#b6f66c;font-size:10px;letter-spacing:.13em;font-weight:800}
+.adm-v3 .adm-nav-caption{margin:8px 8px 0;color:#91ac9c;font-size:10px;letter-spacing:.16em;font-weight:800}
+.adm-v3 .adm-nav{position:static;display:grid;gap:5px;background:none;border:0;padding:0;box-shadow:none}
+.adm-v3 .adm-nav button{min-height:42px;padding:8px 10px;font-size:13px;border-radius:10px;line-height:1.2;background:transparent;color:#c5d5cc;transition:background .15s,color .15s}
+.adm-v3 .adm-nav button .adm-icon{width:30px;height:30px;border-radius:9px}
+.adm-v3 .adm-nav button.active{background:#b6f66c16;border-color:#b6f66c66;color:#d9ffad;box-shadow:inset 3px 0 #b6f66c}
+.adm-v3 .adm-side-footer{margin-top:auto;display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--adm-line)}
+.adm-v3 .adm-admin-identity{display:flex;align-items:center;gap:9px;padding:0 3px}
+.adm-v3 .adm-admin-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#b6f66c;color:#182a1b;font-weight:900}
+.adm-v3 .adm-admin-identity>span:last-child{display:grid;gap:3px;font-size:12px}
+.adm-v3 .adm-admin-identity small{font-size:10px;color:#95ada0}
+.adm-v3 .adm-main-area{min-width:0;display:grid;gap:14px}
+.adm-v3 .adm-top{display:flex;align-items:center;justify-content:space-between;margin:0;padding:15px 18px;border:1px solid var(--adm-line);background:#162922;border-radius:17px;box-shadow:none}
+.adm-v3 .adm-title-block{min-width:0;flex:1}
+.adm-v3 .adm-title-block .eyebrow{font-size:10px;letter-spacing:.12em;margin:0 0 6px}
+.adm-v3 .adm-title-block h1{font-size:clamp(23px,2vw,32px);line-height:1.2;color:#f1f8ed}
+.adm-v3 .adm-title-block>p:last-child{font-size:12px;margin:5px 0 0}
+.adm-v3 .adm-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.adm-v3 .adm-sync-label{font-size:10px;color:#a6c2b0;white-space:nowrap}
+.adm-v3 #adm-metrics{margin:0;gap:10px}
+.adm-v3 #adm-metrics .online-metric{background:linear-gradient(130deg,rgba(var(--adm-rgb),.10),transparent),#172a23;padding:14px 12px;border-radius:15px;cursor:pointer;transition:border-color .15s,transform .15s}
+.adm-v3 #adm-metrics .online-metric:hover{border-color:var(--adm-accent);transform:translateY(-2px)}
+.adm-v3 #adm-metrics .online-metric:focus-visible{outline:2px solid #b6f66c;outline-offset:3px}
+.adm-v3 #adm-metrics .adm-icon{width:38px;height:38px;border-radius:11px}
+.adm-v3 .adm-metric-copy small{font-size:11px}
+.adm-v3 .adm-content{background:#13251e;border:1px solid var(--adm-line);border-radius:18px;padding:clamp(14px,1.5vw,24px)!important;box-shadow:0 8px 24px #0002}
+.adm-v3 .adm-content h2{color:#e7f2e7;font-size:21px;margin:0 0 8px}
+.adm-v3 .adm-content h3{color:#dfebdf;font-size:15px}
+.adm-v3 .muted{color:#9db6a8}
+.adm-v3 .adm-content>p.adm-status:empty{display:none}
+.adm-v3 .adm-status:not(:empty){border-radius:9px;padding:10px;background:#25403a;border:1px solid #457565;color:#cce9d5;margin:0 0 12px}
+.adm-v3 .adm-status[data-kind=success]{background:#24402a;border-color:#7bb65c;color:#d0ffad}
+.adm-v3 .adm-status[data-kind=error],.adm-v3 #adm-form-error:not(:empty){background:#422a2e;border-color:#98585c;color:#ffbfc0}
+.adm-v3 .adm-dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px;border:1px solid #648d5266;background:linear-gradient(110deg,#294b30,#1a3326 70%,#1a2c25);border-radius:15px;margin-bottom:14px}
+.adm-v3 .adm-dashboard-intro .eyebrow{font-size:10px;letter-spacing:.13em;color:#b6f66c;margin:0 0 8px}
+.adm-v3 .adm-dashboard-intro h2{font-size:clamp(18px,2vw,27px);margin:0 0 5px}
+.adm-v3 .adm-dashboard-intro p:last-child{margin:0;font-size:12px}
+.adm-v3 .adm-dashboard-intro>.adm-icon{width:56px;height:56px;color:#b6f66c;background:#b6f66c15}
+.adm-v3 .adm-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}
+.adm-v3 .adm-dashboard-column{min-width:0;display:grid;gap:12px}
+.adm-v3 .adm-calendar-card,.adm-v3 .adm-insight-card{margin:0;padding:14px;display:grid;gap:10px;background:#192e25;border:1px solid #3b5848;border-radius:14px;min-width:0}
+.adm-v3 .adm-calendar-card h2,.adm-v3 .adm-insight-card h3{margin:0;font-size:16px}
+.adm-v3 .adm-calendar-card .adm-toolbar{margin:0}
+.adm-v3 .adm-calendar-card .adm-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.adm-v3 .adm-calendar-metric{border-color:#3c5847;background:#13251e;padding:9px}
+.adm-v3 .adm-calendar-card>p,.adm-v3 .adm-cron-details{font-size:11px;line-height:1.5;margin:0}
+.adm-v3 .adm-cron-details summary{cursor:pointer;color:#afcca8;padding:8px 0}
+.adm-v3 .adm-progress-label{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:11px;margin-bottom:5px}
+.adm-v3 .adm-progress-label small{white-space:nowrap}
+.adm-v3 .adm-progress-track{height:5px;border-radius:8px;background:#0e2018;overflow:hidden}
+.adm-v3 .adm-progress-track i{display:block;height:100%;background:#a9e77c;border-radius:8px}
+.adm-v3 .adm-insight-card>.button{justify-self:start}
+.adm-v3 .adm-section-heading{margin-top:22px!important}
+.adm-v3 .adm-shortcuts{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin-bottom:0}
+.adm-v3 .adm-product,.adm-v3 .adm-career-card,.adm-v3 .adm-club-row{background:linear-gradient(140deg,rgba(var(--adm-rgb),.07),transparent),#192d25;border:1px solid rgba(var(--adm-rgb),.25);border-radius:14px;padding:14px;gap:10px;box-shadow:none;margin:0}
+.adm-v3 .adm-overview-tile{min-height:130px;text-align:left;color:inherit;cursor:pointer;transition:border-color .15s,transform .15s;align-items:flex-start}
+.adm-v3 .adm-overview-tile:hover{transform:translateY(-2px);border-color:var(--adm-accent)}
+.adm-v3 .adm-overview-tile:focus-visible{outline:2px solid var(--adm-accent);outline-offset:3px}
+.adm-v3 .adm-overview-tile>strong{font-size:15px}
+.adm-v3 .adm-overview-tile p{font-size:11px;margin:0;line-height:1.4}
+.adm-v3 .adm-shortcut-link{font-size:11px;font-weight:700;color:var(--adm-accent);margin-top:auto}
+.adm-v3 .adm-shortcuts .adm-icon{width:35px;height:35px;border-radius:9px}
+.adm-v3 .adm-toolbar{gap:8px;margin:10px 0}
+.adm-v3 .adm-toolbar input,.adm-v3 .adm-toolbar select,.adm-v3 .adm-login input,.adm-v3 #adm-form input,.adm-v3 #adm-form select,.adm-v3 #adm-form textarea,.adm-v3 .adm-economy-form input{background:#0e201a;border:1px solid #3c5949;color:#eff8ed;border-radius:9px;min-height:43px;padding:10px;font-size:14px}
+.adm-v3 .adm-toolbar input:focus,.adm-v3 .adm-toolbar select:focus,.adm-v3 input:focus,.adm-v3 textarea:focus,.adm-v3 select:focus{outline:2px solid #a9e77c88;outline-offset:1px}
+.adm-v3 .adm-result-count{display:block;color:#a3bbae;font-size:11px;margin:0 0 9px}
+.adm-v3 .adm-career-grid,.adm-v3 .adm-clubs,.adm-v3 .adm-products{gap:10px}
+.adm-v3 .adm-career-grid,.adm-v3 .adm-clubs{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.adm-v3 .adm-club-row>.adm-club-identity{display:flex;flex:none;align-items:center;gap:10px;min-width:0}
+.adm-v3 .adm-club-info{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.adm-v3 .adm-avatar{width:40px;height:40px;border-radius:11px;border:1px solid var(--club-color,#507c5d);background:rgba(var(--adm-rgb),.10)}
+.adm-v3 .adm-wallet-card{background:#10231b;border:1px solid #42523c;padding:10px}
+.adm-v3 .adm-wallet-card strong,.adm-v3 .adm-club-row>.adm-money{font-size:23px}
+.adm-v3 .adm-state{align-self:flex-start;border-radius:6px;padding:4px 7px;font-size:10px;font-weight:700;line-height:1.3}
+.adm-v3 .adm-state.is-active{background:#90d86b1c;color:#bdeca2;border:1px solid #90d86b42}
+.adm-v3 .adm-state.is-muted{background:#91a69b14;color:#adc1b5;border:1px solid #91a69b32}
+.adm-v3 .adm-pagination{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;padding:8px}
+.adm-v3 .adm-empty{grid-column:1/-1;text-align:center;padding:24px;color:#a9bdaf;border:1px dashed #496451;border-radius:11px;font-size:13px}
+.adm-v3 .adm-audit-list{display:grid;gap:6px}
+.adm-v3 .adm-audit-row{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #355043;border-radius:10px;background:#13271e;min-width:0}
+.adm-v3 .adm-audit-row>.adm-icon{width:30px;height:30px}
+.adm-v3 .adm-audit-details{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.adm-v3 .adm-audit-details strong{font-size:12px;font-weight:650}
+.adm-v3 .adm-audit-details small{font-size:10px}
+.adm-v3 .adm-audit-row>strong{font-size:12px;text-align:right;white-space:nowrap}
+.adm-v3 .adm-economy-card{border:1px solid rgba(var(--adm-rgb),.32);background:#192e25;border-radius:13px}
+.adm-v3 .adm-economy-card h3{margin:0 0 5px;color:var(--adm-accent)}
+.adm-v3 .button{min-height:39px;font-size:12px;border-radius:9px}
+.adm-v3 .adm-actions{gap:6px}
+.adm-v3 .adm-actions .button{font-size:11px;min-height:36px}
+.adm-v3 #adm-dialog{background:#192f25;color:#eff7ed;border:1px solid #63816b;border-radius:17px;max-width:min(580px,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+.adm-v3 #adm-dialog::backdrop{background:#06110bcc;backdrop-filter:blur(4px)}
+.adm-v3 .adm-modal-actions{display:flex;gap:9px;justify-content:flex-end;position:sticky;bottom:0;padding:10px 0 2px;background:#192f25}
+.adm-v3 .adm-modal-actions>.button[type=submit]{background:#b6f66c;color:#182819;border:1px solid #b6f66c;min-width:120px}
+.adm-v3 .adm-modal-actions>.adm-debit-button[type=submit]{background:#64373a;color:#ffdadb;border-color:#d4777b}
+.adm-v3 #adm-form-error:empty{display:none}
+.adm-v3 .adm-login{max-width:440px;margin:clamp(24px,10dvh,100px) auto 24px;padding:30px!important;border-radius:22px;border:1px solid #4b6c51;background:linear-gradient(135deg,#203b2c,#15261e);box-shadow:0 22px 70px #0005}
+.adm-v3 .adm-login-brand{padding:0 0 12px;border-bottom:1px solid #45614e;margin-bottom:7px}
+.adm-v3 .adm-login h1{font-size:28px}
+.adm-v3 .adm-login .eyebrow{font-size:10px;margin:0;color:#b6f66c}
+.adm-v3 .adm-login>p.muted{margin:0;line-height:1.5}
+.adm-v3 .adm-login #adm-login-submit{min-height:46px;background:#b6f66c;color:#152519;font-size:14px}
+.adm-v3 .adm-password-wrap{display:flex;position:relative;align-items:center}
+.adm-v3 .adm-password-wrap input{padding-right:82px}
+.adm-v3 #adm-password-toggle{position:absolute;right:5px;background:#234032;color:#c6e7bf;border:0;border-radius:7px;padding:7px 8px;font-size:11px;cursor:pointer}
+.adm-v3 .adm-version-footer{display:flex;justify-content:space-between;color:#809b8c;font-size:10px;padding:14px 2px;margin:8px 0 0}
+.adm-v3 .adm-version-footer #build-label{color:#bed1c2;font-weight:700}
+@media(max-width:1050px){.adm-v3 .adm-layout{grid-template-columns:205px minmax(0,1fr);gap:12px}.adm-v3 .adm-dashboard-grid{grid-template-columns:1fr}.adm-v3 .adm-header-actions{justify-content:flex-start}.adm-v3 .adm-sync-label{flex-basis:100%}.adm-v3 #adm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.adm-v3 .adm-shell{padding:10px}.adm-v3 .adm-layout{grid-template-columns:1fr;gap:10px}.adm-v3 .adm-sidebar{position:static;min-height:0;max-height:none;overflow:visible;padding:10px;gap:8px}.adm-v3 .adm-sidebar-brand img{width:34px;height:34px}.adm-v3 .adm-nav-caption{display:none}.adm-v3 .adm-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.adm-v3 .adm-nav button{padding:6px 5px;font-size:11px;min-height:40px;gap:5px}.adm-v3 .adm-nav button .adm-icon{width:24px;height:24px}.adm-v3 .adm-nav button .adm-icon svg,.adm-v3 .adm-nav button .adm-glyph{width:15px;height:15px}.adm-v3 .adm-side-footer{display:flex;justify-content:space-between;align-items:center;padding-top:7px}.adm-v3 .adm-side-footer .button{min-height:34px}.adm-v3 .adm-top{padding:12px;gap:8px}.adm-v3 .adm-header-actions{width:100%}.adm-v3 .adm-sync-label{flex-basis:auto;margin-right:auto}.adm-v3 .adm-main-area{gap:9px}.adm-v3 .adm-content{padding:12px!important}.adm-v3 .adm-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-v3 .adm-toolbar input,.adm-v3 .adm-toolbar select{font-size:16px}.adm-v3 .adm-audit-row>strong{white-space:normal}.adm-v3 .adm-pagination{gap:7px}.adm-v3 #adm-dialog input,.adm-v3 #adm-dialog select,.adm-v3 .adm-login input{font-size:16px}.adm-v3 .adm-dashboard-intro>.adm-icon{width:40px;height:40px}}
+@media(max-width:350px){.adm-v3 .adm-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-v3 .adm-shortcuts{grid-template-columns:1fr}.adm-v3 .adm-calendar-card .adm-products{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.adm-v3 #adm-metrics .online-metric,.adm-v3 .adm-overview-tile,.adm-v3 .adm-nav button{transition:none;transform:none!important}}

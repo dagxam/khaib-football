@@ -54,6 +54,7 @@ jobs:
           php .github/tests/payment.php
           php .github/tests/admin-store.php
           node --check public/assets/admin.js
+          node .github/tests/admin-interface.cjs
           php .github/tests/online-world.php
           node --check public/assets/online.js
           node .github/tests/unified-entry.cjs
