@@ -35,7 +35,7 @@ function kf_staff_request_add(array &$w,string $id,string $kind,array $data,stri
  $w['staffRequests'][$id]=array_slice($items,-40,null,true);$label=['buy'=>'Покупка','sell'=>'Продажа','training'=>'Платная тренировка'][$kind];kf_calendar_mail($w,$id,'staff-request-'.$key,'Согласование · '.$label,$name.' · '.$price.' KC. '.$reason.' Открой запросы президента.');
 }
 function kf_staff_request_tick(array &$w): void {
- $day=kf_clock($w);foreach($w['staffRequests']??[] as $id=>&$items){foreach($items as &$q)if($q['status']==='pending'&&($q['expires']<=$day||!kf_is_president($w,$id)||($w['clubs'][$id]['owner']??null)!==$q['owner']))$q['status']='expired';unset($q);}unset($items);
+ $day=kf_clock($w);foreach($w['staffRequests']??[] as $id=>$items)foreach($items as $key=>$q)if($q['status']==='pending'&&($q['expires']<=$day||!kf_is_president($w,$id)||($w['clubs'][$id]['owner']??null)!==$q['owner']))$w['staffRequests'][$id][$key]['status']='expired';
  foreach($w['clubs'] as $id=>$c){if(!kf_is_president($w,$id)||empty($c['clubManager']['enabled'])||kf_club_live($w,$id))continue;$level=kf_staff_catalog()[$c['clubManager']['tier']??'']['level']??0;if(!$level||$day%[0,8,6,4,3][$level]!==0)continue;
   $ps=kf_roster($w,$id);$budget=kf_balance($w,$id);$pending=[];foreach(kf_staff_requests($w,$id) as $q)if($q['status']==='pending'||$q['day']+4>$day)$pending[$q['kind']]=true;
   $healthy=array_values(array_filter($ps,fn($p)=>!kf_injured($w,$id,$p['id'])));$avg=$healthy?array_sum(array_map(fn($p)=>kf_fatigue($w,$p['id']),$healthy))/count($healthy):100;
