@@ -1788,3 +1788,13 @@ body.career-entry-page{--entry-unit:min(1vw,1.55dvh);--entry-gap:clamp(7px,calc(
 
 /* Signed-in free agent landing and locked starting division */
 .career-cinematic .header-logout:not([hidden]),.career-cinematic .manager-link:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-height:36px;font-size:12px;white-space:nowrap}.career-cinematic #home-returning-note:not([hidden]){color:#c7e5c4;font-size:clamp(11px,1.5dvh,14px)}.career-entry-page .entry-catalog select:disabled{opacity:1;color:#c9e6bb;border-color:#587c4f;cursor:default}@media(max-width:480px){.career-cinematic .shell-header .manager-link:not([hidden]){font-size:10px;white-space:normal}.career-cinematic .header-logout:not([hidden]){font-size:11px;padding:5px 8px}}
+
+/* Starter division is a heading, not an interactive filter. */
+.career-entry-page .entry-fields-single{grid-template-columns:minmax(0,1fr)}
+.online-world .store-dialog.coach-appointment-dialog{width:clamp(340px,42vw,650px);max-width:calc(100vw - 24px);background:linear-gradient(145deg,#253b35,#182832 65%,#253344);border:1px solid #58776d;border-radius:clamp(12px,1.3vw,20px);padding:clamp(16px,2vw,28px)}
+.coach-appointment-profile{display:flex;align-items:center;gap:clamp(12px,2vw,22px);padding:clamp(12px,1.6vw,22px);border:1px solid #486b58;border-radius:12px;background:#14252c;min-width:0}
+.coach-appointment-profile>.kf-club-crest{width:clamp(54px,7vw,86px);height:clamp(54px,7vw,86px);flex:none}
+.coach-appointment-profile>div{min-width:0}.coach-appointment-profile h2{margin:4px 0;font-size:clamp(19px,2.1vw,28px);line-height:1.2}.coach-appointment-profile p,.coach-appointment-description{margin:0;line-height:1.55}.coach-appointment-dialog .store-form>p{margin:0}.coach-appointment-dialog .store-form>p[role=alert]:empty{display:none}.coach-appointment-dialog .store-form>p[role=alert]:not(:empty){color:#ffb1a9}
+.coach-appointment-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:10px}.coach-appointment-actions .button{min-height:44px;white-space:normal;margin:0}
+@media(max-width:760px){.online-world .store-dialog.coach-appointment-dialog{width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}}
+@media(max-width:360px){.coach-appointment-actions{grid-template-columns:1fr}}
