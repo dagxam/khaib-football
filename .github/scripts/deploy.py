@@ -2,6 +2,9 @@
 import ftplib, io, json, os, pathlib, secrets, time, urllib.request, urllib.parse, urllib.error, hashlib
 BASE = 'https://football.khaib.ru'
 BUILD = os.environ['GITHUB_SHA']
+# Display number only; the immutable SHA remains the release/cache identity.
+RELEASE = '1.0.' + str(int(os.environ.get('GITHUB_RUN_NUMBER', '0')))
+BUILD_META = 'content="'+BUILD+'"><meta name="khaib-release" content="'+RELEASE+'"'
 ROOT = pathlib.Path('public')
 REQUIRED = ('FTP_SERVER','FTP_USERNAME','FTP_PASSWORD','FTP_SERVER_DIR')
 if any(not os.environ.get(k) for k in REQUIRED):
@@ -244,8 +247,8 @@ def main():
             world=json.loads(get('api/world.php'))
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
             print('PASS shared MySQL world: 80 clubs')
-        online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
-        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         publish(ftp,'admin.html',admin)
         verify('admin.html',admin)
         try:
@@ -265,15 +268,15 @@ def main():
             raise RuntimeError('Admin session check permits anonymous access')
         print('PASS admin session endpoint returns structured authorization error')
         for entry_page in ('create-club.html','manager-register.html','club-catalog.html'):
-            entry=(ROOT/entry_page).read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+            entry=(ROOT/entry_page).read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
             publish(ftp,entry_page,entry)
             verify(entry_page,entry)
         publish(ftp,'online.html',online)
         verify('online.html',online)
-        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
-        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"','content="'+BUILD+'"').replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         publish(ftp,'career.html',career)
         verify('career.html',career)
         publish(ftp,'index.html',html)
@@ -299,12 +302,12 @@ def main():
             else:
                 raise RuntimeError('Retired crest still publicly served: ' + path)
         print('PASS 16 retired starter crest files absent from FTP and HTTPS')
-        version = (json.dumps({'version':BUILD})+'\n').encode()
+        version = (json.dumps({'version':BUILD,'release':RELEASE})+'\n').encode()
         publish(ftp,'version.json',version)
         verify('version.json',version)
         for page in ('index.html','career.html','online.html','admin.html','create-club.html','manager-register.html','club-catalog.html'):
             body=get(page)
-            if ('assets/update.'+BUILD[:12]+'.js').encode() not in body or ('content="'+BUILD+'"').encode() not in body or b'id="update"' not in body: raise RuntimeError('Update notification missing: '+page)
+            if ('assets/update.'+BUILD[:12]+'.js').encode() not in body or ('content="'+BUILD+'"').encode() not in body or ('name="khaib-release" content="'+RELEASE+'"').encode() not in body or b'id="update"' not in body: raise RuntimeError('Update notification missing: '+page)
         print('PASS all seven pages and update marker match this commit.')
     finally:
         ftp.close()
