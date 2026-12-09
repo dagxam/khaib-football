@@ -270,9 +270,9 @@ function openCareerMail(m,trigger){
  const d=node('dialog','squad-player-dialog store-dialog career-mail-dialog');d.id='store-dialog';d.setAttribute('aria-labelledby','career-mail-title');d.setAttribute('aria-describedby','career-mail-text');
  const [kind,label]=mailKind(m);d.dataset.kind=kind;
  const top=node('header','career-mail-dialog-head'),brand=node('div','career-mail-dialog-brand'),close=button('×',()=>finish(),true);close.setAttribute('aria-label','Закрыть сообщение');brand.append(mailMark(m),node('span','','KHAIB FOOTBALL / ПОЧТА КЛУБА'));top.append(brand,close);
- const article=node('article','career-mail-letter'),meta=node('div','career-mail-letter-meta'),status=node('span','career-mail-status',m.read?'Прочитано':'Новое сообщение');status.dataset.read=String(!!m.read);meta.append(node('span','career-mail-category',label),status);
+ const article=node('article','career-mail-letter'),meta=node('div','career-mail-letter-meta'),status=node('span','career-mail-status',m.withdrawn?'Неактуально':m.read?'Прочитано':'Новое сообщение');status.dataset.read=String(!!m.read);meta.append(node('span','career-mail-category',label),status);
  const title=node('h2','',m.title||'Сообщение');title.id='career-mail-title';const body=node('p','career-mail-fulltext',m.text||'');body.id='career-mail-text';article.append(meta,title,body);
- const footer=node('footer','career-mail-dialog-footer'),hint=node('small','muted',m.read?'Сообщение сохранено в истории.':'После закрытия сообщение будет отмечено как прочитанное.'),error=node('p','career-mail-error');error.setAttribute('role','alert');const done=button('Закрыть',()=>finish());done.classList.add('career-mail-close');footer.append(hint,error,done);
+ const footer=node('footer','career-mail-dialog-footer'),hint=node('small','muted',m.withdrawn?'Предложение больше не действует: вы заключили контракт с клубом.':m.read?'Сообщение сохранено в истории.':'После закрытия сообщение будет отмечено как прочитанное.'),error=node('p','career-mail-error');error.setAttribute('role','alert');const done=button('Закрыть',()=>finish());done.classList.add('career-mail-close');footer.append(hint,error,done);
  let saving=false;
  async function finish(){if(saving)return;const current=(world.manager?.mail||[]).find(x=>x.id===m.id);if(m.read||current?.read){d.close();return;}
  if(busy){error.textContent='Выполняется синхронизация. Повторите закрытие.';return;}
@@ -285,7 +285,7 @@ function openCareerMail(m,trigger){
 }
 function mailList(root,messages,emptyTitle,emptyText){
  const list=node('div','career-mail-list');list.setAttribute('aria-label','Сообщения клуба');
- for(const m of [...messages].reverse()){const [kind,label]=mailKind(m),row=node('button','career-mail-row'),copy=node('span','career-mail-copy'),meta=node('span','career-mail-row-meta'),state=node('span','career-mail-status',m.read?'Прочитано':'Новое');row.type='button';row.dataset.read=String(!!m.read);row.dataset.kind=kind;row.setAttribute('aria-label',(m.read?'Прочитано: ':'Новое сообщение: ')+(m.title||'Сообщение'));state.dataset.read=String(!!m.read);
+ for(const m of [...messages].reverse()){const [kind,label]=mailKind(m),row=node('button','career-mail-row'),copy=node('span','career-mail-copy'),meta=node('span','career-mail-row-meta'),state=node('span','career-mail-status',m.withdrawn?'Неактуально':m.read?'Прочитано':'Новое');row.type='button';row.dataset.read=String(!!m.read);row.dataset.kind=kind;row.setAttribute('aria-label',(m.withdrawn?'Неактуально: ':m.read?'Прочитано: ':'Новое сообщение: ')+(m.title||'Сообщение'));state.dataset.read=String(!!m.read);
  copy.append(node('span','career-mail-category',label),node('strong','',m.title||'Сообщение'),node('span','career-mail-preview',m.text||''));meta.append(state,node('span','career-mail-arrow','›'));row.append(mailMark(m),copy,meta);row.onclick=()=>openCareerMail(m,row);list.append(row);}
  if(!messages.length){const empty=node('div','career-mail-empty');empty.append(node('span','career-mail-empty-icon', '✓'),node('strong','',emptyTitle),node('p','muted',emptyText));list.append(empty);}root.append(list);
 }
