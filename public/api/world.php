@@ -66,7 +66,16 @@ function kf_player_country(array $p): string {
  $countries=['RU','BR','AR','DE','FR','ES','IT','GB','PT','NL','TR','JP','MA','NG','SN','HR','NO'];
  return $countries[kf_rand((string)($p['id']??$p['name']??'player').'|sporting-country',count($countries))];
 }
-function kf_player_nationality(array $p): array {$p['country']=kf_player_country($p);return $p;}
+function kf_position_details(): array {return ['ВРТ'=>['ВРТ'],'ЗАЩ'=>['ЛЗ','ЦЗ','ПЗ','ЛФЗ','ПФЗ'],'ПЗ'=>['ЛП','ЦП','ПП','ОПЗ','АПЗ'],'НАП'=>['ЛВ','ЦН','ПВ','ОФ']];}
+function kf_player_position_detail(array $p): string {
+ $group=$p['position']??'ПЗ';$roles=kf_position_details()[$group]??['ЦП'];$saved=$p['positionDetail']??null;if(is_string($saved)&&in_array($saved,$roles,true))return $saved;
+ $id=(string)($p['id']??$p['name']??'');$n=0;
+ if(preg_match('/-p(\d+)$/D',$id,$m))$n=(int)$m[1];
+ $layout=['ВРТ'=>['ВРТ'],'ЗАЩ'=>['ЛЗ','ЦЗ','ЦЗ','ПЗ','ЛЗ','ЦЗ','ЦЗ','ПЗ'],'ПЗ'=>['ЛП','ЦП','ОПЗ','ПП','ЛП','АПЗ','ЦП','ПП'],'НАП'=>['ЦН','ЦН','ЛВ','ПВ']];
+ $start=['ВРТ'=>1,'ЗАЩ'=>4,'ПЗ'=>12,'НАП'=>20];if($n>=($start[$group]??1)&&isset($layout[$group][$n-$start[$group]]))return $layout[$group][$n-$start[$group]];
+ return $roles[kf_rand($id.'|position-detail|'.$group,count($roles))];
+}
+function kf_player_nationality(array $p): array {$p['country']=kf_player_country($p);$p['positionDetail']=kf_player_position_detail($p);return $p;}
 
 function kf_roster(array $w,string $id): array {
  $club=$w['clubs'][$id]??null;if(!$club)throw new DomainException('Клуб не найден.');
@@ -310,11 +319,11 @@ function kf_loan_involved(array $w,string $id): bool {foreach($w['playerLoans']?
 function kf_loaned(array $w,string $pid): bool {return isset($w['playerLoans'][$pid]);}
 function kf_invalidate_line(array &$w,string $id,string $pid,bool $youth=false): void {$key=$youth?'youthTactics':'tactics';if(in_array($pid,$w[$key][$id]['lineup']??[],true))$w[$key][$id]['lineup']=[];}
 function kf_change_position(array &$w,string $id,array $v): void {
- $youth=($v['youth']??false)===true;$pid=$v['player']??null;$role=$v['position']??null;
- if(!is_string($pid)||!in_array($role,['ВРТ','ЗАЩ','ПЗ','НАП'],true)||kf_club_live($w,$id)||kf_loaned($w,$pid))throw new DomainException('Смена амплуа недоступна.');
- $ps=$youth?kf_youth_roster($w,$id):kf_roster($w,$id);foreach($ps as &$player){if($player['id']!==$pid)continue;if($player['position']===$role)return;
- $minimum=['ВРТ'=>1,'ЗАЩ'=>3,'ПЗ'=>3,'НАП'=>1][$player['position']];if(count(array_filter($ps,fn($q)=>$q['position']===$player['position']))<=$minimum)throw new DomainException('В составе должно остаться достаточно игроков прежнего амплуа.');
- $player['position']=$role;$player['rating']=kf_roster_rating($player);unset($player);kf_save_roster($w,$id,$ps,$youth);kf_invalidate_line($w,$id,$pid,$youth);kf_audit($w,'position',$id,$pid.' · '.$role);return;}unset($player);throw new DomainException('Игрок не найден в твоём составе.');
+ $youth=($v['youth']??false)===true;$pid=$v['player']??null;$role=$v['position']??null;$detail=$v['positionDetail']??null;
+ if(!is_string($pid)||!in_array($role,['ВРТ','ЗАЩ','ПЗ','НАП'],true)||($detail!==null&&(!is_string($detail)||!in_array($detail,kf_position_details()[$role]??[],true)))||kf_club_live($w,$id)||kf_loaned($w,$pid))throw new DomainException('Смена амплуа недоступна.');
+ $ps=$youth?kf_youth_roster($w,$id):kf_roster($w,$id);foreach($ps as &$player){if($player['id']!==$pid)continue;if($player['position']===$role&&($detail===null||kf_player_position_detail($player)===$detail))return;
+ $minimum=['ВРТ'=>1,'ЗАЩ'=>3,'ПЗ'=>3,'НАП'=>1][$player['position']];if($player['position']!==$role&&count(array_filter($ps,fn($q)=>$q['position']===$player['position']))<=$minimum)throw new DomainException('В составе должно остаться достаточно игроков прежнего амплуа.');
+ $oldGroup=$player['position'];$player['position']=$role;unset($player['positionDetail']);$player['positionDetail']=$detail??kf_player_position_detail($player);if($oldGroup!==$role)$player['rating']=kf_roster_rating($player);unset($player);kf_save_roster($w,$id,$ps,$youth);kf_invalidate_line($w,$id,$pid,$youth);kf_audit($w,'position',$id,$pid.' · '.$role);return;}unset($player);throw new DomainException('Игрок не найден в твоём составе.');
 }
 function kf_outgoing_offers(array $w,string $id,string $pid,string $mode,int $term,bool $all=false): array {
  if(!in_array($mode,['sale','loan'],true)||!in_array($term,[5,10,15],true)||kf_club_live($w,$id)||kf_loaned($w,$pid)||kf_market_locked($w,$pid))return [];
