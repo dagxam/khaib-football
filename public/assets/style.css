@@ -1873,8 +1873,8 @@ body .kf-form-error:empty{display:none!important}body .kf-form-error:not(:empty)
 }
 .kf-med-shop {margin:12px 0 16px}
 .restored-club-session .shared-career-window[data-view="leadership"] {
- width: 88vw;
- height: 86dvh;
+ width: 80vw;
+ height: 78dvh;
  max-width: 96vw;
  max-height: 92dvh;
 }
@@ -1894,9 +1894,70 @@ body .kf-form-error:empty{display:none!important}body .kf-form-error:not(:empty)
 .board-selection-notice small { display: block; margin-top: 3px; }
 .board-shortcuts { justify-content: flex-start; }
 .restored-club-session .store-dialog.board-profile-dialog {
- width: clamp(320px, 52vw, 820px);
+ width: clamp(320px, 45vw, 690px);
  max-width: 94vw;
  max-height: 86dvh;
+}
+/* KHAIB game mark and club controls */
+.brand img[src*="khaib-logo"],.adm-login-brand img,.adm-sidebar-brand img,.career-boot-card img {
+ object-fit: contain;
+ border-radius: 9px;
+ outline: 1px solid #a9cc4d70;
+ box-shadow: 0 0 16px #a5e54723;
+}
+.purchase-quantity {
+ display: flex;
+ align-items: flex-end;
+ justify-content: space-between;
+ gap: 12px;
+ padding: 10px 12px;
+ border: 1px solid #687c42;
+ border-radius: 10px;
+ background: #222f1e;
+}
+.purchase-quantity-stepper { display: grid; grid-template-columns: 2.4rem minmax(3rem, 5rem) 2.4rem; gap: 4px; }
+.purchase-quantity-stepper input { width: 100%; text-align: center; padding-inline: 5px; }
+.purchase-quantity-stepper .button { padding-inline: 0; }
+.purchase-quantity-total { text-align: right; white-space: nowrap; padding-block-end: 4px; }
+.purchase-quantity-total strong { display: block; color: #d3f26c; font-variant-numeric: tabular-nums; }
+.shared-career-window[data-view="leadership"] .board-shell { gap: 8px; }
+.shared-career-window[data-view="leadership"] .board-heading,.shared-career-window[data-view="leadership"] .board-request-card { padding: 9px 12px; }
+.shared-career-window[data-view="leadership"] .board-person-card { padding: 9px; gap: 7px; }
+.board-request-header,.board-request-actions,.career-mail-dialog-footer { flex-wrap: wrap; }
+.restored-club-session .restored-header-date {
+ display: inline-flex;
+ align-items: stretch;
+ width: auto;
+ min-width: max-content;
+ max-width: none;
+ flex-basis: auto;
+ gap: 6px;
+ padding: 4px 8px;
+ color: #e9f4e3;
+ border: 1px solid #68814a;
+ border-radius: 10px;
+ background: linear-gradient(125deg,#203824,#17251e);
+}
+.restored-header-date .header-day-count,.restored-header-date .header-wall-clock,.restored-header-date .header-day-countdown {
+ display: flex;
+ flex-direction: column;
+ justify-content: center;
+ align-items: center;
+ gap: 1px;
+ line-height: 1.05;
+ padding-inline: 5px;
+}
+.restored-header-date .header-wall-clock { border-inline: 1px solid #607c4f; }
+.restored-header-date .header-game-day,.restored-club-session .restored-header-date .header-calendar-countdown { border: 0; padding: 0; flex: none; }
+.restored-header-date .header-wall-date,.restored-header-date .header-day-countdown small { font-size: 9px; color: #c1ceb7; }
+.restored-header-date .header-day-count .header-game-day { color: #daf584; font-weight: 750; }
+.adm-person-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; color: inherit; border: 0; border-radius: 7px; padding: 0; cursor: pointer; }
+.adm-person-open:hover,.adm-person-open:focus-visible { outline: 1px solid #c0e467; outline-offset: 4px; }
+.adm-person-actions { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); }
+.adm-person-actions .button:last-child:not(:first-child) { border-color: #b35c58; }
+@media (max-width: 700px) {
+ .restored-club-session .restored-header-date { min-height: 40px; }
+ .restored-header-date .header-day-count,.restored-header-date .header-wall-clock,.restored-header-date .header-day-countdown { padding-inline: 3px; }
 }
 @media (max-width: 760px) {
  .restored-club-session .shared-career-window[data-view="leadership"] { width: 96vw; height: 90dvh; }

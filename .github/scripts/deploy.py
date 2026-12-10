@@ -173,10 +173,10 @@ def main():
         verify('assets/scout-flags-license.txt',flag_license)
         print('PASS local scouting flag sprite')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
+        for name in ('logo.svg','khaib-logo-2026.png','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
             data = (ROOT/'assets'/name).read_bytes()
             if name=='style.css': data+=flag_css
-            dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
+            dest = 'assets/' + (name if name in ('logo.svg','khaib-logo-2026.png') else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
             upload(ftp, dest, data)
             verify(dest, data)
             print('PASS asset: ' + dest)

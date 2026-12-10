@@ -39,3 +39,38 @@ $w=kf_init('employment-privacy');kf_store_init($w);kf_enable_shared_career($w);$
 $w=kf_init('coach-starting-rank');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_career_claim($w,'1201',$id);ck($w['managers']['1201']['xp']===0&&kf_manager_level($w['managers']['1201'])===1&&kf_store_public($w,'1201')['careerRank']==='red','new coach starts at level one and RED');echo "PASS automatic coach starting level\n";
 
 $w=kf_init('starter-division-gate');kf_store_init($w);kf_enable_shared_career($w);$uid='1301';kf_manager_ensure($w,$uid);ck(kf_career_divisions($w,$uid)===[5],'novice division five only');$before=$w;try{kf_career_claim($w,$uid,'kf-1-01');throw new RuntimeException('novice top league claim');}catch(DomainException $e){}ck($w===$before,'blocked claim does not change world');$offers=kf_job_offers($w,$uid);ck(count($offers)>0,'starter offers available');foreach($offers as $o)ck($w['clubs'][$o['club']]['level']===5,'starter offer in fifth division');$w['managers'][$uid]['xp']=100;ck(kf_career_divisions($w,$uid)===[5,4,3,2,1],'second level unlocks all leagues');kf_career_claim($w,$uid,'kf-1-01');ck(kf_mine($w,$uid)==='kf-1-01','experienced coach higher league');echo "PASS career division gate and starter job offers\n";
+
+$w=kf_init('account-actions');kf_store_init($w);kf_enable_shared_career($w);
+$id='kf-5-01';$owner='1401';$coach='1402';
+kf_claim($w,$owner,$id);$w['wallets'][$id]=10000;kf_become_president($w,$id,['price'=>kf_president_price($w)]);
+kf_employment_invite($w,$id,$owner,$coach,'sample-coach',['role'=>'coach','salaryKC'=>20,'seasons'=>1,'target'=>8]);
+kf_employment_reply($w,$coach,['id'=>array_key_last($w['employmentOffers']),'accept'=>true]);
+$before=kf_balance($w,$id);$now=kf_economy($w)['salaryPerKC'];
+$send=['op'=>'person-money','request'=>'00000000-0000-0000-0000-000000000001','amount'=>250];
+kf_admin_account_action($w,$coach,$send);kf_admin_account_action($w,$coach,$send);
+ck($w['managers'][$coach]['wallet']===250*$now&&kf_balance($w,$id)===$before,'personal money is sent once');
+$action=['club'=>$id,'role'=>'coach'];
+kf_admin_account_action($w,$coach,$action+['op'=>'person-item','request'=>'00000000-0000-0000-0000-000000000002','product'=>'training:team-session']);
+$player=kf_star_catalog($w)[0];
+kf_admin_account_action($w,$coach,$action+['op'=>'person-player','request'=>'00000000-0000-0000-0000-000000000003','player'=>$player['id']]);
+ck(kf_training_inventory($w,$id)['team-session']===1&&kf_market_player($w,$id,$player['id'])['name']===$player['name']&&kf_balance($w,$id)===$before,'club gifts do not debit the budget');
+ck(count(array_filter($w['managers'][$coach]['mail'],fn($m)=>$m['title']==='Подарок от администрации'))===3,'gifts reach the selected coach');
+ck(!array_filter($w['managers'][$owner]['mail'],fn($m)=>$m['title']==='Подарок от администрации'),'other officer does not receive private gift mail');
+$key='admin-account-'.$send['request'];
+kf_manager_mail_update($w,$coach,'manager-mail-remove',['id'=>$key]);
+kf_admin_account_action($w,$coach,$send);
+ck(!in_array($key,array_column(kf_manager_mail_public($w['managers'][$coach])['mail'],'id'),true),'removed notification does not reappear after replay');
+$price=$w['shop']['logo-service']['price'];
+$bid=kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'shop','action'=>'purchase','selection'=>['product'=>'logo-service','expectedPrice'=>$price,'quantity'=>2]]);
+kf_board_remove($w,$id,$owner,['id'=>'all']);
+ck($w['boardRequests'][$id][$bid]['status']==='pending','bulk clearing preserves active requests');
+kf_board_remove($w,$id,$coach,['id'=>$bid]);
+ck($w['boardRequests'][$id][$bid]['status']==='cancelled','sender withdraws an open request');
+ck(kf_board_public($w,$coach)['requests']===[]&&count(kf_board_public($w,$owner)['requests'])===1,'request history remains private to each officer');
+kf_admin_account_action($w,$coach,$action+['op'=>'person-fire','request'=>'00000000-0000-0000-0000-000000000004','confirm'=>true]);
+ck(kf_mine($w,$coach)===null&&kf_mine($w,$owner)===$id&&$w['managers'][$coach]['wallet']===250*$now,'dismissal preserves the person and salary');
+kf_shop_purchase($w,$id,'logo-service',['expectedPrice'=>$price,'quantity'=>3]);
+ck(kf_balance($w,$id)===$before-3*$price&&$w['inventory'][$id]['logos']===3,'repeatable purchase charges exact total');
+$snapshot=$w;try{kf_shop_purchase($w,$id,'logo-service',['expectedPrice'=>$price,'quantity'=>100]);throw new RuntimeException('unaffordable quantity accepted');}catch(DomainException $e){}
+ck($snapshot===$w,'an unaffordable order neither debits nor partially delivers');
+echo "PASS account gifts, replay, personal mail, dismissal and atomic quantities\n";
