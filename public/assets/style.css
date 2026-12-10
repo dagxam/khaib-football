@@ -2020,6 +2020,46 @@ body .kf-form-error:empty{display:none!important}body .kf-form-error:not(:empty)
 .shared-career-window[data-view="leadership"] .board-heading,.shared-career-window[data-view="leadership"] .board-request-card { padding: 9px 12px; }
 .shared-career-window[data-view="leadership"] .board-person-card { padding: 9px; gap: 7px; }
 .board-request-header,.board-request-actions,.career-mail-dialog-footer { flex-wrap: wrap; }
+.board-request-card .board-request-top { align-items: flex-start; gap: 8px; }
+.board-request-card .board-request-top > div { display: grid; gap: 3px; min-width: 0; }
+.board-request-card .board-request-top > div > strong { font-size: 13px; }
+.board-request-card .board-request-meta { flex: 0 0 auto; justify-items: end; }
+.board-request-card .board-request-detail,.board-request-card .board-result {
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.shared-career-window[data-view="leadership"] .board-request-card {
+    display: grid;
+    gap: 5px;
+    padding: 8px 11px;
+    border-left: 2px solid #6e9570;
+}
+.shared-career-window[data-view="leadership"] .board-request-card[data-status="pending"] { border-left-color: #b6f66c; }
+.board-request-card .board-request-actions { gap: 5px; margin: 0; justify-content: flex-end; }
+.board-request-card .board-request-actions > .button { min-height: 31px; padding: 3px 8px; font-size: 11px; }
+.career-mail-scout-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.tactic-menu-head .window-close-danger { flex: none; }
+.store-scouts { display: grid; gap: 8px; margin: 10px 0 14px; }
+.store-scouts h3 { margin: 0; }
+.store-scout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 8px; }
+.store-scout-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+    padding: 9px;
+    border: 1px solid #496c53;
+    border-radius: 9px;
+    background: #20362a;
+}
+.store-scout-card small { display: block; margin-top: 3px; }
+.store-scout-price { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.store-scout-price strong { color: #c6f78b; white-space: nowrap; }
+.store-scout-price .button { min-height: 32px; }
+@media (max-width: 600px) {
+    .board-request-card .board-request-actions > .button { min-height: 40px; }
+}
 .adm-person-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; color: inherit; border: 0; border-radius: 7px; padding: 0; cursor: pointer; }
 .adm-person-open:hover,.adm-person-open:focus-visible { outline: 1px solid #c0e467; outline-offset: 4px; }
 .adm-person-actions { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); }

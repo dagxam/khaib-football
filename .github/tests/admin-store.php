@@ -74,3 +74,65 @@ ck(kf_balance($w,$id)===$before-3*$price&&$w['inventory'][$id]['logos']===3,'rep
 $snapshot=$w;try{kf_shop_purchase($w,$id,'logo-service',['expectedPrice'=>$price,'quantity'=>100]);throw new RuntimeException('unaffordable quantity accepted');}catch(DomainException $e){}
 ck($snapshot===$w,'an unaffordable order neither debits nor partially delivers');
 echo "PASS account gifts, replay, personal mail, dismissal and atomic quantities\n";
+
+$w=kf_init('club-scout-cooperation');kf_store_init($w);kf_enable_shared_career($w);
+$club='kf-5-01';$president='1501';$manager='1502';$coach='1503';
+kf_claim($w,$president,$club);$w['wallets'][$club]=100000;
+kf_become_president($w,$club,['price'=>kf_president_price($w)]);
+foreach(['manager'=>$manager,'coach'=>$coach] as $role=>$uid){
+ kf_employment_invite($w,$club,$president,$uid,$role,['role'=>$role,'salaryKC'=>20,'seasons'=>1,'target'=>8]);
+ kf_employment_reply($w,$uid,['id'=>array_key_last($w['employmentOffers']),'accept'=>true]);
+}
+$tiers=kf_scout_tiers($w);$before=kf_balance($w,$club);
+$request=kf_board_request($w,$club,$coach,['to'=>'manager','kind'=>'scout-shop','action'=>'scout-hire','selection'=>['tier'=>'basic','price'=>$tiers['basic']['hire']]]);
+ck(kf_balance($w,$club)===$before&&kf_scout_public($w,$coach)['hired']===[],'scout request costs nothing before approval');
+kf_board_reply($w,$club,$manager,['id'=>$request,'accept'=>true]);
+ck(kf_balance($w,$club)===$before,'manager forwards the request to the president');
+kf_board_reply($w,$club,$president,['id'=>$request,'accept'=>true]);
+ck(kf_scout_public($w,$coach)['hired']===['basic']&&kf_balance($w,$club)===$before-$tiers['basic']['hire'],'approved scout is available to the club');
+foreach(['basic'=>$coach,'pro'=>$manager,'elite'=>$president] as $tier=>$uid){
+ if($tier!=='basic')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
+ kf_employee_guard($w,$club,$uid,'scout-send',[]);
+ kf_scout_send($w,$uid,$club,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['fee']],1000);
+}
+$before=$w;try{kf_scout_send($w,$president,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['fee']],1000);throw new RuntimeException('other officer duplicated an expedition');}catch(DomainException $e){}
+ck($w===$before,'a scout cannot be dispatched twice by different officers');
+foreach(kf_scout_public($w,$manager)['missions'] as $m)ck($m['dueDay']>=2&&$m['dueDay']<=7,'shared expedition duration');
+$w['calendar']['day']=7;kf_scout_tick($w,1800);
+$report=kf_scout_public($w,$coach)['missions'][0];
+ck($report['players'][0]['player']['age']<17&&count(kf_scout_public($w,$president)['missions'])===3,'officers share the same youth reports');
+ck(in_array($report['id'],array_column($w['managers'][$coach]['mail'],'scoutMission'),true),'mail contains the scouting report reference');
+$candidate=$report['players'][0];$key=$report['id'];$index=0;$accepted=0;$refused=0;
+for($i=0;$i<500;$i++){
+ $candidate['player']['id']='contract-fixture-'.$i;$accepted=$refused=0;
+ foreach([1,2,3] as $term){if(kf_scout_contract_accepts($w,$club,$candidate['player'],$term))$accepted=$term;else $refused=$term;}
+ if($accepted&&$refused)break;
+}
+ck($accepted&&$refused,'different contract lengths change the player decision');
+$w['scoutMissions'][$president][$key]['players'][$index]['player']['id']=$candidate['player']['id'];
+$pid=$candidate['player']['id'];$quote=['mission'=>$key,'player'=>$pid];$options=$candidate['contractOptions'];
+ck($options[0]['price']<$options[1]['price']&&$options[1]['price']<$options[2]['price'],'longer contracts cost more');
+$before=kf_balance($w,$club);
+foreach([$refused,$accepted] as $term){
+ kf_employee_guard($w,$club,$coach,'scout-contact',[]);
+ kf_scout_contact($w,$coach,$club,$quote+$options[$term-1]);
+ $pending=$w['scoutMissions'][$president][$key]['players'][$index]['terms'];
+ ck($pending['state']==='waiting'&&kf_balance($w,$club)===$before,'proposal does not charge the budget');
+ $w['calendar']['day']=$pending['replyDay'];kf_scout_tick($w,1900);
+ ck($w['scoutMissions'][$president][$key]['players'][$index]['terms']['state']===($term===$refused?'refused':'accepted'),'player replies to the selected term');
+}
+kf_employee_guard($w,$club,$manager,'scout-sign',[]);
+kf_scout_sign($w,$manager,$club,$quote+$options[$accepted-1]);
+$player=array_column(kf_youth_roster($w,$club),null,'id')[$pid];
+ck($player['scoutContract']['seasons']===$accepted&&kf_balance($w,$club)===$before-$options[$accepted-1]['price'],'accepted term and payment are persisted in U19');
+$w['season']=$player['scoutContract']['untilSeason'];kf_youth_age_transition($w,true);
+ck(!in_array($pid,array_column(kf_youth_roster($w,$club),'id'),true)&&isset($w['releasedScouts'][$pid]),'expired scout contract releases the player');
+
+$eligible=array_values(array_filter(kf_roster($w,$club),fn($p)=>kf_can_sell(kf_roster($w,$club),$p)));
+$sale=kf_board_request($w,$club,$coach,['to'=>'president','kind'=>'outgoing-sale','action'=>'outgoing-list','selection'=>['player'=>$eligible[0]['id']]]);
+$loan=kf_board_request($w,$club,$president,['to'=>'manager','kind'=>'outgoing-loan','action'=>'outgoing-list','selection'=>['player'=>$eligible[1]['id'],'term'=>15]]);
+ck(empty($w['outgoingListings']),'proposed listings are not public yet');
+kf_board_reply($w,$club,$president,['id'=>$sale,'accept'=>true]);kf_board_reply($w,$club,$manager,['id'=>$loan,'accept'=>true]);
+$list=array_values($w['outgoingListings']);
+ck(array_column($list,'mode')===['sale','loan']&&$list[1]['term']===15,'sales and rentals appear after the assigned officer approves');
+echo "PASS club-wide scouting, term quotes, responses, contract expiry and authorized listings\n";
