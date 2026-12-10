@@ -94,3 +94,16 @@ a.ok(j.includes("['Турниры','trophy',[['Кубок KH','cup'],['Супе�
 {a.ok(j.includes("leadership:'Руководство клуба'"));a.ok(j.includes("function leadershipPanel()"));a.ok(j.includes("act('board-request',data)"));a.ok(j.includes("act('board-reply'"));a.ok(world.includes("kf_board_tick($w)"));a.ok(world.includes("kf_board_public($w,$uid,$db)"));a.ok(css.includes('.board-person-card'));console.log('PASS leadership profiles, request options and server-backed decisions');}
 
 {a.ok(j.includes('const ps=dashboardLineup(youth)'));a.ok(j.includes('function matchReadyControl('));a.ok(j.includes("mode:'normal'"));a.ok(j.includes('requestAnimationFrame(frame)'));a.ok(j.includes('data.formations?.[id]'));a.ok(world.includes('function kf_lineup_rating('));a.ok(world.includes("$m['readyDeadline']=$at+120"));a.ok(world.includes("kf_scheduled_ready($w,$at)"));a.ok(css.includes('.kf-animated-pitch'));console.log('PASS unified starting XI rating, scheduled two-minute wait and animated server match');}
+{
+ const guestRoute=j.slice(j.indexOf('function guestHomeDestination('),j.indexOf('function homePanel('));
+ const vm=require('node:vm');
+ const destination=vm.runInNewContext(guestRoute+';guestHomeDestination;',{
+   entryUrl:(_,mode,auth)=>'/manager-register.html?mode='+mode+'&auth='+auth
+ });
+ a.equal(destination(null),'/');
+ a.equal(destination('login'),'/manager-register.html?mode=login&auth=login');
+ a.equal(destination('market'),'/manager-register.html?mode=market&auth=register');
+ a.ok(j.includes("if(!authenticated&&tab==='home'){homePanel();return;}"));
+ a.ok(j.includes("if(world.development&&!embedded){restoredClubHome();return;}"));
+ console.log('PASS guest home redirect and preserved club dashboard');
+}

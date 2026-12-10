@@ -2,7 +2,7 @@
 (function(){
 const meta=document.querySelector('meta[name="khaib-build"]'),box=document.getElementById('update'),btn=document.getElementById('reload'),label=document.getElementById('build-label');
 if(!meta||!box||!btn)return;
-const current=meta.content,key='khaib-football-ack-build:'+location.pathname.replace(/^\/$/,'/index.html'),valid=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
+const current=meta.content,key='khaib-football-ack-build',valid=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
 const validRelease=v=>typeof v==='string'&&/^\d{1,4}\.\d{1,4}\.\d{1,10}$/.test(v),release=document.querySelector('meta[name="khaib-release"]')?.content;
 if(label){label.textContent=validRelease(release)?release:current==='development'?'1.0.0':current.slice(0,12);if(valid(current))label.title='Сборка '+current.slice(0,12);}
 let manifestRelease=null;
