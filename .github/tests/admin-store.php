@@ -97,7 +97,11 @@ foreach(['basic'=>$coach,'pro'=>$manager,'elite'=>$president] as $tier=>$uid){
 }
 $before=$w;try{kf_scout_send($w,$president,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['fee']],1000);throw new RuntimeException('other officer duplicated an expedition');}catch(DomainException $e){}
 ck($w===$before,'a scout cannot be dispatched twice by different officers');
-foreach(kf_scout_public($w,$manager)['missions'] as $m)ck($m['dueDay']>=2&&$m['dueDay']<=7,'shared expedition duration');
+$scouts=kf_scout_public($w,$manager);ck($scouts['instant'],'complete scout team enables instant reports');
+foreach($scouts['missions'] as $m){
+ ck($m['status']==='ready'&&$m['players'],'fully staffed scouting completes current and new searches');
+ ck($m['tier']==='elite'?$m['dueDay']===$m['startDay']:($m['dueDay']>=2&&$m['dueDay']<=7),'normal search duration and instant elite report');
+}
 $w['calendar']['day']=7;kf_scout_tick($w,1800);
 $report=kf_scout_public($w,$coach)['missions'][0];
 ck($report['players'][0]['player']['age']<17&&count(kf_scout_public($w,$president)['missions'])===3,'officers share the same youth reports');
@@ -173,6 +177,11 @@ elseif($counter['kind']==='rating'){
 }
 ck(kf_market_counter($w,$id,$p['id'])['met'],'club improvement satisfies the player condition');
 $before=kf_balance($w,$id);
+kf_market_counter_tick($w);$answer=kf_market_counter($w,$id,$p['id']);
+ck(!$answer['accepted']&&$answer['replyDay']>=kf_clock($w)+1&&$answer['replyDay']<=kf_clock($w)+2,'confirmed conditions schedule a reply in one or two days');
+$w['calendar']['day']=$answer['replyDay'];kf_market_counter_tick($w);
+ck(kf_market_counter($w,$id,$p['id'])['accepted']&&kf_balance($w,$id)===$before,'automatic acceptance leaves the club budget intact');
+ck(in_array('Игрок согласился на переход',array_column($w['managers'][$uid]['mail'],'title'),true),'player notifies club of agreement');
 kf_market_external_sign($w,$id,['player'=>$p['id'],'offer'=>true,'price'=>$counter['price']]);
 ck(kf_balance($w,$id)===$before-$counter['price'],'accepted counter charges its exact amount');
 echo "PASS stadium permissions, attendance, gate receipts and conditional market bids\n";
@@ -202,6 +211,62 @@ $budget=kf_balance($w,$id);
 kf_board_reply($w,$id,$president,['id'=>$request,'accept'=>true]);
 ck($w['boardRequests'][$id][$request]['status']==='failed'&&kf_balance($w,$id)===$budget,'already fulfilled quote cannot charge twice');
 echo "PASS stadium purchase requests, presidential approval and stale quote protection\n";
+
+$rename=array_values(array_filter($w['shop'],fn($p)=>$p['type']==='rename'))[0];
+foreach([['kit-classic','kit'],[$rename['id'],'rename']] as [$product,$type]){
+ $productData=$w['shop'][$product];
+ $request=kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'shop','action'=>'purchase','selection'=>['product'=>$product,'expectedPrice'=>$productData['price']]]);
+ kf_board_reply($w,$id,$president,['id'=>$request,'accept'=>true]);
+ $pView=array_column(kf_board_public($w,$president)['requests'],null,'id')[$request];
+ $cView=array_column(kf_board_public($w,$coach)['requests'],null,'id')[$request];
+ ck(($type==='kit'?($cView['service']??null):($pView['service']??null))===$type,'approved styling links reach the correct person');
+ if($type==='rename')ck(!isset($cView['service']),'only president receives rename editor');
+}
+$before=$w;
+try{kf_apply_club_style($w,$id,$coach,'service',['type'=>'rename','name'=>'Новое имя']);throw new RuntimeException('coach renamed the club');}catch(DomainException $e){}
+ck($w===$before,'rename denial preserves the entitlement');
+kf_apply_club_style($w,$id,$president,'service',['type'=>'rename','name'=>'Новое имя']);
+$kit=['primary'=>'#175087','secondary'=>'#bb4411','pattern'=>'hoops'];
+kf_apply_club_style($w,$id,$coach,'service',['type'=>'kit','home'=>$kit,'away'=>array_replace($kit,['pattern'=>'stripe'])]);
+ck($w['clubs'][$id]['name']==='Новое имя'&&kf_classic_uses($w['inventory'][$id])===0,'author uses approved kit, president uses rename');
+echo "PASS club style editing after approval with role checks and one-time entitlements\n";
+
+kf_employment_end($w,$id,'manager','Освобождена должность');
+$w['managers'][$coach]['wallet']=22000;
+$request=kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'manager-promotion','price'=>KF_MANAGER_PROMOTION_PRICE]);
+ck(kf_user_role($w,$id,$coach)==='coach'&&$w['managers'][$coach]['wallet']===22000,'employee promotion is free until the president approves');
+kf_board_reply($w,$id,$president,['id'=>$request,'accept'=>true]);
+ck(kf_user_role($w,$id,$coach)==='manager'&&$w['managers'][$coach]['wallet']===20500&&isset($w['employees'][$id]['manager']),'employee promotion preserves the club and debits the personal wallet');
+$found=['club'=>'kf-5-02','name'=>'Прогресс Юг','city'=>'Грозный','color'=>'#175087','confirm'=>true];
+$w['managers'][$coach]['wallet']=KF_FOUND_WALLET;ck(!kf_career_can_found($w,$coach),'founding requires strictly more than 20000');
+$w['managers'][$coach]['wallet']=20500;ck(kf_career_can_found($w,$coach),'eligible employee can open founder editor');
+$before=$w;
+try{kf_career_found($w,$coach,array_replace($found,['club'=>'kf-4-01']));throw new RuntimeException('founded above the lowest league');}catch(DomainException $e){}
+ck($w===$before,'invalid founding attempt keeps the current job');
+kf_career_found($w,$coach,$found);
+ck(kf_mine($w,$coach)==='kf-5-02'&&kf_user_role($w,'kf-5-02',$coach)==='president'&&empty($w['employees'][$id]['manager'])&&$w['managers'][$coach]['wallet']===20500,'one operation ends employment and creates a club with the same profile');
+echo "PASS career progression via leadership and atomic founding from employment\n";
+
+$youth=kf_init('u19-stadium');kf_store_init($youth);kf_enable_shared_career($youth);$id='kf-5-01';kf_claim($youth,'1801',$id);
+$players=kf_roster($youth,$id);$first=kf_stadium_attendance($youth,$id,kf_rows($youth,5));
+foreach([1,2,3] as $i)$players[$i]['rating']=90;
+kf_save_roster($youth,$id,$players);$starred=kf_stadium_attendance($youth,$id,kf_rows($youth,5));
+ck($starred['stars']>=$first['stars']+3&&$starred['attendance']>$first['attendance'],'additional stars increase turnout');
+kf_youth_round($youth);$round=$youth['youthRounds'][0];$reports=[];
+foreach($round as $game){
+ ck(count($game['report']['goals'])===$game['hg']+$game['ag'],'youth records identify each goal');
+ foreach($game['report']['goals'] as $goal)$reports[]=$goal;
+}
+ck($reports&&isset($reports[0]['playerId']),'youth scorer has a persistent player identity');
+$last=$youth['stadiums'][$id]['youthLast']??null;
+if(!$last){
+ $home=$round[array_search($id,array_column($round,'away'))]['home'];
+ kf_claim($youth,'1802',$home);kf_stadium_settle($youth,['id'=>'gate-test','matches'=>[['home'=>$home,'away'=>$id]]],true);
+ $last=$youth['stadiums'][$home]['youthLast']??null;
+}
+ck($last&&$last['income']>0&&$last['fill']<=82,'youth gate is recorded separately and has a lower ceiling');
+$before=$youth;kf_youth_round($youth);ck($youth===$before,'youth rounds and revenue cannot run twice');
+echo "PASS youth scorers, separate gate receipts and star attendance bonus\n";
 
 $matchWorld=kf_init('halftime-suspension');kf_store_init($matchWorld);kf_enable_shared_career($matchWorld);
 $draw=kf_next($matchWorld);[$home,$away]=$draw['pairs'][0];$uid='1602';kf_claim($matchWorld,$uid,$home);

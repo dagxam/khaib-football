@@ -84,15 +84,21 @@ echo "PASS consolidated market, rejected low offer, high offer acceptance and un
 $w=kf_init('scout-network');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';$b='kf-5-02';kf_claim($w,'7101',$a);kf_claim($w,'7102',$b);$w['wallets'][$a]=100000;
 $tiers=kf_scout_tiers();$countries=array_merge(...array_values(kf_scout_regions()));check(count($countries)>=190&&count(array_unique($countries))===count($countries),'worldwide scouting destinations');
 $cash=kf_balance($w,$a);$before=$w;try{kf_scout_send($w,'7101',$a,['tier'=>'basic','country'=>'BR','role'=>'','price'=>100],1000);throw new RuntimeException('unhired scout');}catch(DomainException $e){}check($w===$before,'unhired scout not charged');
-foreach($tiers as $tier=>$t){kf_scout_hire($w,$a,['tier'=>$tier,'price'=>$t['hire']]);kf_scout_send($w,'7101',$a,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$t['fee']],1000);}
+foreach($tiers as $tier=>$t){
+ kf_scout_hire($w,$a,['tier'=>$tier,'price'=>$t['hire']]);
+ kf_scout_send($w,'7101',$a,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$t['fee']],1000);
+ if($tier==='basic')check(!kf_scout_tick($w,99999999),'wall clock alone cannot finish an unboosted mission');
+}
 $before=$w;try{kf_scout_hire($w,$a,['tier'=>'basic','price'=>250]);throw new RuntimeException('duplicate hire');}catch(DomainException $e){}check($w===$before,'duplicate hire not charged');
 check(count(kf_scout_public($w,'7101')['hired'])===3&&!kf_scout_public($w,'7102')['hired'],'club-owned staff');
 check(count($w['scoutMissions']['7101'])===3&&kf_balance($w,$a)===$cash-array_sum(array_column($tiers,'fee'))-array_sum(array_column($tiers,'hire')),'three independent paid scouts');
 $before=$w;try{kf_scout_send($w,'7101',$a,['tier'=>'basic','country'=>'BR','role'=>'','price'=>100],1001);throw new RuntimeException('duplicate active expedition');}catch(DomainException $e){}check($w===$before,'duplicate mission is not charged');
 $success=0;$failed=0;for($i=0;$i<500;$i++){$probe=['id'=>'trial-'.$i,'tier'=>'elite','country'=>'BR','role'=>'НАП'];$n=kf_scout_result_count($w,$probe);if($n)$success++;else $failed++;}check($success>0&&$failed>0,'both successful and empty expeditions possible');
-foreach($w['scoutMissions']['7101'] as $key=>$mission){if($mission['tier']!=='elite')continue;for($i=0;$i<500;$i++){$mission['id']='test-elite-'.$i;if(kf_scout_result_count($w,$mission)>0){unset($w['scoutMissions']['7101'][$key]);$w['scoutMissions']['7101'][$mission['id']]=$mission;break;}}}
-foreach($w['scoutMissions']['7101'] as $m){$tier=$tiers[$m['tier']];$days=$m['dueDay']-$m['startDay'];check($days>=$tier['minDays']&&$days<=$tier['maxDays'],'mission duration in calendar days');}
-check(!kf_scout_tick($w,99999999),'wall clock alone cannot finish mission');$w['round']=10;check(kf_scout_tick($w,1600),'completed calendar days finish missions');check(!kf_scout_tick($w,1700),'reports generated once');
+foreach($w['scoutMissions']['7101'] as $m){
+ $tier=$tiers[$m['tier']];$days=$m['dueDay']-$m['startDay'];
+ check($m['tier']==='elite'?$days===0:($days>=$tier['minDays']&&$days<=$tier['maxDays']),'mission duration with and without full staffing');
+}
+$w['round']=10;check(!kf_scout_tick($w,1700),'instant reports are generated once');
 $report=kf_scout_public($w,'7101');check(count($report['missions'])===3&&!kf_scout_public($w,'7102')['missions'],'private scouting reports');
 foreach($report['missions'] as $m){$t=$tiers[$m['tier']];check($m['status']==='ready'&&count($m['players'])>=1&&count($m['players'])<=$t['count'],'scout results count');foreach($m['players'] as $x){$p=$x['player'];check($p['age']>=14&&$p['age']<17&&$p['rating']>=$t['min']&&$p['rating']<=$t['max']&&$p['position']==='НАП'&&$p['country']==='BR'&&$p['rating']===kf_roster_rating($p),'scouted player constraints');}}
 $m=array_values(array_filter($report['missions'],fn($m)=>$m['tier']==='elite'))[0];$x=$m['players'][0];$pid=$x['player']['id'];
@@ -139,13 +145,13 @@ echo "PASS paid-only training, legacy inventory, chemistry match impact and posi
 
 
 $w=kf_init('medical-outgoing');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'9918',$id);foreach(array_keys($w['clubs']) as $cid)$w['wallets'][$cid]=100000;
-foreach([[[],13,18],[['masseur'],8,12],[['therapist'],4,7],[['surgeon'],2,3],[['masseur','therapist','surgeon'],1,1]] as [$staff,$min,$max])for($i=0;$i<50;$i++){$n=kf_medical_days($staff,'medical-'.$i);check($n>=$min&&$n<=$max,'medical staff duration');}
+foreach([[[],13,18],[['masseur'],8,12],[['therapist'],4,7],[['surgeon'],2,3],[['masseur','therapist','surgeon'],0,0]] as [$staff,$min,$max])for($i=0;$i<50;$i++){$n=kf_medical_days($staff,'medical-'.$i);check($n>=$min&&$n<=$max,'medical staff duration');}
 $p=kf_roster($w,$id)[0];kf_record_injury($w,$id,$p,'light','training','test-injury');check(kf_injured($w,$id,$p['id'])&&in_array('Травма на тренировке',array_column($w['managers']['9918']['mail'],'title'),true),'training injury mail');
 $status=kf_player_injury_status($w,$id,$p['id']);$record=array_column(kf_club_overview($w,$id)['roster'],null,'id')[$p['id']];
 check($status!==null&&$record['injury']===$status&&(array)kf_public_player_injuries($w)===[$p['id']=>$status],'same active injury in public data and player card');
 $recovered=$w;$recovered['injuries'][$id][$p['id']]['until']=kf_clock($w);
 check(kf_player_injury_status($recovered,$id,$p['id'])===null&&(array)kf_public_player_injuries($recovered)===[],'expired injury is not displayed');
-foreach(array_keys(KF_MEDICS) as $staff)kf_medical($w,$id,['mode'=>'hire','staff'=>$staff]);check($w['injuries'][$id][$p['id']]['until']===kf_clock($w)+1,'all specialists recover in one day');$w['round']=1;check(!kf_injured($w,$id,$p['id']),'recovered after one game day');
+foreach(array_keys(KF_MEDICS) as $staff)kf_medical($w,$id,['mode'=>'hire','staff'=>$staff]);check(!kf_injured($w,$id,$p['id']),'all specialists recover instantly');kf_record_injury($w,$id,$p,'light','training','full-medical');check(!kf_injured($w,$id,$p['id']),'full medics immediately treat a new injury');
 $p=kf_roster($w,$id)[3];kf_outgoing_list($w,$id,['player'=>$p['id'],'mode'=>'sale','term'=>10]);$key=array_key_first($w['outgoingListings']);$l=$w['outgoingListings'][$key];check($l['dueDay']-$l['startDay']>=3&&$l['dueDay']-$l['startDay']<=10&&kf_market_locked($w,$p['id']),'listing duration and lock');check(!kf_outgoing_tick($w),'no offer on listing day');
 $before=$w;try{kf_outgoing_list($w,$id,['player'=>$p['id'],'mode'=>'sale']);throw new RuntimeException('duplicate listing');}catch(DomainException $e){}check($w===$before,'duplicate listing rejected');
 $cash=kf_balance($w,$id);$w['round']=$l['dueDay'];check(kf_outgoing_tick($w),'daily offers and automatic settlement');$l=$w['outgoingListings'][$key];$clubs=array_column($l['offers'],'club');check(count($clubs)===count(array_unique($clubs))&&count($clubs)<=$l['dueDay']-$l['startDay'],'at most one bid per club and day');

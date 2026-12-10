@@ -2360,3 +2360,38 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
 .stadium-tier > .button {min-height:30px}
 .stadium-purchase-quote {padding:8px;background:#22402f;border-radius:7px;flex-wrap:wrap}
 .stadium-purchase-quote .store-price {margin-inline-start:auto}
+
+[data-arena] {--arena-ink:#aeea7e;--arena-bg:#244b39}
+[data-arena="classic"] {--arena-ink:#93d9ef;--arena-bg:#1e485b}
+[data-arena="east"] {--arena-ink:#f4bd87;--arena-bg:#58392e}
+[data-arena="arena"] {--arena-ink:#cbb6ff;--arena-bg:#443660}
+[data-arena="grand"] {--arena-ink:#8ae5cb;--arena-bg:#1b534e}
+[data-arena="royal"] {--arena-ink:#ffe17d;--arena-bg:#554521}
+.stadium-emblem {
+    display:inline-grid;
+    place-items:center;
+    width:38px;
+    height:38px;
+    flex:none;
+    color:var(--arena-ink);
+    border:1px solid color-mix(in srgb,var(--arena-ink) 35%,transparent);
+    border-radius:12px 12px 9px 9px;
+    background:repeating-linear-gradient(145deg,transparent 0 7px,#ffffff0b 7px 10px),var(--arena-bg);
+}
+.stadium-emblem > .store-tile-icon {background:transparent;color:inherit;width:100%;height:100%}
+.stadium-emblem > .store-tile-icon::before {width:20px;height:20px}
+.stadium-office-hero {grid-template-columns:auto minmax(0,1fr)}
+.stadium-office-hero .stadium-emblem {width:50px;height:50px}
+.stadium-office-hero .stadium-emblem > .store-tile-icon::before {width:27px;height:27px}
+.stadium-office-attendance {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:8px}
+.stadium-office-team {display:grid;gap:8px;padding:12px;border:1px solid #3c5948;border-radius:9px}
+.stadium-office-team h3 {margin:0;font-size:15px}
+.stadium-tier {background:linear-gradient(145deg,color-mix(in srgb,var(--arena-bg) 62%,#1d3628),#1d3628 72%)}
+.stadium-tier-title strong {white-space:nowrap}
+.stadium-tier-title .stadium-emblem {width:30px;height:30px}
+.stadium-dashboard-hero .stadium-emblem {width:30px;height:30px}
+.restored-scorer-preview .restored-scorer[hidden] {display:none!important}
+.restored-scorer-full {max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
+.restored-scorer-full > .restored-scorer {margin-block:0 4px;grid-template-columns:30px minmax(0,1fr) auto}
+.restored-panel-head > .scorers-show-all {font-size:12px;padding-inline:8px;border-radius:5px}
+.restored-panel-head > .scorers-show-all:hover {background:#314b32}
