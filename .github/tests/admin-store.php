@@ -136,3 +136,59 @@ kf_board_reply($w,$club,$president,['id'=>$sale,'accept'=>true]);kf_board_reply(
 $list=array_values($w['outgoingListings']);
 ck(array_column($list,'mode')===['sale','loan']&&$list[1]['term']===15,'sales and rentals appear after the assigned officer approves');
 echo "PASS club-wide scouting, term quotes, responses, contract expiry and authorized listings\n";
+
+$w=kf_init('stadiums-and-counteroffers');kf_store_init($w);kf_enable_shared_career($w);
+$id='kf-5-01';$uid='1601';kf_claim($w,$uid,$id);$w['wallets'][$id]=100000;
+ck(kf_stadium_capacity($w,$id)===5000,'legacy club has the default stadium');
+$prices=kf_stadium_catalog();ck(array_keys($prices)===[5000,7000,10000,20000,50000,70000],'requested stadium capacities');
+$before=$w;try{kf_stadium_buy($w,$uid,['capacity'=>7000,'price'=>$prices[7000]]);throw new RuntimeException('manager bought a stadium');}catch(DomainException $e){}
+ck($w===$before,'non-president cannot charge the club');
+kf_become_president($w,$id,['price'=>kf_president_price($w)]);
+$before=kf_balance($w,$id);kf_stadium_buy($w,$uid,['capacity'=>7000,'price'=>$prices[7000]]);
+ck(kf_stadium_capacity($w,$id)===7000&&kf_balance($w,$id)===$before-$prices[7000],'stadium upgrade paid once');
+$rival='kf-5-02';$e=['id'=>'test-gate','type'=>'league','scheduled'=>true,'matches'=>[['home'=>$id,'away'=>$rival]]];
+$estimate=kf_stadium_attendance($w,$id,kf_rows($w,5));
+$before=kf_balance($w,$id);kf_stadium_settle($w,$e);kf_stadium_settle($w,$e);
+ck(kf_balance($w,$id)===$before+$estimate['income']&&$w['stadiums'][$id]['last']['attendance']<=$estimate['capacity'],'one home gate payment per match');
+$before=$w;$e['id']='test-friendly-gate';$e['friendly']=true;kf_stadium_settle($w,$e);ck($before===$w,'friendlies cannot farm ticket sales');
+$winning=$w;$losing=$w;
+for($i=0;$i<5;$i++){
+ $game=['type'=>'league','matches'=>[['home'=>$id,'away'=>$rival,'hg'=>1,'ag'=>0,'winner'=>$id]]];$winning['results'][]=$game;
+ $game['matches'][0]['hg']=0;$game['matches'][0]['ag']=1;$game['matches'][0]['winner']=$rival;$losing['results'][]=$game;
+}
+$high=kf_stadium_attendance($winning,$id,kf_rows($winning,5));$low=kf_stadium_attendance($losing,$id,kf_rows($losing,5));
+ck($high['attendance']===7000&&$high['income']>$low['income'],'winning table leader fills the stadium');
+
+$p=kf_star_catalog($w)[0];$base=$p['price'];$before=kf_balance($w,$id);$counter=null;
+for($i=0;$i<2;$i++){
+ try{kf_market_consider($w,$id,$p,null,$base,$base);throw new RuntimeException('low bid accepted');}
+ catch(KFMarketRefusal $e){$counter=kf_market_record_refusal($w,$e);}
+ ck(($i===0)===($counter===null)&&kf_balance($w,$id)===$before,'counter arrives after the second refusal without charge');
+}
+ck(!$counter['met'],'counter begins with an achievable unmet condition');
+if($counter['kind']==='medical')kf_medical($w,$id,['mode'=>'hire','staff'=>$counter['target']]);
+elseif($counter['kind']==='stadium')kf_stadium_buy($w,$uid,['capacity'=>$counter['target'],'price'=>$prices[$counter['target']]]);
+elseif($counter['kind']==='rating'){
+ $new=kf_roster($w,$id);foreach($new as &$player){$player['rating']=95;$player['potential']=99;foreach($player['skills'] as &$value)$value=95;unset($value);}unset($player);kf_save_roster($w,$id,$new);
+}
+ck(kf_market_counter($w,$id,$p['id'])['met'],'club improvement satisfies the player condition');
+$before=kf_balance($w,$id);
+kf_market_external_sign($w,$id,['player'=>$p['id'],'offer'=>true,'price'=>$counter['price']]);
+ck(kf_balance($w,$id)===$before-$counter['price'],'accepted counter charges its exact amount');
+echo "PASS stadium permissions, attendance, gate receipts and conditional market bids\n";
+
+$matchWorld=kf_init('halftime-suspension');kf_store_init($matchWorld);kf_enable_shared_career($matchWorld);
+$draw=kf_next($matchWorld);[$home,$away]=$draw['pairs'][0];$uid='1602';kf_claim($matchWorld,$uid,$home);
+kf_start($matchWorld,$draw,1000);$match=&$matchWorld['event']['matches'][0];kf_start_live($matchWorld,$match,1000);
+$initial=$match['live']['initial'][$home];$dismissed=$initial[3];
+$match['live']['first']['cards']=[['club'=>$home,'playerId'=>$dismissed,'player'=>'Игрок','color'=>'red','minute'=>38]];
+$match['live']['minute']=25;ck(kf_live_public($match['live'])['cards']===[],'future cards are private');
+$match['live']['minute']=45;ck(count(kf_live_public($match['live'])['cards'])===1,'red card is visible at halftime');
+$bench=array_values(array_filter(kf_roster($matchWorld,$home),fn($p)=>$p['position']!=='ВРТ'&&!in_array($p['id'],$initial,true)));
+$changed=$initial;$changed[3]=$bench[0]['id'];$before=$matchWorld;
+try{kf_live_adjust($matchWorld,$uid,['event'=>$matchWorld['event']['id'],'style'=>'balanced','lineup'=>$changed],1030);throw new RuntimeException('sent-off player was substituted');}catch(DomainException $e){ck(str_contains($e->getMessage(),'Удалённого'),'red card error is reported');}
+ck($matchWorld===$before,'red card cannot be bypassed with a substitution');
+$changed=$initial;$changed[4]=$bench[0]['id'];
+kf_live_adjust($matchWorld,$uid,['event'=>$matchWorld['event']['id'],'style'=>'balanced','lineup'=>$changed],1030);
+ck($match['live']['adjusted'][$home]['in']===[$bench[0]['id']],'legal substitution replaces a single player');
+echo "PASS live discipline visibility and substitution restrictions\n";
