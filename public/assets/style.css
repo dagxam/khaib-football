@@ -2306,3 +2306,57 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
     .kf-med-row {grid-template-columns:32px minmax(88px,1fr) 40px}
     .kf-med-severity {grid-row:2;grid-column:2/4}
 }
+
+.store-toolbar {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 14px;
+    padding:8px;
+    margin-bottom:8px;
+    border:1px solid #365343;
+    border-radius:10px;
+    background:#182d23;
+}
+.store-toolbar > .store-categories {display:flex;flex-wrap:wrap;gap:4px;margin:0}
+.store-toolbar > .store-categories .button {
+    min-height:32px;
+    padding:4px 10px;
+    border-radius:6px;
+    font-size:12px;
+}
+.store-toolbar > .store-categories .button[aria-pressed=false] {
+    background:transparent;
+    border-color:transparent;
+    color:#c8dfd0;
+}
+.store-toolbar > .store-categories .button[aria-pressed=false]:hover {background:#294637;color:#fff}
+.store-wallet-compact {display:flex;align-items:center;gap:8px;padding:4px 8px;white-space:nowrap}
+.store-wallet-compact small {color:#b4cabb;font-size:11px}
+.store-wallet-compact strong {color:#d7fbab;font-size:14px;font-variant-numeric:tabular-nums}
+.store-topup {margin:0 0 9px;border-bottom:1px solid #365343}
+.store-topup > summary {width:fit-content;padding:6px 6px 8px;cursor:pointer;color:#c1eaa6;font-size:12px}
+.store-topup > .kc-packages {margin:0 0 8px}
+.store-toolbar ~ .store-grid {
+    grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr))!important;
+    gap:8px!important;
+}
+.store-toolbar ~ .store-grid > .store-tile {min-width:0;min-height:0;padding:10px!important;gap:6px!important}
+.store-toolbar ~ .store-grid .store-tile-top .store-tile-icon {width:28px;height:28px;border-radius:7px}
+.store-toolbar ~ .store-grid .store-tile-top .store-tile-icon::before {width:15px;height:15px}
+.store-toolbar ~ .store-grid .store-description {font-size:12px;line-height:1.35;margin:0}
+.store-toolbar ~ .store-grid .store-tile-footer {flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:4px}
+.store-toolbar ~ .store-grid .store-tile-footer .button {min-height:30px;padding:4px 8px}
+.stadium-tiers {grid-template-columns:repeat(auto-fit,minmax(min(168px,100%),1fr))}
+.stadium-tier {grid-template-rows:auto auto 1fr;gap:7px;padding:10px}
+.stadium-tier-title,.stadium-purchase-quote {display:flex;align-items:center;gap:8px}
+.stadium-tier-title .store-tile-icon,.stadium-purchase-quote .store-tile-icon {width:30px;height:30px;flex:none;border-radius:7px}
+.stadium-tier-title .store-tile-icon::before,.stadium-purchase-quote .store-tile-icon::before {width:17px;height:17px}
+.stadium-tier-price,.stadium-tier-status {font-size:12px;color:#c5daca}
+.stadium-tier-price {font-variant-numeric:tabular-nums}
+.stadium-tier-status,.stadium-tier > .button {align-self:end}
+.stadium-tier[data-current=true] .stadium-tier-status {color:#d7fbab;font-weight:700}
+.stadium-tier > .button {min-height:30px}
+.stadium-purchase-quote {padding:8px;background:#22402f;border-radius:7px;flex-wrap:wrap}
+.stadium-purchase-quote .store-price {margin-inline-start:auto}

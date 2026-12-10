@@ -177,6 +177,32 @@ kf_market_external_sign($w,$id,['player'=>$p['id'],'offer'=>true,'price'=>$count
 ck(kf_balance($w,$id)===$before-$counter['price'],'accepted counter charges its exact amount');
 echo "PASS stadium permissions, attendance, gate receipts and conditional market bids\n";
 
+$w=kf_init('stadium-board');kf_store_init($w);kf_enable_shared_career($w);
+$id='kf-5-01';$president='1701';$manager='1702';$coach='1703';
+kf_claim($w,$president,$id);$w['wallets'][$id]=18000;
+kf_become_president($w,$id,['price'=>kf_president_price($w)]);
+foreach(['manager'=>$manager,'coach'=>$coach] as $role=>$uid){
+ kf_employment_invite($w,$id,$president,$uid,$role,['role'=>$role,'salaryKC'=>20,'seasons'=>1,'target'=>8]);
+ kf_employment_reply($w,$uid,['id'=>array_key_last($w['employmentOffers']),'accept'=>true]);
+}
+$prices=kf_stadium_catalog();$budget=kf_balance($w,$id);
+$purchase=['to'=>'president','kind'=>'business','action'=>'stadium-buy','selection'=>['capacity'=>7000,'price'=>$prices[7000]]];
+foreach([array_replace($purchase,['to'=>'manager']),array_replace($purchase,['kind'=>'shop']),array_replace($purchase,['selection'=>['capacity'=>7000,'price'=>1]])] as $invalid){
+ try{kf_board_request($w,$id,$coach,$invalid);throw new RuntimeException('invalid stadium request accepted');}catch(DomainException $e){}
+}
+$request=kf_board_request($w,$id,$coach,$purchase);
+ck(kf_stadium_capacity($w,$id)===5000&&kf_balance($w,$id)===$budget,'stadium request has no charge before approval');
+try{kf_board_reply($w,$id,$manager,['id'=>$request,'accept'=>true]);throw new RuntimeException('manager approved stadium');}catch(DomainException $e){}
+kf_board_reply($w,$id,$president,['id'=>$request,'accept'=>true]);
+ck(kf_stadium_capacity($w,$id)===7000&&kf_balance($w,$id)===$budget-$prices[7000],'president approval upgrades stadium and charges quoted price');
+$purchase['selection']=['capacity'=>10000,'price'=>$prices[10000]];
+$request=kf_board_request($w,$id,$manager,$purchase);
+kf_stadium_buy($w,$president,$purchase['selection']);
+$budget=kf_balance($w,$id);
+kf_board_reply($w,$id,$president,['id'=>$request,'accept'=>true]);
+ck($w['boardRequests'][$id][$request]['status']==='failed'&&kf_balance($w,$id)===$budget,'already fulfilled quote cannot charge twice');
+echo "PASS stadium purchase requests, presidential approval and stale quote protection\n";
+
 $matchWorld=kf_init('halftime-suspension');kf_store_init($matchWorld);kf_enable_shared_career($matchWorld);
 $draw=kf_next($matchWorld);[$home,$away]=$draw['pairs'][0];$uid='1602';kf_claim($matchWorld,$uid,$home);
 kf_start($matchWorld,$draw,1000);$match=&$matchWorld['event']['matches'][0];kf_start_live($matchWorld,$match,1000);

@@ -190,25 +190,48 @@ function dashboardStadium(grid){
 }
 function stadiumPanel(){
  const s=world.stadium;if(!s){content.append(node('p','muted','У клуба пока нет данных о стадионе.'));return;}
+ boardSelectionNotice();
  const panel=node('section','stadium-office'),hero=node('div','stadium-office-hero'),heading=node('div');
  heading.append(node('h2','',club(world.mine)?.name||'Стадион клуба'),node('strong','',stadiumNumber(s.capacity)+' мест'));
  hero.append(tileIcon('landmark'),heading,stadiumOccupancy(s,'Прогноз ближайшей домашней игры'));
  panel.append(hero,node('p','muted small','Посещаемость зависит от места в таблице и формы в последних пяти матчах. Выручка поступает в бюджет после официальной домашней игры.'));
  if(s.last)panel.append(stadiumOccupancy(s.last,'Последний домашний матч · '+(club(s.last.opponent)?.name||'')));
  if(s.total)panel.append(node('p','', 'Всего заработано '+marketMoney(s.total)));
- panel.append(node('h3','','Вместимость стадиона'),node('small','muted',s.canBuy?'Покупка оплачивается из бюджета клуба.':'Стадион покупает президент клуба.'));
+ panel.append(node('h3','','Вместимость стадиона'),stadiumCards(s));content.append(panel);
+}
+function stadiumCards(s){
+ const canRequest=!!world.store?.leadership?.people?.find(p=>p.role==='president'&&p.options?.business);
+ const canSelect=boardSelection?boardSelection.to==='president':s.canBuy||canRequest;
  const tiers=node('div','stadium-tiers');
  for(const offer of s.catalog){
   const item=node('article','stadium-tier'),current=offer.capacity===s.capacity;
   item.dataset.current=String(current);
-  item.append(node('strong','',stadiumNumber(offer.capacity)+' мест'),node('small','muted',current?'Текущий стадион':offer.price?marketMoney(offer.price):'Стартовый'));
+  const top=node('div','stadium-tier-title');
+  top.append(tileIcon('landmark'),node('strong','',stadiumNumber(offer.capacity)+' мест'));
+  item.append(top,node('small','stadium-tier-price',offer.price?marketMoney(offer.price):'Стартовый стадион'));
   if(offer.capacity>s.capacity){
-   const buy=button('Купить',()=>storeDialog('Покупка стадиона',f=>f.append(node('p','',stadiumNumber(offer.capacity)+' мест · '+marketMoney(offer.price))),()=>act('stadium-buy',{capacity:offer.capacity,price:offer.price}),{submit:'Купить'}),true);
-   buy.disabled=!s.canBuy||(world.store.wallet??0)<offer.price;item.append(buy);
-  }
+   const affordable=(world.store.wallet??0)>=offer.price;
+   const label=!canSelect?'Только президенту':!affordable?'Не хватает KC':s.canBuy?'Купить':boardSelection?'Выбрать':'Запросить';
+   const buy=button(label,()=>stadiumPurchase(s,offer),!s.canBuy);
+   buy.disabled=!canSelect||!affordable;item.append(buy);
+  }else item.append(node('span','stadium-tier-status',current?'Текущий стадион':'Меньше текущего'));
   tiers.append(item);
  }
- panel.append(tiers);content.append(panel);
+ return tiers;
+}
+function stadiumPurchase(stadium,offer){
+ const inSelection=!!boardSelection,requesting=inSelection||!stadium.canBuy;
+ const selection={capacity:offer.capacity,price:offer.price};
+ storeDialog(requesting?'Заявка президенту':'Покупка стадиона',f=>{
+  const quote=node('div','stadium-purchase-quote');
+  quote.append(tileIcon('landmark'),node('strong','',stadiumNumber(offer.capacity)+' мест'),node('b','store-price',marketMoney(offer.price)));f.append(quote);
+  if(requesting)f.append(node('small','muted','Оплата из бюджета клуба после согласования.'));
+ },async()=>{
+  if(inSelection||!requesting)return act('stadium-buy',selection);
+  const ok=await act('board-request',{to:'president',kind:'business',action:'stadium-buy',selection});
+  if(ok){boardFilter='outgoing';navigateClub('leadership');}
+  return ok;
+ },{submit:requesting?'Отправить заявку':'Купить'});
 }
 function tacticDiscipline(youth){
  const d=world.development||{},stats=d.discipline||{},summary=node('div','tactics-discipline');
@@ -529,7 +552,7 @@ function clubRosters(){selectLevel(content);const list=world.clubs.filter(c=>c.l
 function matches(){const e=world.event,events=[...(e&&!e.complete?[e]:[]),...world.results.slice().reverse()];content.append(node('h2','','Календарь и результаты'),calendarClock());friendlyCards(content);const own=world.mine;for(const item of events){const d=node('details','online-history');d.open=item===e||item.id===e?.id;d.append(node('summary','',titles[item.type]+' · '+item.label+' · '+fmt(item.start)));const list=own?item.matches.filter(m=>m.home===own||m.away===own):item.matches;for(const m of list)d.append(match(m));if(own&&list.length!==item.matches.length){const all=node('details');all.append(node('summary','','Все матчи события'));for(const m of item.matches)all.append(match(m));d.append(all);}content.append(d);}}
 async function logoFile(file){if(!file)throw Error('Выбери изображение.');if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Выбери PNG, JPEG или WebP до 5 МБ.');const b=await createImageBitmap(file);if(b.width<16||b.height<16||b.width>4096||b.height>4096){b.close();throw Error('Размер изображения: от 16 до 4096 пикселей.');}const canvas=document.createElement('canvas');canvas.width=canvas.height=144;const ctx=canvas.getContext('2d'),s=Math.min(144/b.width,144/b.height);ctx.drawImage(b,(144-b.width*s)/2,(144-b.height*s)/2,b.width*s,b.height*s);b.close();return canvas.toDataURL('image/webp',.8);}
 const shopTypes={'coach-main':{label:'Главный тренер',icon:'football-pitch',group:'staff'},'coach-youth':{label:'Тренер U19',icon:'seedling',group:'staff'},'club-manager':{label:'Управляющий клуба',icon:'chess-knight',group:'staff'},logo:{label:'Эмблема',icon:'shield-halved',group:'services'},rename:{label:'Название клуба',icon:'tower-observation',group:'services'},avatar:{label:'Аватар менеджера',icon:'chess-knight',group:'services'},initials:{label:'Инициалы менеджера',icon:'star',group:'services'},kit:{label:'Форма',icon:'crown',group:'kits'},bundle:{label:'Набор',icon:'gem',group:'kits'},player:{label:'Футболист',icon:'futbol',group:'players'}};
-let shopGroup='all';
+let shopGroup='all',shopFundingOpen=false;
 function tileIcon(icon){const mark=node('span','store-tile-icon');mark.style.setProperty('--store-icon','url("/assets/icons/'+icon+'.svg")');return mark;}
 function entryForm(title,build,submit,options){const section=node('section','career-entry-form'),header=node('div','entry-page-heading'),heading=node('div'),back=button('← Назад',options.back||entryReturn,true);heading.append(node('p','eyebrow','KHAIB FOOTBALL / НАЧАЛО КАРЬЕРЫ'),node('h1','',title));header.append(heading,back);const f=node('form','store-form'),error=node('p','entry-form-error');error.setAttribute('role','alert');build(f);const ok=node('button','button entry-next',options.submit||'Подтвердить');ok.type='submit';const actions=node('div','entry-form-actions'),switchAccount=f.querySelector('.entry-account-switch');if(switchAccount)actions.append(switchAccount);actions.append(ok);f.append(error,actions);f.onsubmit=async e=>{e.preventDefault();if(ok.disabled)return;ok.disabled=true;back.disabled=true;error.textContent='';try{if(!await submit(f))error.textContent='Операция не завершена. Проверь статус и повтори.';}catch(e){error.textContent=e.message;}finally{ok.disabled=false;back.disabled=false;}};section.dataset.entryKind=f.querySelector('.entry-credentials-grid')?(f.querySelector('.entry-profile-preview')?'register':'login'):'contract';section.append(header,f);content.replaceChildren(section);document.title=title+' — KHAIB FOOTBALL';window.scrollTo(0,0);}
 function storeDialog(title,build,submit,options={}){if(options.entry&&entryPage){entryForm(title,build,submit,options);return;}const old=$('store-dialog');if(old?.open)return;old?.remove();const d=node('dialog','squad-player-dialog store-dialog');d.id='store-dialog';if(options.entry)d.classList.add('career-entry-dialog');const header=node('div','squad-popup-head'),heading=node('strong','',title),close=button('×',()=>d.close(),true);heading.id='store-dialog-title';d.setAttribute('aria-labelledby',heading.id);close.setAttribute('aria-label','Закрыть окно');header.append(heading,close);const f=node('form','store-form'),error=node('p','kf-form-error');error.setAttribute('role','alert');build(f);const ok=node('button','button',options.submit||'Подтвердить');ok.type='submit';if(options.submit==='Закрыть')ok.classList.add('window-close-danger');let cancel=null;if(options.appointment)d.classList.add('coach-appointment-dialog');else d.classList.add('kf-action-dialog');const actions=node('div',options.appointment?'coach-appointment-actions':'kf-action-buttons');if(options.submit!=='Закрыть'){cancel=button('Отмена',()=>d.close(),true);actions.append(cancel);}actions.append(ok);f.append(error,actions);d.addEventListener('cancel',e=>{if(ok.disabled)e.preventDefault();});if(f.querySelector('.staff-candidate-grid,.kit-editor-grid,.creator-design-layout,.creator-editor'))d.classList.add('store-dialog-wide');f.onsubmit=async e=>{e.preventDefault();if(ok.disabled)return;ok.disabled=true;error.textContent='';f.dataset.submitting='true';close.disabled=true;if(cancel)cancel.disabled=true;const original=ok.textContent;ok.textContent='Выполняется…';try{if(await submit(f))d.close();else error.textContent='Операция не завершена. Повторите попытку.';}catch(e){error.textContent=e.message;}finally{delete f.dataset.submitting;ok.disabled=false;ok.textContent=original;close.disabled=false;if(cancel)cancel.disabled=false;}};d.append(header,f);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
@@ -608,9 +631,51 @@ function scoutShop(root){
  }
  section.append(grid);root.append(section);
 }
-function shop(){const store=world.store;if(!store)return;const head=node('div','store-heading'),heading=node('div');heading.append(node('p','eyebrow','KHAIB STORE'),node('h2','','Магазин'),node('p','muted small','Услуги, персонал и развитие клуба'));head.append(heading,node('strong','store-balance',world.mine?store.wallet.toLocaleString('ru-RU')+' KC':'Вход и выбор клуба'));content.append(head);boardSelectionNotice();if(authenticated&&!boardSelection){const packs=node('section','kc-packages');packs.id='payment-packs';content.append(packs);drawPayments(packs);if(!payStatus&&!payBusy)paymentLoad();}
- if(world.mine){const mine=club(world.mine),profile=node('div','store-manager-mini');if(mine.managerAvatar){const img=node('img');img.src=mine.managerAvatar;img.alt='Аватар';profile.append(img);}else profile.append(tileIcon('chess-knight'));profile.append(node('div','',mine.managerInitials||'Менеджер'),badge(mine));content.append(profile);}
- const groups=[['all','Все'],['services','Услуги'],['players','Игроки'],['kits','Комплекты'],['staff','Персонал'],['scouts','Скауты'],['training','Тренировки']];const tabs=node('div','store-categories');for(const [v,label] of groups){const b=button(label,()=>{shopGroup=v;render();},shopGroup!==v);b.setAttribute('aria-pressed',String(shopGroup===v));tabs.append(b);}content.append(tabs);if(shopGroup==='all'||shopGroup==='scouts')scoutShop(content);if(shopGroup==='scouts')return;if(shopGroup==='all'||shopGroup==='staff'){const med=node('section','kf-med-shop');med.append(node('h3','','Медперсонал'),medicalStaffCards());content.append(med);}if(shopGroup==='training'){trainingShop(content);return;}
+function shop(){
+ const store=world.store;if(!store)return;
+ boardSelectionNotice();
+ const toolbar=node('div','store-toolbar'),tabs=node('div','store-categories');
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Разделы магазина');
+ const groups=[['all','Все'],['services','Услуги'],['players','Игроки'],['kits','Комплекты'],['staff','Персонал'],['scouts','Скауты'],['training','Тренировки']];
+ if(!boardSelection||boardSelection.to==='president')groups.push(['stadiums','Стадионы']);
+ for(const [id,label] of groups){
+  const b=button(label,()=>{
+   const funding=content.querySelector('.store-topup');
+   if(funding)shopFundingOpen=funding.open;
+   shopGroup=id;render();
+   content.querySelector('.store-categories [aria-pressed="true"]')?.focus({preventScroll:true});
+  },shopGroup!==id);
+  b.setAttribute('aria-pressed',String(shopGroup===id));
+  tabs.append(b);
+ }
+ toolbar.append(tabs);
+ if(world.mine){
+  const balance=node('div','store-wallet-compact');
+  balance.append(node('small','','Бюджет клуба'),node('strong','',marketMoney(store.wallet)));
+  toolbar.append(balance);
+ }
+ content.append(toolbar);
+ if(authenticated&&!boardSelection){
+  const funding=node('details','store-topup'),packs=node('section','kc-packages');
+  if(params.get('order')&&new URLSearchParams(location.search).has('order'))shopFundingOpen=true;
+  funding.open=shopFundingOpen;
+  funding.ontoggle=()=>{if(funding.isConnected)shopFundingOpen=funding.open;};
+  packs.id='payment-packs';
+  funding.append(node('summary','','Пополнить баланс KC'),packs);content.append(funding);
+  drawPayments(packs);if(!payStatus&&!payBusy)paymentLoad();
+ }
+ if(shopGroup==='stadiums'){
+  const s=world.stadium;
+  if(s)content.append(stadiumCards(s));
+  else content.append(node('p','muted small','Войди и выбери клуб, чтобы посмотреть доступные стадионы.'));
+  return;
+ }
+ if(shopGroup==='all'||shopGroup==='scouts')scoutShop(content);
+ if(shopGroup==='scouts')return;
+ if(shopGroup==='all'||shopGroup==='staff'){
+  const med=node('section','kf-med-shop');med.append(node('h3','','Медперсонал'),medicalStaffCards());content.append(med);
+ }
+ if(shopGroup==='training'){trainingShop(content);return;}
  const grid=node('div','store-grid'),inv=store.inventory||{};for(const p of store.shop){const kind=shopTypes[p.type];if(p.type==='club-manager'&&p.tier){}if(!kind||shopGroup!=='all'&&shopGroup!==kind.group)continue;const card=node('article','store-tile'+(p.type==='player'?' store-player':'')),top=node('div','store-tile-top');top.append(tileIcon(kind.icon),node('small','',kind.label));if(['club-manager','coach-main','coach-youth'].includes(p.type)){card.classList.add('club-manager-product');card.dataset.staffTier=p.tier;top.append(node('b','staff-tier-label',staffTierLabels[p.tier]||p.tier));}if(p.color){const color=node('span','store-kit-color');color.style.backgroundColor=p.color;top.append(color);}const productTitle=p.player?playerName(p.player,'strong',p.name):node('strong','',p.name);productTitle.classList.add('store-title');card.append(top,productTitle);if(p.player){card.dataset.tier=ratingTier(p.player.rating);card.append(playerNationality(p.player));const d=node('p','store-description');d.append(document.createTextNode(playerRole(p.player)+' · '+p.player.age+' лет · '),quality('strong','',p.player.rating),document.createTextNode(' / '),quality('strong','',p.player.potential));card.append(d);}else card.append(node('p','store-description',p.id==='kit-classic'?'Одна настройка домашней и выездной формы клуба.':p.description));const footer=node('div','store-tile-footer'),price=node('strong','store-price',p.price.toLocaleString('ru-RU')+' KC');const available=p.id==='kit-classic'?kitUses(inv):p.type==='logo'?inv.logos||0:inv.services?.[p.type]||0;const isCoach=p.type==='coach-main'||p.type==='coach-youth',team=p.type==='coach-youth'?'youth':'main',staffLocked=p.type==='club-manager'&&!store.president&&boardSelection?.to!=='president',staffOwned=p.type==='club-manager'&&(staffRank[store.clubManager?.tier]||0)>=(staffRank[p.tier]||1)||isCoach&&(staffRank[store.coaches?.[team]?.tier]||0)>=(staffRank[p.tier]||1);const buy=button(staffLocked?'Только президенту':staffOwned?'Уже нанят / выше':p.stock===0?'Нет в наличии':(p.type==='club-manager'||isCoach)?'Нанять':'Купить',()=>{if(['club-manager','coach-main','coach-youth'].includes(p.type)){staffHire(p);return;}let quantity;storeDialog(p.name,f=>{f.append(node('p','',marketMoney(p.price)+' за ед.'));const repeatable=p.id==='kit-classic'||['logo','rename','avatar','initials'].includes(p.type);quantity=purchaseQuantity(f,p.price,repeatable?Math.min(100,p.stock??100,Math.floor(store.wallet/Math.max(1,p.price))):1);},async()=>{const requesting=!!boardSelection;const ok=await act('purchase',{product:p.id,expectedPrice:p.price,quantity:quantity()});if(ok&&!requesting&&p.type==='logo'){const dialog=$('store-dialog');dialog?.addEventListener('close',()=>{queueMicrotask(()=>openCrestService());},{once:true});}return ok;},{submit:boardSelection?'Отправить заявку':'Купить'});});buy.disabled=!world.mine||(!boardSelection&&careerRole()==='coach')||store.wallet<p.price||p.stock===0||staffLocked||staffOwned;footer.append(price,buy);card.append(footer);if(available&&(['logo','rename','avatar','initials'].includes(p.type)||p.id==='kit-classic')){const use=button('В настройках · '+available,()=>embedded?applyStoreService(p.id==='kit-classic'?'kit':p.type):navigateClub('manager'),true);card.append(use);}else if(inv.kits?.[p.id]&&p.id!=='kit-classic')card.append(node('small','store-owned','В коллекции'));grid.append(card);}if(!grid.children.length)grid.append(node('p','muted small','В этой категории пока нет товаров.'));content.append(grid);
  // Previously purchased entitlements remain usable if an administrator hides their product.
  if(world.mine){const offered=new Set(store.shop.map(p=>p.type));const available=['logo','rename','avatar','initials'].filter(t=>!offered.has(t)&&(t==='logo'?inv.logos:inv.services?.[t]));if(available.length){const row=node('div','store-categories');for(const t of available)row.append(button('Настройки: '+shopTypes[t].label,()=>embedded?applyStoreService(t):navigateClub('manager'),true));content.append(row);}}
@@ -658,7 +723,7 @@ function mailList(root,messages,emptyTitle,emptyText){
  if(!messages.length){const empty=node('div','career-mail-empty');empty.append(node('span','career-mail-empty-icon', '✓'),node('strong','',emptyTitle),node('p','muted',emptyText));list.append(empty);}root.append(list);
 }
 const boardRoleLabels={coach:'Главный тренер',manager:'Менеджер',president:'Президент'};
-const boardIcons={shop:'gem','scout-shop':'compass',market:'shirt','outgoing-sale':'shirt','outgoing-loan':'hourglass-half',player:'shirt',training:'dumbbell',medical:'heart',salary:'gem',budget:'gem','scouting-plan':'compass','squad-report':'football-pitch','training-plan':'dumbbell','youth-plan':'star','budget-report':'landmark'};
+const boardIcons={shop:'gem','scout-shop':'compass',business:'landmark',market:'shirt','outgoing-sale':'shirt','outgoing-loan':'hourglass-half',player:'shirt',training:'dumbbell',medical:'heart',salary:'gem',budget:'gem','scouting-plan':'compass','squad-report':'football-pitch','training-plan':'dumbbell','youth-plan':'star','budget-report':'landmark'};
 function boardAvatar(person){const p=person.profile||{},root=node('span','board-avatar');if(/^manager-([1-9]|1[0-6])$/.test(p.avatar||''))root.append(entryAvatar(p.avatar,person.role!=='coach'));else root.append(node('b','',(p.name||person.label).split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()));return root;}
 function boardIdentity(person){const p=person.profile||{},root=node('div','board-person-identity'),copy=node('div','board-person-copy');const initials=(p.name||person.label).split(/\s+/).slice(0,2).map(s=>s[0]||'').join('. ').toUpperCase()+'.';const details=node('span','board-person-meta');if(p.country&&p.country!=='OTHER')details.append(scoutCountryLabel(p.country));if(p.age)details.append(node('small','',p.age+' лет'));details.append(node('small','board-initials',initials));copy.append(node('small','board-role-label',person.label),node('strong','',p.name||person.label),details);root.append(boardAvatar(person),copy);return root;}
 let boardSelection=null;
@@ -672,13 +737,17 @@ function beginBoardSelection(tab,person=null,group='all'){
 function boardSelectionNotice(){
  if(!boardSelection)return;
  const notice=node('div','board-selection-notice');
+ const selection=boardSelection.tab==='stadium'?'Выбери стадион.':'Выбери товар или футболиста.';
  const copy=node('div');copy.append(node('strong','','Заявка на согласование → '+boardSelection.label),
-  node('small','muted small','Выбери товар или футболиста. Рассмотрение занимает 1–2 игровых дня.'));
+  node('small','muted small',selection+' Рассмотрение занимает 1–2 игровых дня.'));
  notice.append(copy,button('Отменить выбор',()=>navigateClub('leadership'),true));
  content.append(notice);
 }
 function boardSelectedAction(action,data){
  if(!boardSelection)return null;
+ if(action==='stadium-buy'&&boardSelection.to==='president'&&['stadium','shop'].includes(boardSelection.tab)){
+  return {to:'president',kind:'business',action,selection:data};
+ }
  const shop=['purchase','medical','train','scout-hire'],market=['transfer-request','market-negotiate','prospect-buy','market-free-sign','player-rent','human-listing-buy'];
  const isShop=boardSelection.tab==='shop'&&shop.includes(action)&&(action!=='train'||data.mode==='buy');
  const isMarket=boardSelection.tab==='transfers'&&market.includes(action);
@@ -718,7 +787,7 @@ function boardOutgoing(person,kind){
 function boardProfile(person){
  const p=person.profile||{};let kind='',amount,percent;
  const options=Object.entries(person.options||{}).filter(([key])=>!['player','training','medical'].includes(key));
- const messages=options.filter(([key])=>!['shop','market','scout-shop','outgoing-loan','outgoing-sale'].includes(key));
+ const messages=options.filter(([key])=>!['shop','market','scout-shop','business','outgoing-loan','outgoing-sale'].includes(key));
  if(messages.length)kind=messages[0][0];
  const canFire=careerRole()==='president'&&!!world.store?.employment?.staff?.[person.role];
  storeDialog(person.label,f=>{
@@ -739,6 +808,7 @@ function boardProfile(person){
   for(const [key,label] of options){
    const choose=button('',()=>{
     if(key==='shop'||key==='market'||key==='scout-shop'){beginBoardSelection(key==='market'?'transfers':'shop',person,key==='scout-shop'?'scouts':'all');return;}
+    if(key==='business'){beginBoardSelection('stadium',person);return;}
     if(key==='outgoing-loan'||key==='outgoing-sale'){boardOutgoing(person,key);return;}
     kind=key;drawFields();
    },true);

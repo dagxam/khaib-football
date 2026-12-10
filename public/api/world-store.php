@@ -62,6 +62,7 @@ function kf_board_options(string $from,string $to): array {
   $options+=['outgoing-loan'=>'Отдать футболиста в аренду','outgoing-sale'=>'Продать футболиста'];
   $options['scout-shop']='Купить скаута';
  }
+ if($to==='president'&&in_array($from,['coach','manager'],true))$options['business']='Купить бизнес';
  return $options;
 }
 function kf_board_mail(array &$w,string $id,?string $uid,string $key,string $title,string $message): void {
@@ -79,6 +80,10 @@ function kf_board_player(array $w,string $id,string $mode,string $pid): array {
 function kf_board_deal_execute(array &$w,string $id,array $deal): string {
  $action=$deal['action'];$args=$deal['args'];$owner=(string)$w['clubs'][$id]['owner'];
  if(kf_club_live($w,$id))throw new DomainException('Сначала заверши текущий матч.');
+ if($action==='stadium-buy'){
+  kf_stadium_upgrade($w,$id,$args);
+  return 'Куплен стадион на '.$args['capacity'].' мест.';
+ }
  if($action==='medical'&&kf_economy($w)[$args['staff']]!==$args['expectedPrice'])throw new DomainException('Стоимость специалиста изменилась.');
  if($action==='human-listing-buy'&&($w['outgoingListings'][$args['id']]['status']??null)!=='open')throw new DomainException('Объявление больше недоступно.');
  if(in_array($action,['transfer-request','market-negotiate'],true)&&($w['clubs'][$args['seller']]['owner']??null)!==null){
@@ -99,6 +104,7 @@ function kf_board_deal(array $w,string $id,string $kind,array $v): array {
  $options=match($kind){
   'shop'=>$shop,
   'scout-shop'=>['scout-hire'=>$shop['scout-hire']],
+  'business'=>['stadium-buy'=>['capacity','price']],
   'outgoing-loan','outgoing-sale'=>['outgoing-list'=>['player','term']],
   default=>$market,
  };
@@ -113,6 +119,10 @@ function kf_board_deal(array $w,string $id,string $kind,array $v): array {
   $deal=['action'=>$action,'args'=>$args,'loan'=>$args['mode']==='loan','subject'=>'player:'.$player];
   kf_board_deal_execute($trial,$id,$deal);
   return [$deal,$p['name'].($deal['loan']?' · аренда на '.$args['term'].' туров':' · выставить на продажу'),$deal['subject']];
+ }elseif($action==='stadium-buy'){
+  $size=$args['capacity']??null;
+  if(!is_int($size)||!isset(kf_stadium_catalog()[$size]))throw new DomainException('Выберите стадион.');
+  $name='Стадион на '.$size.' мест';$subject='stadium';
  }elseif($action==='scout-hire'){
   $tier=$args['tier']??null;$spec=is_string($tier)?(kf_scout_tiers($w)[$tier]??null):null;
   if(!$spec)throw new DomainException('Выберите скаута в магазине.');
@@ -161,7 +171,7 @@ function kf_board_request(array &$w,string $id,string $uid,array $v): string {
  $from=kf_user_role($w,$id,$uid);$to=$v['to']??null;$kind=$v['kind']??null;$reason=$v['reason']??'';
  if(!is_string($to)||!is_string($kind)||!isset(kf_board_options($from,$to)[$kind])||!is_string($reason)||strlen($reason)>1200)throw new DomainException('Недопустимый запрос.');
  $day=kf_clock($w);$data=[];$amount=0;$title=kf_board_options($from,$to)[$kind];$detail='';
- $purchase=in_array($kind,['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true);$subject=null;
+ $purchase=in_array($kind,['shop','market','scout-shop','business','outgoing-loan','outgoing-sale'],true);$subject=null;
  if($purchase){[$data,$detail,$subject]=kf_board_deal($w,$id,$kind,$v);if($data['loan']&&$kind==='market')$title='Арендовать футболиста';}
  elseif($kind==='player'){$pid=$v['player']??null;$mode=$v['market']??null;if(!is_string($pid)||strlen($pid)>150||!is_string($mode))throw new DomainException('Выберите футболиста.');$x=kf_board_player($w,$id,$mode,$pid);$amount=(int)$x['price'];if(($v['price']??null)!==$amount)throw new DomainException('Цена изменилась. Выберите футболиста заново.');$data=['player'=>$pid,'market'=>$mode,'price'=>$amount,'club'=>$x['club'],'marketMode'=>$x['marketMode']];$detail=$x['player']['name'].' · '.$amount.' KC';}
  elseif($kind==='training'){$amount=kf_training_catalog($w)['team-session']['price'];$data=['price'=>$amount];$detail='1 командное занятие · '.$amount.' KC';}
@@ -177,6 +187,10 @@ function kf_board_request(array &$w,string $id,string $uid,array $v): string {
 }
 function kf_board_apply(array &$w,string $id,array $q,string $reply): string {
  $kind=$q['kind'];$d=$q['data'];$sender=$q['sender'];$owner=(string)$w['clubs'][$id]['owner'];$president=kf_board_person($w,$id,'president');$virtual=$president['uid']===null;
+ if($kind==='business'){
+  if($q['decisionRole']!=='president')throw new DomainException('Покупку стадиона согласует президент.');
+  return kf_board_deal_execute($w,$id,$d);
+ }
  if(in_array($kind,['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true))return kf_board_deal_execute($w,$id,$d);
  if(in_array($kind,['player','training','medical'],true)&&kf_club_live($w,$id))throw new DomainException('Идёт матч. Отправьте запрос после завершения.');
  if($kind==='training'){if(kf_training_catalog($w)['team-session']['price']!==$d['price'])throw new DomainException('Стоимость занятия изменилась.');kf_training($w,$id,['mode'=>'buy','scope'=>'team','skill'=>'session','expectedPrice'=>$d['price']]);return 'Куплено одно командное занятие. Оно доступно в тренировочном центре.';}
@@ -527,6 +541,9 @@ function kf_stadium_capacity(array $w,string $id): int {
 }
 function kf_stadium_buy(array &$w,string $uid,array $v): void {
  $id=kf_mine($w,$uid);if(!$id||!kf_owner_president($w,$id,$uid))throw new DomainException('Стадион может купить только президент клуба.');
+ kf_stadium_upgrade($w,$id,$v);
+}
+function kf_stadium_upgrade(array &$w,string $id,array $v): void {
  if(kf_club_live($w,$id))throw new DomainException('Сначала дождись завершения матча.');
  $size=$v['capacity']??null;$prices=kf_stadium_catalog();
  if(!is_int($size)||!isset($prices[$size])||$size<=kf_stadium_capacity($w,$id))throw new DomainException('Выбери стадион большей вместимости.');
