@@ -1872,6 +1872,36 @@ body .kf-form-error:empty{display:none!important}body .kf-form-error:not(:empty)
     display:grid; gap:12px; min-width:0; color:#eef6eb;
 }
 .kf-med-shop {margin:12px 0 16px}
+.restored-club-session .shared-career-window[data-view="leadership"] {
+ width: 88vw;
+ height: 86dvh;
+ max-width: 96vw;
+ max-height: 92dvh;
+}
+.shared-career-window[data-view="leadership"] .board-shell { max-width: none; }
+.board-selection-notice {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ flex-wrap: wrap;
+ gap: 8px 14px;
+ padding: 10px 12px;
+ margin-block: 0 12px;
+ border: 1px solid #587b55;
+ border-radius: 9px;
+ background: #223b2a;
+}
+.board-selection-notice small { display: block; margin-top: 3px; }
+.board-shortcuts { justify-content: flex-start; }
+.restored-club-session .store-dialog.board-profile-dialog {
+ width: clamp(320px, 52vw, 820px);
+ max-width: 94vw;
+ max-height: 86dvh;
+}
+@media (max-width: 760px) {
+ .restored-club-session .shared-career-window[data-view="leadership"] { width: 96vw; height: 90dvh; }
+ .restored-club-session .store-dialog.board-profile-dialog { width: 94vw; }
+}
 .restored-club-session .shared-career-window.medical-work-window {
     width:min(990px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 34px);
 }

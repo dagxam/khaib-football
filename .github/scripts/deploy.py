@@ -173,7 +173,7 @@ def main():
         verify('assets/scout-flags-license.txt',flag_license)
         print('PASS local scouting flag sprite')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','style.css','app.js','update.js','online.js','admin.js'):
+        for name in ('logo.svg','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
             data = (ROOT/'assets'/name).read_bytes()
             if name=='style.css': data+=flag_css
             dest = 'assets/' + (name if name == 'logo.svg' else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
@@ -271,9 +271,11 @@ def main():
             entry=(ROOT/entry_page).read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
             publish(ftp,entry_page,entry)
             verify(entry_page,entry)
+        online=online.replace(b'assets/desktop-sync.js?v=development',('assets/desktop-sync.'+BUILD[:12]+'.js').encode())
         publish(ftp,'online.html',online)
         verify('online.html',online)
         html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        html=html.replace(b'assets/desktop-sync.js?v=development',('assets/desktop-sync.'+BUILD[:12]+'.js').encode())
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
         career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
