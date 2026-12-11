@@ -2897,3 +2897,29 @@ button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{backgroun
 .adm-v3 #adm-work[data-accent=economy] .eco-nav{position:sticky;top:0;z-index:4;background:#11231dfc;border-radius:16px 16px 0 0}
 @media (max-width:760px){.adm-v3 #adm-work[data-accent=economy] .eco-nav{border-radius:11px 11px 0 0}.eco-metric small{line-height:1.2}.eco-form :is(input,button,select){scroll-margin-top:114px}}
 @media(max-height:500px){.adm-v3 #adm-work[data-accent=economy] .eco-nav,.eco-actions{position:static}.eco-actions .eco-diff{max-height:120px}}
+
+
+/* Match discipline and temperament */
+.kf-aggression:empty{display:none}
+.kf-aggression{--risk:#a6e990;display:grid;align-content:center;gap:7px;min-width:0;background:#11251d;border:1px solid #3c5847;border-radius:10px;padding:10px 12px;color:#eaf6e7;font-variant-numeric:tabular-nums}
+.kf-aggression[data-risk=medium]{--risk:#ffd577}
+.kf-aggression[data-risk=high]{--risk:#ff9087}
+.kf-temper-head{display:flex;align-items:baseline;gap:8px;line-height:1.2;font-size:13px}
+.kf-temper-head span{font-size:11px;color:var(--risk)}
+.kf-temper-head b{margin-left:auto;color:var(--risk);white-space:nowrap;font-size:13px}
+.kf-temper-track{height:5px;border-radius:9px;overflow:hidden;background:#2d4539}
+.kf-temper-track i{display:block;height:100%;border-radius:inherit;background:var(--risk)}
+.kf-aggression small,.kf-discipline-copy small.kf-ban-note,.kf-discipline-copy small.kf-carry-note{font-size:12px;line-height:1.4;white-space:normal}
+.kf-ban-note{color:#ffada5!important}.kf-carry-note{color:#ffdc89!important}
+.tactic-inspection .kf-aggression{background:transparent;padding:5px 0;border:none;gap:4px}
+.tactic-inspection .kf-aggression small{display:none}
+.tactic-inspection .kf-temper-head{font-size:11px}
+.kf-card-marks .kf-ban-mark{display:inline-flex!important;align-items:center;justify-content:center;gap:3px;color:#ffc9c1!important;border:1px solid #b05b59;border-radius:4px;background:#57292d;padding:2px 4px;line-height:1.05;font-size:10px;font-weight:800;white-space:nowrap}
+.club-bench-row.suspended{background:linear-gradient(100deg,#512c30,#392327)!important;border-color:#ab5b61!important;box-shadow:inset 3px 0 #f58582}
+.club-bench-row.suspended .club-tactics-player-info>small{color:#ffbab4!important}
+.club-tactics-head .tactics-discipline-stat[data-kind="bans"]{--signal:#ff9a8b}
+.club-tactics-head .tactics-discipline-stat[data-kind="bans"] i{width:15px;height:15px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor;color:var(--signal);transform:none;background:linear-gradient(-45deg,transparent 42%,currentColor 43% 57%,transparent 58%)}
+.kf-ban-rules{margin:0 0 2px;padding:9px 11px;background:#1a3326;border-radius:8px;font-size:12px;line-height:1.45;color:#c5d9c7}
+.match-feed-row[data-event="warning"]{border-left-color:#8fbdce}.match-feed-row[data-event="warning"]>b{color:#abdeea}
+@media(max-width:620px){.club-tactics-head .tactics-discipline-stat[data-kind="bans"]{min-width:0}.club-tactics-head .tactics-discipline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.club-tactics-head button.tactics-discipline-stat{min-width:0;padding:4px;gap:1px 3px}.club-tactics-head button.tactics-discipline-stat small{font-size:9px}}
+

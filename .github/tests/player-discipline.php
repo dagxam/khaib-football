@@ -145,3 +145,61 @@ function kf_test_development_rewards():void{
  echo "PASS saved sessions per squad, U19 auto coaching, keeper stock, match awards, season pay and funding\n";
 }
 kf_test_development_rewards();
+
+function kf_test_suspensions(): void {
+ $ok=static function(bool $value,string $label){if(!$value)throw new RuntimeException('discipline: '.$label);};
+ $w=kf_init('discipline-220');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';$b='kf-5-02';kf_claim($w,'1',$a);
+ $line=kf_live_line($w,$a);$pid=$line[4];$ps=kf_roster($w,$a);$by=array_column($ps,null,'id');$j=kf_youth_roster($w,$a)[3];
+ $y=['club'=>$a,'playerId'=>$pid,'player'=>$by[$pid]['name'],'color'=>'yellow','minute'=>13];
+ $r=['color'=>'red','minute'=>72]+$y;
+ $game=fn($id,$cards)=>['id'=>$id,'label'=>'Тест','type'=>'league','matches'=>[['home'=>$a,'away'=>$b,'hg'=>0,'ag'=>0,'winner'=>null,'report'=>['cards'=>$cards]]]];
+ $e=$game('s1-e1',[$y]);$legacy=$w;unset($legacy['cardCarry']);$legacy['results']=[$e,$e,$game('s1-e2',[$r]),['friendly'=>true]+$game('s1-e3',[$y])];
+ $ok(kf_initial_cautions($legacy)&&!kf_initial_cautions($legacy)&&$legacy['cardCarry']===[$pid=>1]&&!kf_suspended($legacy,$pid),'migrate once, no retrospective bans');
+ kf_set_tactics($w,$a,['lineup'=>$line,'formation'=>'4-4-2','style'=>'balanced']);
+ kf_discipline_finish($w,$e);kf_discipline_finish($w,$e);
+ $ok($w['cardCarry'][$pid]===1&&!kf_suspended($w,$pid),'one caution counted once');
+ $e=$game('s1-e2',[$y]);kf_discipline_finish($w,$e);kf_discipline_finish($w,$e);
+ $ok(!isset($w['cardCarry'][$pid])&&$w['cardBans'][$pid]==='pair','second game, one suspension');
+ $next=kf_live_line($w,$a);
+ $ok(count($next)===11&&count(array_intersect($line,$next))===10&&!in_array($pid,$next,true),'replace suspended starter only');
+ $rejected=false;
+ try{kf_set_tactics($w,$a,['lineup'=>$line,'formation'=>'4-4-2','style'=>'balanced']);}catch(DomainException $ex){$rejected=str_contains($ex->getMessage(),'Дисквалифи');}
+ $ok($rejected,'cannot save suspended player');
+ $live=$w;kf_start($live,['type'=>'league','label'=>'Проверка','pairs'=>[[$a,$b]],'byes'=>[]],1000);
+ $match=&$live['event']['matches'][0];kf_start_live($live,$match,1000);$bad=$match['live']['lineups'][$a];
+ $ok(!in_array($pid,$bad,true),'live match auto lineup');$bad[4]=$pid;$rejected=false;
+ try{kf_live_adjust($live,'1',['event'=>$live['event']['id'],'style'=>'balanced','lineup'=>$bad],$match['live']['halfAt']);}catch(DomainException $ex){$rejected=str_contains($ex->getMessage(),'Дисквалифи');}
+ $ok($rejected,'no ban bypass at halftime');unset($match);
+ $e=['friendly'=>true]+$game('friendly',[$r]);kf_discipline_finish($w,$e);
+ $ok($w['cardBans'][$pid]==='pair','friendly does not consume ban');
+ $e=$game('u19-1',[['playerId'=>$j['id'],'player'=>$j['name']]+$r]);kf_apply_match_discipline($w,$e['matches'][0],$e['id'],true);
+ $ok(kf_suspended($w,$pid)&&$w['cardBans'][$j['id']]==='red','separate U19 ban');
+ $e=$game('s1-e3',[]);kf_discipline_finish($w,$e);
+ $ok(!kf_suspended($w,$pid)&&in_array($pid,kf_live_line($w,$a),true)&&kf_suspended($w,$j['id']),'eligible after exactly one match');
+ $e=$game('s1-e4',[$r]);kf_discipline_finish($w,$e);$ok($w['cardBans'][$pid]==='red','straight red');
+ $e=$game('s1-e5',[]);kf_discipline_finish($w,$e);
+ $e=$game('s1-e6',[$y,['minute'=>65]+$y]);kf_discipline_finish($w,$e);
+ $ok($w['cardBans'][$pid]==='second'&&count($e['matches'][0]['report']['cards'])===3&&!isset($w['cardCarry'][$pid]),'two cautions in one match, one red');
+ $move=$w;$junior=kf_youth_roster($move,$a);$junior[]=$by[$pid];kf_save_roster($move,$a,$junior,true);
+ kf_save_roster($move,$a,array_filter($ps,fn($p)=>$p['id']!==$pid));$e=$game('s1-e7',[]);kf_discipline_finish($move,$e);
+ $ok(kf_suspended($move,$pid),'suspension follows player');$e=$game('u19-2',[]);kf_apply_match_discipline($move,$e['matches'][0],$e['id'],true);
+ $ok(!kf_suspended($move,$pid)&&!kf_suspended($move,$j['id']),'served with current squad');
+ $e=$game('s1-e7',[]);kf_discipline_finish($w,$e);$ok(!kf_suspended($w,$pid),'no double punishment');
+ $l=['minute'=>12,'phase'=>'first','secondAt'=>2000,'lineups'=>[],'first'=>['cards'=>[],'goals'=>[],'warnings'=>[$y]]];
+ $ok(!kf_live_public($l)['warnings'],'no future referee events');$l['minute']=13;
+ $ok(count(kf_live_public($l)['warnings'])===1&&!kf_live_public($l)['cards'],'warning is not a card');
+ $rates=[];
+ foreach([0,15,95] as $n){
+  $t=$w;kf_save_roster($t,$a,array_map(fn($p)=>['aggression'=>$n]+$p,$ps));$yellow=$red=$oral=0;
+  for($i=0;$i<240;$i++){
+   $cards=kf_match_cards($t,['id'=>'sample-'.$i],['home'=>$a,'away'=>$b],[$a=>$line,$b=>[]],0,90,[],$warnings);
+   $oral+=count($warnings);foreach($cards as $c)if($c['color']==='yellow')$yellow++;else $red++;
+  }
+  $rates[$n]=[$oral,$yellow,$red];
+ }
+ $ok($rates[0]===[0,0,0]&&$rates[15][0]>$rates[15][1]&&$rates[95][1]>$rates[15][1]&&$rates[95][2]>$rates[15][2]&&$rates[95][1]>$rates[95][0],'aggression changes frequency and severity');
+ echo "PASS one-match suspensions, warnings, transfer, AI eligibility and aggression ".json_encode($rates)."\n";
+}
+kf_test_suspensions();
+
+
