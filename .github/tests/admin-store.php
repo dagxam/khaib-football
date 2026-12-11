@@ -385,3 +385,4 @@ kf_record_injury($w,$id,$p,'serious','match','new');ck(!kf_injured($w,$id,$p['id
 echo "PASS career coach signature after approval, instant treatment on hire and in subsequent games\n";
 require __DIR__.'/player-discipline.php';
 require __DIR__.'/squad-transfer.php';
+require __DIR__.'/auto-clubs.php';
