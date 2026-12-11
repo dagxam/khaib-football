@@ -304,80 +304,18 @@ function businessTabs(active){
  }
  content.append(tabs);
 }
-function bankSchedule(parent,plan,index=0,late=false){
- const grid=node('div','bank-plan');
- for(const [i,p] of plan.entries()){
-  const x=node('div','bank-payment'),status=i<index?'Внесено':i===index?(late?'Просрочено':'Следующий'):'По графику';
-  x.dataset.state=i<index?'paid':i===index?(late?'late':'next'):'later';
-  x.append(node('small','','День '+p.day),node('strong','',marketMoney(p.amount)),node('span','',status));grid.append(x);
- }
- parent.append(grid);
-}
-function bankRow(parent,label,value){
- const row=node('div','bank-fact');row.append(node('span','',label),node('strong','',value));parent.append(row);
-}
-function bankRules(b){
- return 'Платёж списывается из бюджета каждые '+b.interval+' игровых дней. При нехватке KC банк повторяет попытку ежедневно. Через '+b.grace+' игровых дней просрочки клуб перейдёт банку. Досрочное погашение доступно без пересчёта процентов.';
-}
-function openBankOffer(b,clubId){
- let amount,purpose,term,quote;
- storeDialog('Кредит для клуба',f=>{
-  const fields=node('div','bank-fields');
-  purpose=entrySelect(fields,'Цель кредита',Object.entries(b.purposes),'team');
-  amount=storeField(fields,'Сумма от '+b.min+' до '+marketMoney(b.limit),'number',Math.min(b.limit,1000));
-  amount.min=b.min;amount.max=b.limit;amount.step=1;amount.required=true;
-  term=entrySelect(fields,'Срок и ставка',Object.entries(b.terms).map(([n,p])=>[n,(Number(n)*b.interval)+' игр. дн. · '+p+'%']),'8');
-  const bill=node('div','bank-facts'),schedule=node('div');bill.setAttribute('aria-live','polite');
-  function recalc(){
-   bill.replaceChildren();schedule.replaceChildren();quote=null;
-   if(!amount.checkValidity()){bill.append(node('span','muted','Укажи целую сумму в пределах лимита.'));return;}
-   const sum=Number(amount.value),n=Number(term.value),interest=Math.floor((sum*b.terms[n]+50)/100),total=sum+interest;
-   const plan=Array.from({length:n},(_,i)=>({day:b.day+b.interval*(i+1),amount:Math.floor(total/n)+(i<total%n?1:0)}));
-   quote={club:clubId,amount:sum,total,day:b.day,periods:n,purpose:purpose.value,confirm:true};
-   bankRow(bill,'Бюджет после выдачи',marketMoney(world.store.wallet+sum));bankRow(bill,'Проценты за весь срок',marketMoney(interest));bankRow(bill,'Всего к возврату',marketMoney(total));
-   bankSchedule(schedule,plan);
-  }
-  amount.oninput=term.onchange=purpose.onchange=recalc;recalc();
-  f.append(fields,bill,schedule,node('p','bank-warning',bankRules(b)));
- },async()=>{if(!quote)throw Error('Проверь сумму.');return act('bank-borrow',quote);},{submit:'Подтвердить и получить кредит'});
- $('store-dialog')?.classList.add('bank-offer');
-}
-function bankPay(loan,mode,clubId){
- const sum=mode==='full'?loan.total-loan.paid:loan.schedule[loan.index].amount;
- const b=button(mode==='full'?'Погасить полностью':'Внести платёж',()=>storeDialog('Погашение кредита',f=>{
-  const bill=node('div','bank-facts');
-  bankRow(bill,'Списать из бюджета',marketMoney(sum));bankRow(bill,'Бюджет после оплаты',marketMoney(world.store.wallet-sum));bankRow(bill,'Остаток долга',marketMoney(loan.total-loan.paid-sum));f.append(bill);
- },()=>act('bank-repay',{club:clubId,loan:loan.id,index:loan.index,amount:sum,mode,confirm:true}),{submit:'Внести '+marketMoney(sum)}),mode==='full');
- b.disabled=world.store.wallet<sum;
- if(b.disabled)b.title='В бюджете недостаточно KC';
- return b;
-}
 function bankPanel(){
  businessTabs('bank');
- const b=world.store?.bank,clubId=world.mine;
- if(!b){content.append(node('p','muted','Сначала выбери клуб.'));return;}
- const panel=node('section','bank-office'),hero=node('header','bank-hero'),heading=node('div'),wallet=node('div','bank-wallet'),loan=b.loan;
- heading.append(node('small','eyebrow','КЛУБНЫЙ БАНК  /  ДЕНЬ '+b.day),node('h2','',loan?b.purposes[loan.purpose]:'Кредит на развитие клуба'));
- wallet.append(node('small','','Бюджет клуба'),node('strong','',marketMoney(world.store.wallet)));hero.append(tileIcon('landmark'),heading,wallet);
- const grid=node('div','bank-layout'),left=node('article','bank-summary'),right=node('article','bank-overview'),actions=node('div','bank-actions');
- if(!loan){
-  left.append(node('small','eyebrow','ЛИМИТ КРЕДИТА'),node('strong','bank-limit',marketMoney(b.limit)),node('p','muted','Лимит зависит от дивизиона. Деньги поступят на счёт клуба. Их можно потратить на команду, стадион, гостиницу и другие нужды.'));
-  if(b.canManage&&!b.live)actions.append(button('Рассчитать кредит',()=>openBankOffer(b,clubId)));
-  right.append(node('h3','','Сроки и ставки'),node('p','muted small','Процент фиксируется на весь срок. Одновременно доступен один кредит.'));
-  for(const [n,p] of Object.entries(b.terms))bankRow(right,(b.interval*n)+' игровых дней · '+n+' платежей',p+'%');
- }else{
-  const due=loan.schedule[loan.index],late=loan.overdueSince!=null,remaining=loan.total-loan.paid;
-  left.append(node('small','eyebrow','ОСТАТОК ДОЛГА'),node('strong','bank-limit',marketMoney(remaining)));
-  const progress=node('progress');progress.max=loan.total;progress.value=loan.paid;progress.setAttribute('aria-label','Погашено');left.append(progress);
-  bankRow(left,'Получено',marketMoney(loan.principal));bankRow(left,'Проценты · '+loan.rate+'%',marketMoney(loan.total-loan.principal));bankRow(left,'Внесено',marketMoney(loan.paid));bankRow(left,'Платёж в день '+due.day,marketMoney(due.amount));
-  if(late)left.append(node('p','bank-warning danger','Просрочка. Внесите '+marketMoney(due.amount)+' до начала дня '+(due.day+loan.grace)+', иначе клуб перейдёт банку.'));
-  if(world.store.wallet<due.amount)left.append(node('p','bank-warning','На ближайший платёж не хватает '+marketMoney(due.amount-world.store.wallet)+'.'));
-  if(b.canManage&&!b.live){actions.append(bankPay(loan,'next',clubId));if(remaining!==due.amount)actions.append(bankPay(loan,'full',clubId));}
-  right.append(node('h3','','График погашения'));bankSchedule(right,loan.schedule,loan.index,late);
- }
- if(!b.canManage||b.live)actions.append(node('p','muted',b.canManage?'Операции доступны после матча.':'Оформление и погашение доступны президенту клуба.'));
- left.append(actions);grid.append(left,right);panel.append(hero,grid,node('p','bank-warning',bankRules(b)));content.append(panel);
+ if(!world.mine){content.append(node('p','muted','Сначала выбери клуб.'));return;}
+ const panel=node('section','bank-office'),hero=node('header','bank-hero'),heading=node('div'),wallet=node('div','bank-wallet');
+ heading.append(node('small','eyebrow','КЛУБНЫЙ БАНК  /  '+club(world.mine).name),node('h2','','Пополнить бюджет клуба'));
+ wallet.append(node('small','','Сейчас на счёте'),node('strong','',marketMoney(world.store.wallet)));
+ hero.append(tileIcon('landmark'),heading,wallet);
+ const packs=node('section','kc-packages');packs.id='payment-packs';
+ panel.append(hero,packs);content.append(panel);
+ drawPayments(packs);if(!payStatus&&!payBusy&&!payError&&!returnOrder)paymentLoad();
 }
+
 function restartNotice(root){
  const r=world.store?.restart;if(!r)return;
  const box=node('article','bank-restart'),title=node('div');
@@ -400,7 +338,7 @@ function financePanel(){
  for(const [label,value] of [['Бюджет клуба',world.store.wallet],['Доходы',income],['Расходы',expenses],['Итог',income-expenses]]){
   const block=node('div');block.append(node('small','muted',label),node('strong','',marketMoney(value)));head.append(block);
  }
- for(const [side,title,fields] of [['income','Доходы',{matches:'Матчи',tickets:'Продажа билетов',hotel:'Гостиница',prizes:'Призовые',market:'Продажи и аренда',refund:'Возвраты',fines:'Штрафы футболистов',funding:'Финансирование за сезон',credit:'Полученные кредиты'}],['expenses','Расходы',{payroll:'Зарплаты и премии персонала',playerBonuses:'Премии футболистам',market:'Трансферы и ставки',property:'Стадион и гостиница',training:'Тренировки',staff:'Скауты и медцентр',shop:'Магазин и тренеры',other:'Взносы и прочее',repayment:'Погашение кредитов'}]]){
+ for(const [side,title,fields] of [['income','Доходы',{matches:'Матчи',tickets:'Продажа билетов',hotel:'Гостиница',prizes:'Призовые',market:'Продажи и аренда',refund:'Возвраты',fines:'Штрафы футболистов',funding:'Финансирование за сезон',topup:'Покупка KC через ЮKassa'}],['expenses','Расходы',{payroll:'Зарплаты и премии персонала',playerBonuses:'Премии футболистам',market:'Трансферы и ставки',property:'Стадион и гостиница',training:'Тренировки',staff:'Скауты и медцентр',shop:'Магазин и тренеры',other:'Взносы и прочее'}]]){
   const card=node('article','finance-column');card.dataset.side=side;card.append(node('h3','',title));
   for(const [key,label] of Object.entries(fields)){
    const n=f[side][key]||0,row=node('div','finance-line');
@@ -409,7 +347,7 @@ function financePanel(){
   }
   grid.append(card);
  }
- content.append(head,grid,node('p','muted small','Сезон '+f.season+' · игровые операции с дня '+f.since+'. Пополнения, обмен личных средств и подарки администрации в отчёт не входят.'));
+ content.append(head,grid,node('p','muted small','Сезон '+f.season+' · игровые операции с дня '+f.since+'. Обмен личных средств и подарки администрации в отчёт не входят.'));
 }
 function hotelPanel(){
  businessTabs('hotel');boardSelectionNotice();
@@ -1088,12 +1026,77 @@ function openKitEditor(){if(!serviceUses('kit'))return;const c=club(world.mine),
 function openCrestService(){const c=club(world.mine),initial=crestConfig(c);let mode,file,config;storeDialog('Смена эмблемы клуба',f=>{mode=node('select');for(const [v,t] of [['design','Конструктор эмблемы'],['upload','Загрузить изображение']]){const o=node('option','',t);o.value=v;mode.append(o);}f.append(mode);const designer=node('div','manager-crest-editor'),preview=node('div','manager-crest-preview'),controls=node('div','manager-crest-controls'),colors=node('div','creator-colors');designer.append(preview,controls);f.append(designer);const redraw=()=>preview.replaceChildren(crestArtwork({name:c.name,crest:config()}));let shape=creatorChoice(controls,'Форма',CREST_SHAPES,initial.shape,(b,a)=>b.append(crestArtwork({name:c.name,crest:{...initial,shape:a[0]}},true),node('small','',a[1])),()=>redraw(),'creator-shape-options'),pattern=creatorChoice(controls,'Рисунок',CREST_PATTERNS,initial.pattern,(b,a)=>b.append(crestArtwork({name:c.name,crest:{...initial,pattern:a[0]}},true),node('small','',a[1])),()=>redraw(),'creator-pattern-options');const primary=creatorColor(colors,'Основной',initial.primary,redraw),secondary=creatorColor(colors,'Второй',initial.secondary,redraw),ink=creatorColor(colors,'Символ',initial.ink,redraw),border=creatorColor(colors,'Обводка',initial.border,redraw);controls.append(colors);const symbol=creatorSymbolPicker(controls,initial,redraw,()=>crestInitials(c));config=()=>({shape:shape.value,pattern:pattern.value,primary:primary.value,secondary:secondary.value,ink:ink.value,border:border.value,symbol:symbol.value,letterText:symbol.letterText,letterFont:symbol.letterFont});file=storeField(f,'Изображение','file');file.accept='image/png,image/jpeg,image/webp';const uploaded=node('div','manager-upload-preview'),hint=node('p','muted small','PNG с прозрачным фоном, желательно 512×512. PNG/JPEG/WebP до 5 МБ; автоматически вписывается в 144×144.');f.append(uploaded,hint);file.onchange=async()=>{try{const src=await logoFile(file.files[0]);const img=node('img');img.src=src;uploaded.replaceChildren(img);}catch(e){uploaded.textContent=e.message;}};const sync=()=>{designer.hidden=mode.value!=='design';file.parentElement.hidden=uploaded.hidden=hint.hidden=mode.value!=='upload';};mode.onchange=sync;sync();redraw();f.append(node('p','muted small','Будет использовано одно право на смену эмблемы.'));},async()=>act('crest',mode.value==='upload'?{mode:'upload',logo:await logoFile(file.files[0])}:{mode:'design',crest:config()}),{submit:'Сохранить эмблему'});$('store-dialog')?.classList.add('manager-crest-dialog');}
 function applyStoreService(type){if(clubStyleLabels[type]){if(!canUseClubStyle(type)||serviceUses(type)<1)return;markStyleApprovalsSeen(type);}if(type==='kit'){openKitEditor();return;}if(type==='logo'){openCrestService();return;}const c=club(world.mine);let field,mode,color,file;storeDialog(shopTypes[type].label,f=>{if(type==='logo'){mode=node('select');for(const [v,t] of [['upload','Своя эмблема'],['standard','Стандартная эмблема']]){const o=node('option','',t);o.value=v;mode.append(o);}f.append(mode);file=storeField(f,'Изображение','file');file.accept='image/png,image/jpeg,image/webp';color=storeField(f,'Цвет','color',c.color);const update=()=>{file.parentElement.hidden=mode.value!=='upload';color.parentElement.hidden=mode.value!=='standard';};mode.onchange=update;update();}else if(type==='avatar'){field=storeField(f,'Изображение профиля','file');field.accept='image/png,image/jpeg,image/webp';field.required=true;const preview=node('div','manager-upload-preview');preview.append(managerPortrait(c));f.append(preview);field.onchange=async()=>{try{const img=node('img');img.src=await logoFile(field.files[0]);preview.replaceChildren(img);}catch(e){preview.textContent=e.message;}};}else{field=storeField(f,type==='rename'?'Новое название':'Имя, фамилия или инициалы','text',type==='rename'?c.name:c.managerInitials||'');field.required=true;field.maxLength=type==='rename'?40:24;}f.append(node('p','muted small','Будет использована одна приобретённая услуга.'));},async()=>{if(type==='logo')return act('crest',mode.value==='upload'?{mode:'upload',logo:await logoFile(file.files[0])}:{mode:'standard',color:color.value});if(type==='avatar')return act('service',{type,image:await logoFile(field.files[0])});return act('service',{type,...(type==='rename'?{name:field.value}:{initials:field.value})});});}
 const paymentLabels={creating:'Создаётся',pending:'Ожидает оплаты',canceled:'Отменён',test_ok:'Тест успешно завершён',credited:'KC начислены',paid_review:'Требует проверки'};
-let payStatus=null,payBusy=false,payError='';
-async function paymentApi(action,data=null){const r=await fetch('/api/payments.php?action='+encodeURIComponent(action),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000),...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{})});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||'Платёжный сервис недоступен');return x;}
-function paymentLoad(){if(payBusy||!authenticated)return;payBusy=true;paymentApi('status').then(x=>{payStatus=x;payError='';}).catch(e=>payError=e.message).finally(()=>{payBusy=false;if(tab==='shop'){const target=$('payment-packs');if(target)drawPayments(target);}});}
-async function checkPayment(id){if(payBusy)return;payBusy=true;try{const x=await paymentApi('check',{order:id});payError=paymentLabels[x.order.status]||'Статус обновлён';if(x.order.status==='credited')await refresh(true);payStatus=await paymentApi('status');}catch(e){payError=e.message;}finally{payBusy=false;const root=$('payment-packs');if(root)drawPayments(root);}}
-function buyKC(p){let email;const order=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');storeDialog('Пополнить баланс',f=>{f.append(node('p','','Пакет '+p.kc+' KC · '+p.rub+' ₽'),node('p','muted small',payStatus.mode==='test'?'Тестовый платёж: реальные деньги и KC не начисляются.':'Оплата через ЮKassa. KC не выводятся в деньги.'));email=storeField(f,'Email для чека','email');email.required=true;},async()=>{const x=await paymentApi('create',{order,package:p.id,kc:p.kc,rub:p.rub,email:email.value.trim()});if(x.order.url){location.assign(x.order.url);return true;}payStatus=await paymentApi('status');drawPayments($('payment-packs'));return true;});}
-function drawPayments(root){if(!root)return;root.replaceChildren();const head=node('div','store-heading');head.append(node('h2','','Пополнение KC'),node('span','tag',payStatus?.enabled?(payStatus.mode==='test'?'Тестовый режим':'ЮKassa'):'Оплата отключена'));root.append(head);if(payError)root.append(node('p','muted small',payError));const grid=node('div','kc-package-grid');for(const [i,p] of (world.economy?.packages||[]).entries()){const card=node('article','kc-package');card.dataset.tier=String(i);card.append(tileIcon(['bolt','shield-halved','gem','crown'][i]||'gem'),node('small','', ['START','CLUB','PRO','ELITE'][i]),node('strong','',p.kc.toLocaleString('ru-RU')+' KC'),node('b','',p.rub.toLocaleString('ru-RU')+' ₽'));const buy=button('Пополнить',()=>buyKC(p));buy.disabled=!payStatus?.enabled||!world.mine||payBusy;card.append(buy);grid.append(card);}root.append(grid);if(!payStatus?.enabled)root.append(node('p','muted small','Приём платежей будет доступен после настройки магазина администратором.'));if(payStatus?.orders.length){root.append(node('h3','','История пополнений'));for(const o of payStatus.orders){const row=node('div','shared-job');row.append(node('strong','',o.kc+' KC · '+o.rub+' ₽'),node('small','muted', (paymentLabels[o.status]||o.status)+(o.mode==='test'?' · тест':'')));if(o.url){const link=node('a','button secondary compact','Продолжить оплату');link.href=o.url;row.append(link);}if(['creating','pending','paid_review'].includes(o.status))row.append(button('Проверить',()=>checkPayment(o.id),true));root.append(row);}}}
+let payStatus=null,payBusy=false,payError='',returnOrder=/^[a-f0-9]{32}$/.test(params.get('order')||'')?params.get('order'):null;
+async function paymentApi(action,data=null){
+ const r=await fetch('/api/payments.php?action='+encodeURIComponent(action),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000),...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{})});
+ const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||'Платёжный сервис недоступен');return x;
+}
+async function paymentLoad(){
+ if(payBusy||!authenticated)return;
+ payBusy=true;try{payStatus=await paymentApi('status');payError='';}
+ catch(e){payError=e.message;}finally{payBusy=false;drawPayments($('payment-packs'));}
+}
+async function checkPayment(id){
+ if(payBusy)return;payBusy=true;
+ try{
+  const x=await paymentApi('check',{order:id});payError=paymentLabels[x.order.status]||'Статус обновлён';
+  if(x.order.status==='credited')await refresh(true);
+  payStatus=await paymentApi('status');
+ }catch(e){payError=e.message;}finally{payBusy=false;drawPayments($('payment-packs'));}
+}
+function buyKC(p){
+ if(!payStatus?.enabled||!world.store?.canTopUp||payBusy)return;
+ const clubId=world.mine,order=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');let email;
+ storeDialog('Покупка KC для клуба',f=>{
+  const details=node('section','kc-checkout');
+  for(const [name,value] of [['Получатель',club(clubId).name],['Будет зачислено',marketMoney(p.kc)],['К оплате',p.rub.toLocaleString('ru-RU')+' ₽']]){
+   const row=node('div');row.append(node('span','',name),node('strong','',value));details.append(row);
+  }
+  f.append(details,node('p','muted small',payStatus.mode==='test'?'Тестовый режим. Деньги не спишутся, KC не начислятся.':'Разовый платёж через ЮKassa. После подтверждения оплаты монеты поступят в бюджет клуба. Обмена KC на деньги нет.'));
+  email=storeField(f,'Электронная почта для чека','email');email.required=true;email.maxLength=200;email.autocomplete='email';
+ },async()=>{
+  if(world.mine!==clubId)throw Error('Клуб изменился. Открой банк заново.');
+  const x=await paymentApi('create',{order,club:clubId,package:p.id,kc:p.kc,rub:p.rub,email:email.value.trim()});
+  payStatus={...payStatus,orders:[x.order,...payStatus.orders.filter(o=>o.id!==order)]};
+  payError='После оплаты вернись в игру и нажми «Проверить» в истории покупок.';drawPayments($('payment-packs'));
+  if(x.order.url)location.assign(x.order.url);else if(!payBusy)await checkPayment(order);
+  return true;
+ },{submit:payStatus.mode==='test'?'Перейти к тестовой оплате':'Оплатить '+p.rub.toLocaleString('ru-RU')+' ₽ через ЮKassa'});
+}
+function drawPayments(root){
+ if(!root)return;root.replaceChildren();
+ const enabled=payStatus?.enabled,head=node('div','store-heading'),test=payStatus?.mode==='test';
+ head.append(node('h3','','Выбери пакет KC'),node('span','tag',enabled?(test?'Тестовый режим':'ЮKassa · ₽'):!payStatus&&!payError?'Проверяем подключение…':'Оплата недоступна'));root.append(head);
+ if(payError)root.append(node('p','kc-pay-note',payError));
+ const grid=node('div','kc-package-grid');
+ for(const [i,p] of (world.economy?.packages||[]).entries()){
+  const card=node('article','kc-package');card.dataset.tier=String(i);
+  const icon=node('img','kc-bank-coin');icon.src='/assets/khaib-coin-2026.webp';icon.alt='';
+  const buy=button((test?'Тест · ':'Купить за ')+p.rub.toLocaleString('ru-RU')+' ₽',()=>buyKC(p));
+  buy.disabled=!enabled||!world.store?.canTopUp||payBusy;
+  card.append(icon,node('small','', ['СТАРТ','КЛУБ','ПРОФИ','ЭЛИТА'][i]||'ПАКЕТ'),node('strong','',marketMoney(p.kc)),buy);grid.append(card);
+ }
+ root.append(grid);
+ if(!world.store?.canTopUp)root.append(node('p','kc-pay-note','Пополнить бюджет может владелец управления клубом.'));
+ else if(!enabled&&payStatus)root.append(node('p','kc-pay-note','Приём платежей временно отключён.'));
+ else if(enabled)root.append(node('p','muted small',test?'Тестовый режим. Денежных списаний и зачисления KC нет.':'Разовая покупка за рубли. KC можно потратить на команду, стадион и гостиницу. Вывод KC недоступен.'));
+ if(!enabled&&!payBusy&&(payStatus||payError))root.append(button('Обновить статус',paymentLoad,true));
+ if(payStatus?.orders.length){
+  root.append(node('h3','','История покупок'));
+  for(const o of payStatus.orders){
+   const row=node('div','shared-job kc-purchase-row');
+   row.append(node('strong','',marketMoney(o.kc)+' · '+o.rub+' ₽'),node('small','muted',(paymentLabels[o.status]||o.status)+(o.mode==='test'?' · тест':'')));
+   if(enabled&&o.url&&o.mode===payStatus.mode){const link=node('a','button secondary compact','Продолжить оплату');link.href=o.url;row.append(link);}
+   if(enabled&&['creating','pending','paid_review'].includes(o.status)&&o.mode===payStatus.mode)row.append(button('Проверить',()=>checkPayment(o.id),true));root.append(row);
+  }
+ }
+}
+window.addEventListener('focus',()=>{
+ if(!authenticated||!['bank','shop'].includes(tab)||payBusy||$('store-dialog')?.open)return;
+ const pending=payStatus?.orders?.find(o=>o.status==='pending'&&o.mode===payStatus.mode);
+ if(pending)checkPayment(pending.id);
+});
+
 const staffSkillLabels={finance:'Финансы',scouting:'Селекция',negotiation:'Переговоры',planning:'Планирование',tactics:'Тактика',selection:'Подбор состава',fitness:'Физподготовка',development:'Развитие'};
 function careerRole(){return world.store?.profession||'manager';}
 function careerRoleLabel(){return ({coach:'Главный тренер',manager:'Менеджер',president:'Президент'})[careerRole()]||'Менеджер';}
@@ -1178,7 +1181,7 @@ function shop(){
   funding.ontoggle=()=>{if(funding.isConnected)shopFundingOpen=funding.open;};
   packs.id='payment-packs';
   funding.append(node('summary','','Пополнить баланс KC'),packs);content.append(funding);
-  drawPayments(packs);if(!payStatus&&!payBusy)paymentLoad();
+  drawPayments(packs);if(!payStatus&&!payBusy&&!payError&&!returnOrder)paymentLoad();
  }
  if(shopGroup==='stadiums'){
   const s=world.stadium;
@@ -1202,12 +1205,12 @@ function mailKind(m){
  const key=String(m.id||'').toLowerCase(),title=String(m.title||'').toLowerCase();
  if(key.startsWith('admin-account-')&&title.includes('подарок'))return ['gift','От администрации','gem'];
  if(m.scoutMission)return ['scout','Скауты','compass'];
- if(/финансовый кризис|не выплачена|просрочка|банкрот|травм|расторгнут/.test(title)||/^(financial-warning|unpaid|bankruptcy)/.test(key))return ['warning','Важное','shield-halved'];
+ if(/финансовый кризис|не выплачена|банкрот|травм|расторгнут/.test(title)||/^(financial-warning|unpaid|bankruptcy)/.test(key))return ['warning','Важное','shield-halved'];
  if(/трансфер|покупк|аренд|обмен|переговор/.test(title)||/^(transfer|market|scout)/.test(key))return ['transfer','Трансферы','compass'];
  if(/контракт|назначени|президент|повышени|договор|возглавить|задача/.test(title)||/^(coach-start|contract|job|promotion|assigned-task)/.test(key))return ['career','Руководство клуба','crown'];
  if(/матч|турнир|сезон|чемпионат|кубок/.test(title)||/-(result|kickoff|soon)-/.test(key))return ['sport','Спортивные события','futbol'];
  if(/трениров|медицин|восстановл/.test(title))return ['training','Подготовка команды','heart'];
- if(/кредит|банку|призов|зарплат|преми|бюджет/.test(title))return ['finance','Финансы','gem'];
+ if(/покупка kc|пополнение|банку|призов|зарплат|преми|бюджет/.test(title))return ['finance','Финансы','gem'];
  return ['general','Уведомление клуба','shield-halved'];
 }
 function confirmRemoval(title,message,action,id){return showGameNotice(message,{kind:'confirm',title,confirmLabel:'Подтвердить'}).then(ok=>ok&&act(action,{id}));}
@@ -1974,7 +1977,10 @@ function managerPanel(){const p=world.manager;if(!authenticated||!p){content.app
 let managerSection=params.get('section')==='approvals'?'approvals':'overview';
 
 function render(){if(!world||entryPage)return;if(!world.mine&&world.store?.restart&&tab!=='manager'&&tab!=='home'&&!tab.startsWith('inbox'))tab='manager';labels=world.store?.divisionNames||labels;updateClubHeader();document.body.classList.toggle('online-shop-view',tab==='shop');document.body.classList.toggle('market-page-view',tab==='transfers'||tab==='players');document.body.classList.toggle('colorful-club-home',tab==='home');const metrics=$('online-metrics');metrics.replaceChildren();for(const [label,value] of [['Сезон',world.season],['Клубы',world.clubs.length],['Футболисты',world.store?.playerCount||world.clubs.length*23],['Менеджеры',world.clubs.filter(c=>c.managed&&!c.bankOwned).length]]){const d=node('div','panel online-metric');d.append(node('small','muted',label),node('strong','',value));metrics.append(d);}if(world.last){const last=world.last;const d=node('div','panel online-metric');d.append(node('small','muted','Чемпион прошлого сезона'),node('strong','',club(last.champion)?.name||'—'));metrics.append(d);}if(tab!=='matchday')renderEvent();content.replaceChildren();const pending=(world.store?.contracts||[]).filter(q=>['waiting','ready'].includes(q.status));if(pending.length&&!(tab==='transfers'&&marketState.mode==='contracts')&&!['manager','inbox','inbox-history','matchday'].includes(tab)){const bar=node('div','contract-notice-bar');bar.append(node('span','',pending.filter(q=>q.status==='ready').length?'Есть контракты для подписания':'Переговоры · '+pending.length),button('Контракты',()=>{if(transferContracts().length){boardSelection=null;marketState.mode='contracts';marketState.page=0;navigateClub('transfers');}else{managerSection='contracts';navigateClub('manager');}},true));content.append(bar);}for(const b of $('online-tabs').children){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));}if(tab==='home')homePanel();else if(tab==='league')table();else if(tab==='players'){tab='transfers';marketState.mode='world';transferPanel();}else if(tab==='matches')matches();else if(tab==='matchday')matchdayPanel();else if(tab==='shop')shop();else if(tab==='manager')managerPanel();else if(tab==='leadership')leadershipPanel();else if(tab==='inbox'||tab==='inbox-history')careerInbox(tab==='inbox-history');else if(tab==='training')careerTraining();else if(tab==='squad'||tab==='youth')developmentPanel(tab==='youth');else if(['medical','scouts','staff'].includes(tab))staffWorkspace();else if(tab==='stadium')stadiumPanel();else if(tab==='hotel')hotelPanel();else if(tab==='finance')financePanel();else if(tab==='bank')bankPanel();else if(tab==='transfers')transferPanel();else if(tab==='extra')extraPanel();else cups(tab);syncCareerWindow();graduateNotice();}
-async function refresh(force=false){if(busy||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||document.activeElement?.classList.contains('scout-country-search')||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')||(entryPage&&entryHandled))return;busy=true;try{const x=await api('state',!force&&version!==null?{version,session}:{});serverOffset=x.serverTime-Date.now()/1000;version=x.version;if(!x.unchanged){roster=null;world=x.world;authenticated=x.authenticated;session=authenticated?'member':'guest';csrf=x.csrf;if(!loaded&&world.mine){level=club(world.mine).level;selected=world.mine;}if(world.development?.tactics?.style)style=world.development.tactics.style;$('online-login').hidden=authenticated;$('online-profile').hidden=!authenticated;if(entryPage){entryHandled=true;startEntryPage();loaded=true;finishCareerBoot();$('online-status').textContent='Сервер подключён';return;}if(!authenticated&&tab==='home'){homePanel();return;}render();loaded=true;finishCareerBoot();if(!entryHandled){entryHandled=true;restoreCareerModal();const entry=params.get('entry');if(!world.mine&&entry==='create'){entryIntent='create';openFoundClub();}else if(!authenticated&&['login','register','market'].includes(entry)){entryIntent=entry==='login'?'':'market';openAuth(entry!=='login');}else if(authenticated&&!world.mine&&entry==='market'){tab='manager';render();}if(authenticated&&tab==='shop'&&/^[a-f0-9]{32}$/.test(params.get('order')||'')){const order=params.get('order');history.replaceState(null,'','/online.html?tab=shop');Promise.resolve().then(async()=>{try{payStatus=await paymentApi('status');if(payStatus.enabled&&payStatus.orders.some(o=>o.id===order))await checkPayment(order);}catch(e){payError=e.message;drawPayments($('payment-packs'));}});}}}showInvitation();showContractNotice();showApprovedClubStyle();$('online-status').textContent='Синхронизировано · '+new Date().toLocaleTimeString('ru-RU');}catch(e){version=null;$('online-status').textContent=e.message;if(!loaded&&$('career-boot'))failCareerBoot(e);else if(!world){content.replaceChildren(node('h2','','Сервер временно недоступен'),node('p','muted small',e.message),button('Повторить подключение',()=>refresh(true)));}}finally{busy=false;}}
+async function refresh(force=false){if(busy||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||document.activeElement?.classList.contains('scout-country-search')||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')||(entryPage&&entryHandled))return;busy=true;try{const x=await api('state',!force&&version!==null?{version,session}:{});serverOffset=x.serverTime-Date.now()/1000;version=x.version;if(!x.unchanged){roster=null;world=x.world;authenticated=x.authenticated;session=authenticated?'member':'guest';csrf=x.csrf;if(!loaded&&world.mine){level=club(world.mine).level;selected=world.mine;}if(world.development?.tactics?.style)style=world.development.tactics.style;$('online-login').hidden=authenticated;$('online-profile').hidden=!authenticated;if(entryPage){entryHandled=true;startEntryPage();loaded=true;finishCareerBoot();$('online-status').textContent='Сервер подключён';return;}if(!authenticated&&tab==='home'){homePanel();return;}render();loaded=true;finishCareerBoot();if(!entryHandled){entryHandled=true;restoreCareerModal();const entry=params.get('entry');if(!world.mine&&entry==='create'){entryIntent='create';openFoundClub();}else if(!authenticated&&['login','register','market'].includes(entry)){entryIntent=entry==='login'?'':'market';openAuth(entry!=='login');}else if(authenticated&&!world.mine&&entry==='market'){tab='manager';render();}if(authenticated&&['bank','shop'].includes(tab)&&returnOrder){
+ const order=returnOrder;returnOrder=null;history.replaceState(null,'','/online.html?tab='+tab);
+ queueMicrotask(async()=>{await paymentLoad();if(payStatus?.enabled&&payStatus.orders.some(o=>o.id===order))await checkPayment(order);});
+}}}showInvitation();showContractNotice();showApprovedClubStyle();$('online-status').textContent='Синхронизировано · '+new Date().toLocaleTimeString('ru-RU');}catch(e){version=null;$('online-status').textContent=e.message;if(!loaded&&$('career-boot'))failCareerBoot(e);else if(!world){content.replaceChildren(node('h2','','Сервер временно недоступен'),node('p','muted small',e.message),button('Повторить подключение',()=>refresh(true)));}}finally{busy=false;}}
 async function act(action,data,options={}){
  const selection=boardSelectedAction(action,data);
  if(selection){

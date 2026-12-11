@@ -354,117 +354,35 @@ function kf_employee_propose(array &$w,string $id,string $uid,string $action,arr
  if(in_array($action,['transfer-request','market-negotiate'],true)&&(!is_string($v['seller']??null)||($w['clubs'][$v['seller']]['owner']??null)!==null))throw new DomainException('Переговоры с другим живым клубом оформляет президент.');
  $key=kf_contract_request($w,$id,$action,$v);$w['pendingContracts'][$id][$key]['requestedBy']=$uid;kf_calendar_mail($w,$id,'employee-proposal-'.$key,'Предложение менеджера','Подготовлен контракт. Решение и оплата — только после подписи президента.');
 }
-// Club credit uses KC and the shared calendar only. The interest is fixed at signing.
-const KF_BANK_TERMS=[4=>6,8=>10,12=>14];
-const KF_BANK_INTERVAL=8;
-const KF_BANK_GRACE=8;
-const KF_BANK_PURPOSES=['team'=>'Усиление команды','business'=>'Развитие бизнеса','operations'=>'Текущие расходы'];
-function kf_bank_limit(array $w,string $id): int {
- return [1=>15000,2=>10000,3=>7000,4=>4500,5=>2500][$w['clubs'][$id]['level']];
-}
-function kf_bank_schedule(int $principal,int $periods,int $start): array {
- if(!isset(KF_BANK_TERMS[$periods]))throw new DomainException('Выбери срок кредита.');
- $total=$principal+intdiv($principal*KF_BANK_TERMS[$periods]+50,100);
- $plan=[];
- for($i=1;$i<=$periods;$i++)$plan[]=['day'=>$start+$i*KF_BANK_INTERVAL,
-  'amount'=>intdiv($total,$periods)+($i<=($total%$periods)?1:0)];
- return ['total'=>$total,'schedule'=>$plan];
-}
-function kf_bank_public(array $w,string $id,string $uid): array {
- $loan=$w['bankLoans'][$id]??null;
- return ['canManage'=>kf_owner_president($w,$id,$uid),'limit'=>kf_bank_limit($w,$id),'min'=>100,
-  'day'=>kf_clock($w),'terms'=>KF_BANK_TERMS,'interval'=>KF_BANK_INTERVAL,'grace'=>KF_BANK_GRACE,
-  'purposes'=>KF_BANK_PURPOSES,'loan'=>$loan,'live'=>kf_club_live($w,$id)];
-}
-function kf_bank_action(array &$w,string $uid,string $action,array $v): void {
- $id=kf_mine($w,$uid);
- if(!$id||!kf_owner_president($w,$id,$uid)||($v['club']??null)!==$id)throw new DomainException('Кредитом клуба управляет только его президент.');
- if(kf_club_live($w,$id))throw new DomainException('Дождись завершения матча.');
- if(($v['confirm']??null)!==true)throw new DomainException('Подтверди условия операции.');
- $loan=$w['bankLoans'][$id]??null;$day=kf_clock($w);
- if($action==='bank-repay'){
-  if(!$loan||($v['loan']??null)!==$loan['id']||($v['index']??null)!==$loan['index'])throw new DomainException('График изменился. Открой «Банки» заново.');
-  if(!in_array($v['mode']??null,['next','full'],true))throw new DomainException('Выбери способ погашения.');
-  $amount=$v['mode']==='next'?$loan['schedule'][$loan['index']]['amount']:$loan['total']-$loan['paid'];
-  if(($v['amount']??null)!==$amount)throw new DomainException('Сумма платежа изменилась.');
-  kf_bank_pay($w,$id,$v['mode']==='full');return;
- }
- if($action!=='bank-borrow'||$loan)throw new DomainException('Сначала погаси действующий кредит.');
- $amount=kf_int($v['amount']??null,100,kf_bank_limit($w,$id));
- $periods=kf_int($v['periods']??null,4,12);$purpose=$v['purpose']??null;
- if(!is_string($purpose)||!isset(KF_BANK_PURPOSES[$purpose]))throw new DomainException('Выбери цель кредита.');
- $plan=kf_bank_schedule($amount,$periods,$day);
- if(($v['total']??null)!==$plan['total']||($v['day']??null)!==$day)throw new DomainException('Условия или игровой день изменились. Проверь график ещё раз.');
- $balance=kf_balance($w,$id);
- if($balance+$amount>100000000)throw new DomainException('Превышен лимит бюджета клуба.');
- $key=bin2hex(random_bytes(12));
- $w['bankLoans'][$id]=$plan+['id'=>$key,'principal'=>$amount,'purpose'=>$purpose,'rate'=>KF_BANK_TERMS[$periods],
-  'issued'=>$day,'paid'=>0,'index'=>0,'grace'=>KF_BANK_GRACE];
- $w['wallets'][$id]=$balance+$amount;
- kf_audit($w,'bank-credit',$id,KF_BANK_PURPOSES[$purpose].' · кредит клуба',$amount);
- kf_calendar_mail($w,$id,'bank-credit-'.$key,'Кредит зачислен в бюджет клуба','Получено '.$amount.' KC. Всего к возврату '.$plan['total'].' KC. Первый платёж в день '.$plan['schedule'][0]['day'].'. График в разделе «Бизнес → Банки».');
-}
-function kf_bank_pay(array &$w,string $id,bool $full=false): void {
- $loan=$w['bankLoans'][$id];$i=$loan['index'];
- $amount=$full?$loan['total']-$loan['paid']:$loan['schedule'][$i]['amount'];
- if(kf_balance($w,$id)<$amount)throw new DomainException('Недостаточно KC в бюджете клуба.');
- $w['wallets'][$id]=kf_balance($w,$id)-$amount;
- $loan['paid']+=$amount;$loan['index']++;
- $left=$loan['total']-$loan['paid'];
- unset($loan['overdueSince']);
- if($left===0)unset($w['bankLoans'][$id]);else $w['bankLoans'][$id]=$loan;
- kf_audit($w,'bank-payment',$id,'Погашение кредита клуба',-$amount);
- kf_calendar_mail($w,$id,'bank-pay-'.$loan['id'].'-'.$i,$left?'Платёж по кредиту':'Кредит полностью погашен',
-  'Из бюджета списано '.$amount.' KC.'.($left?' Остаток '.$left.' KC. Следующий платёж в день '.$loan['schedule'][$i+1]['day'].'.':' Долга перед банком нет.'));
-}
-function kf_bank_day(array &$w): void {
- $day=kf_clock($w);
- foreach(array_keys($w['bankLoans']??[]) as $id){
-  if(kf_club_live($w,$id))continue;
-  $uid=$w['clubs'][$id]['owner']??null;
-  if($uid===null||!kf_owner_president($w,$id,$uid))continue;
-  while(isset($w['bankLoans'][$id])){
-   $loan=$w['bankLoans'][$id];$due=$loan['schedule'][$loan['index']];$date=$due['day'];$amount=$due['amount'];
-   $key=$loan['id'].'-'.$loan['index'];
-   if($day===$date-2)kf_calendar_mail($w,$id,'bank-soon-'.$key,'Скоро платёж по кредиту','В день '.$date.' со счёта клуба спишется '.$amount.' KC.');
-   if($day<$date)break;
-   if(kf_balance($w,$id)>=$amount){kf_bank_pay($w,$id);continue;}
-   $deadline=$date+$loan['grace'];
-   if(!isset($loan['overdueSince'])){
-    $w['bankLoans'][$id]['overdueSince']=$date;
-    kf_calendar_mail($w,$id,'bank-due-'.$key,'Просрочка по кредиту','Нужно '.$amount.' KC. Если к началу дня '.$deadline.' денег по-прежнему не хватит, банк заберёт клуб. Проверка баланса каждый игровой день.');
-   }
-   if($day===$deadline-2)kf_calendar_mail($w,$id,'bank-final-'.$key,'До банкротства два игровых дня','Для сохранения клуба внеси платёж '.$amount.' KC в разделе «Бизнес → Банки» до дня '.$deadline.'.');
-   if($day>=$deadline)kf_bank_takeover($w,$id,$uid);
-   break;
-  }
- }
-}
-function kf_bank_takeover(array &$w,string $id,string $uid,bool $restart=true): void {
- $loan=$w['bankLoans'][$id]??null;$remaining=$loan?$loan['total']-$loan['paid']:0;
- $debt=$remaining+array_sum(array_column($w['employees'][$id]??[],'arrears'));
+function kf_bank_takeover(array &$w,string $id,string $uid): void {
+ $debt=array_sum(array_column($w['employees'][$id]??[],'arrears'));
  $name=$w['clubs'][$id]['name'];
  $w['bankruptcies'][]=['club'=>$id,'name'=>$name,'season'=>$w['season'],'round'=>$w['round'],'day'=>kf_clock($w),'debt'=>$debt,'balance'=>kf_balance($w,$id)];
  $w['bankruptcies']=array_slice($w['bankruptcies'],-200);
- unset($w['bankLoans'][$id]);
  kf_audit($w,'bankruptcy',$id,'Клуб перешёл банку · задолженность '.$debt.' KC');
  kf_release_manager($w,$uid,false);
  $w['clubs'][$id]['bankOwned']=true;
  unset($w['clubs'][$id]['bankrupt'],$w['foundedBackups'][$id]);
- if($restart)$w['bankRestart'][$uid]=['club'=>$id,'season'=>$w['season'],'day'=>kf_clock($w)];
+ $w['bankRestart'][$uid]=['club'=>$id,'season'=>$w['season'],'day'=>kf_clock($w)];
  kf_manager_mail($w,$uid,'bankruptcy-'.$id.'-'.$w['season'].'-'.kf_clock($w),'Клуб перешёл банку',
-  '«'.$name.'» продолжает чемпионат с прежним составом и результатами. Личный счёт и опыт сохранены.'.($restart?' Через профиль можно создать клуб в низшем дивизионе без требования к личному балансу.':''));
+  '«'.$name.'» продолжает чемпионат с прежним составом и результатами. Личный счёт и опыт сохранены. Через профиль можно создать клуб в низшем дивизионе без требования к личному балансу.');
 }
 function kf_bankruptcy(array &$w,string $id,string $uid,array $v): void {
  if(!kf_owner_president($w,$id,$uid)||($v['confirm']??null)!=='BANKRUPTCY'||kf_club_live($w,$id))throw new DomainException('Требуется подтверждение президента после матча.');
  $debt=array_sum(array_column($w['employees'][$id]??[],'arrears'));
- $loan=$w['bankLoans'][$id]??null;
- if(isset($loan['overdueSince']))$debt+=$loan['schedule'][$loan['index']]['amount'];
  if(kf_balance($w,$id)>0&&$debt<=kf_balance($w,$id))throw new DomainException('Банкротство доступно при исчерпании бюджета или непокрытой задолженности.');
  kf_bank_takeover($w,$id,$uid);
 }
 function kf_bank_legacy(array &$w): bool {
  $changed=false;
+ // Retire any short-lived 1.0.216 schedules without extra debits or seizures.
+ if(isset($w['bankLoans'])){
+  foreach($w['bankLoans'] as $id=>$item){
+   $w['retiredBankAgreements'][$item['id']]=['club'=>$id,'record'=>$item];
+   kf_calendar_mail($w,$id,'bank-closed-'.$item['id'],'График платежей отменён','Клубные кредиты отключены. Новых списаний по договору не будет.');
+  }
+  unset($w['bankLoans']);$changed=true;
+ }
  foreach($w['clubs'] as $id=>$club)if(!empty($club['bankrupt'])&&$club['owner']===null){
   unset($w['clubs'][$id]['bankrupt']);$w['clubs'][$id]['bankOwned']=true;$changed=true;
  }
@@ -787,7 +705,7 @@ function kf_finance_summary(array $w,string $id): array {
 function kf_audit(array &$w,string $type,string $club,string $detail,int $amount=0): void {
  // Only turnover from game operations. Personal gifts and payment orders are outside this report.
  $bucket=match($type){
-  'bank-credit'=>'credit','bank-payment'=>'repayment','season-funding'=>'funding','player-fine'=>'fines','player-bonus'=>'playerBonuses',
+  'paid-kc'=>'topup','season-funding'=>'funding','player-fine'=>'fines','player-bonus'=>'playerBonuses',
   'match-income'=>'matches','stadium-gate'=>'tickets','hotel'=>'hotel','prize'=>'prizes',
   'transfer-sale','world-prospect'=>'market','purchase'=>'shop','market-refund','tournament-refund'=>'refund',
   'career-spend'=>match(true){
@@ -979,7 +897,7 @@ function kf_stadium_public(array $w,string $id,string $uid,array $rows,array $yo
   'youth'=>kf_stadium_attendance($w,$id,$youthRows,true)+['last'=>$w['stadiums'][$id]['youthLast']??null],
   'catalog'=>array_map(fn($size,$price)=>['capacity'=>$size,'price'=>$price],array_keys(kf_stadium_catalog()),array_values(kf_stadium_catalog()))];
 }
-function kf_store_public(array $w,?string $uid): array {$id=kf_mine($w,$uid);return ['divisionNames'=>$w['divisionNames']??KF_NAMES,'shop'=>array_values(array_map(function($p){if(isset($p['player']))$p['player']=kf_player_nationality($p['player']);return $p;},array_filter($w['shop']??[],fn($p)=>$p['active']))),'employment'=>kf_employment_public($w,$uid),'profession'=>$id?kf_user_role($w,$id,$uid):null,'careerRank'=>kf_career_rank((int)($w['managers'][$uid]['xp']??0)),'canFound'=>kf_career_can_found($w,$uid),'restart'=>kf_bank_restart($w,$uid),'bank'=>$id?kf_bank_public($w,$id,$uid):null,'finance'=>$id?kf_finance_summary($w,$id):null,'managerPromotion'=>$id&&kf_user_role($w,$id,$uid)==='coach'&&!isset($w['employees'][$id]['manager'])?KF_MANAGER_PROMOTION_PRICE:null,'staffCandidates'=>$id?array_reduce($w['shop']??[],function($out,$p)use($w,$id){if(!empty($p['active'])&&in_array($p['type'],['club-manager','coach-main','coach-youth','coach-keeper'],true))$out[$p['id']]=kf_staff_candidates($w,$id,$p);return $out;},[]):[],'contracts'=>kf_contract_public($w,$uid),'coaches'=>$id?($w['clubs'][$id]['coaches']??[]):[],'taskCatalog'=>kf_task_catalog(),'staffTasks'=>$id?($w['clubs'][$id]['staffTasks']??[]):[],'staffRequests'=>$id&&kf_owner_president($w,$id,$uid)?array_map(function($q){unset($q['owner'],$q['data'],$q['nextNotify']);return $q;},kf_staff_requests($w,$id)):[],'telegram'=>$id&&kf_owner_president($w,$id,$uid)?kf_telegram_public($w,$uid):null,'presidentPrice'=>kf_president_price($w),'president'=>$id?kf_owner_president($w,$id,$uid):false,'clubManager'=>$id&&kf_owner_president($w,$id,$uid)?($w['clubs'][$id]['clubManager']??null):null,'wallet'=>$id?kf_balance($w,$id):null,'inventory'=>$id?($w['inventory'][$id]??['logos'=>0,'kits'=>[]]):null,'playerCount'=>80*23+array_sum(array_map('count',$w['extraPlayers']??[]))];}
+function kf_store_public(array $w,?string $uid): array {$id=kf_mine($w,$uid);return ['divisionNames'=>$w['divisionNames']??KF_NAMES,'shop'=>array_values(array_map(function($p){if(isset($p['player']))$p['player']=kf_player_nationality($p['player']);return $p;},array_filter($w['shop']??[],fn($p)=>$p['active']))),'employment'=>kf_employment_public($w,$uid),'profession'=>$id?kf_user_role($w,$id,$uid):null,'careerRank'=>kf_career_rank((int)($w['managers'][$uid]['xp']??0)),'canFound'=>kf_career_can_found($w,$uid),'restart'=>kf_bank_restart($w,$uid),'canTopUp'=>$id!==null&&($w['clubs'][$id]['owner']??null)===$uid,'finance'=>$id?kf_finance_summary($w,$id):null,'managerPromotion'=>$id&&kf_user_role($w,$id,$uid)==='coach'&&!isset($w['employees'][$id]['manager'])?KF_MANAGER_PROMOTION_PRICE:null,'staffCandidates'=>$id?array_reduce($w['shop']??[],function($out,$p)use($w,$id){if(!empty($p['active'])&&in_array($p['type'],['club-manager','coach-main','coach-youth','coach-keeper'],true))$out[$p['id']]=kf_staff_candidates($w,$id,$p);return $out;},[]):[],'contracts'=>kf_contract_public($w,$uid),'coaches'=>$id?($w['clubs'][$id]['coaches']??[]):[],'taskCatalog'=>kf_task_catalog(),'staffTasks'=>$id?($w['clubs'][$id]['staffTasks']??[]):[],'staffRequests'=>$id&&kf_owner_president($w,$id,$uid)?array_map(function($q){unset($q['owner'],$q['data'],$q['nextNotify']);return $q;},kf_staff_requests($w,$id)):[],'telegram'=>$id&&kf_owner_president($w,$id,$uid)?kf_telegram_public($w,$uid):null,'presidentPrice'=>kf_president_price($w),'president'=>$id?kf_owner_president($w,$id,$uid):false,'clubManager'=>$id&&kf_owner_president($w,$id,$uid)?($w['clubs'][$id]['clubManager']??null):null,'wallet'=>$id?kf_balance($w,$id):null,'inventory'=>$id?($w['inventory'][$id]??['logos'=>0,'kits'=>[]]):null,'playerCount'=>80*23+array_sum(array_map('count',$w['extraPlayers']??[]))];}
 function kf_admin_view(array $w): array {$clubs=[];foreach($w['clubs'] as $id=>$c){$c['balance']=kf_balance($w,$id);$c['managed']=$c['owner']!==null;unset($c['owner'],$c['origin'],$c['logo']);$clubs[]=$c;}return ['calendar'=>kf_calendar_public($w),'economy'=>kf_economy($w),'trainingCatalog'=>kf_training_catalog($w),'extraTournaments'=>kf_extra_public($w),'clubs'=>$clubs,'divisions'=>$w['divisionNames'],'shop'=>array_values($w['shop']),'audit'=>array_reverse(array_slice($w['audit'],-100)),'season'=>$w['season'],'round'=>$w['round']];}
 
 function kf_world_prospects(array $w): array {$pools=json_decode('[["Бразилия","BR","Лукас Тиаго Рафаэл Габриэл Винисиус Матеус","Силва Сантос Коста Алмейда Рибейро Перейра"],["Аргентина","AR","Матео Хоакин Томас Николас Леандро Хулиан","Феррейра Гомес Соса Ромеро Молина Перес"],["Испания","ES","Альваро Даниэль Марк Пабло Уго Диего","Гарсия Лопес Мартин Руис Торрес Наварро"],["Франция","FR","Луи Тео Жюль Антуан Максим Ноа","Дюран Лоран Моро Лефевр Ришар Бернар"],["Германия","DE","Лукас Феликс Йонас Леон Эмиль Никлас","Мюллер Вебер Вагнер Фишер Келлер Беккер"],["Англия","GB","Оливер Джеймс Джек Итан Ноа Чарли","Уилсон Тейлор Браун Кларк Уокер Рид"],["Италия","IT","Лоренцо Маттео Марко Андреа Лука Федерико","Росси Риччи Конти Марино Феррари Галли"],["Португалия","PT","Диогу Жуан Рубен Тиаго Андре Педру","Силва Соареш Феррейра Карвалью Кошта Пинту"],["Нидерланды","NL","Дан Сем Лукас Юри Йорис Том","Де Врис Янсен Баккер Виссер Смит Бос"],["Япония","JP","Харуто Рэн Юто Такуми Кайто Сота","Танака Сато Кобаяси Ито Накамура Ямамото"],["Марокко","MA","Амир Юсеф Амин Анас Омар Хамза","Бенали Идрисси Амрани Тази Мансури Алауи"],["Сенегал","SN","Мамаду Ибраима Мусса Шейх Абду Исса","Диоп Ндиайе Фаль Сарр Гейе Ба"],["Нигерия","NG","Чиди Эмека Виктор Икенна Самуэль Даниэль","Океке Адееми Балогун Оби Уче Окоро"],["Турция","TR","Эмир Арда Керем Бурак Мерт Озан","Йылмаз Кая Демир Челик Акын Айдын"],["Россия","RU","Александр Артём Максим Иван Никита Тимур","Соколов Орлов Волков Морозов Кузнецов Попов"],["Южная Корея","KR","Минджун Джихун Хёнджун Сону Минхо Чжину","Ким Ли Пак Чхве Чон Хан"]]',true,512,JSON_THROW_ON_ERROR);$out=[];$claimed=$w['worldProspectSigned']??[];$cycle=$w['season'];for($i=0;$i<96;$i++){$id='world-v2-'.$cycle.'-p'.($i+1);if(isset($claimed[$id]))continue;$key=$w['seed'].'|'.$id;[$countryName,$country,$first,$last]=$pools[$i%count($pools)];$first=explode(' ',$first);$last=explode(' ',$last);$position=['ВРТ','ЗАЩ','ПЗ','НАП'][($i+(int)$w['season'])%4];$age=14+kf_rand($key.'age',7);$elite=$i===95;$base=$elite?80+kf_rand($key.'rating',13):25+kf_rand($key.'rating',51);$potential=$elite?min(99,$base+3+kf_rand($key.'pot',7)):min(89,$base+8+kf_rand($key.'pot',17));$weights=['ВРТ'=>['keeping'=>6,'passing'=>1,'stamina'=>1],'ЗАЩ'=>['defense'=>5,'pace'=>2,'passing'=>2,'stamina'=>1],'ПЗ'=>['passing'=>4,'dribbling'=>2,'defense'=>2,'attack'=>1,'stamina'=>1],'НАП'=>['attack'=>5,'dribbling'=>2,'pace'=>2,'stamina'=>1]][$position];$skills=[];$sum=0;foreach(['attack','defense','dribbling','passing','pace','stamina','keeping'] as $k){$skills[$k]=$k==='keeping'&&$position!=='ВРТ'?8+kf_rand($key.$k,13):(isset($weights[$k])?($elite?$base:max(8,min(79,$potential,$base+kf_rand($key.$k,9)-4))):max(8,min($potential,$base-14+kf_rand($key.$k,15))));$sum+=$skills[$k]*($weights[$k]??0);}$rating=(int)round($sum/array_sum($weights));$price=max(35,(int)ceil((20+$rating*1.5+max(0,$potential-$rating)*.9+($age<=21?20:($age>=30?-15:0)))*($age<=21?1.12:($age>=30?.82:1))*(.65+$rating/100)/5)*5);if($elite)$price=max(2000,$price*8);$out[]=['annualTalent'=>$elite,'id'=>$id,'name'=>$first[kf_rand($key.'first',count($first))].' '.$last[kf_rand($key.'last',count($last))],'country'=>$country,'countryName'=>$countryName,'position'=>$position,'age'=>$age,'rating'=>$rating,'potential'=>$potential,'skills'=>$skills,'price'=>$price];}return $out;}
