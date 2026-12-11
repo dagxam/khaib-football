@@ -283,3 +283,76 @@ $changed=$initial;$changed[4]=$bench[0]['id'];
 kf_live_adjust($matchWorld,$uid,['event'=>$matchWorld['event']['id'],'style'=>'balanced','lineup'=>$changed],1030);
 ck($match['live']['adjusted'][$home]['in']===[$bench[0]['id']],'legal substitution replaces a single player');
 echo "PASS live discipline visibility and substitution restrictions\n";
+
+$w=kf_init('club-economy-v5');kf_store_init($w);kf_enable_shared_career($w);
+$id='kf-5-01';$owner='2081';$manager='2082';$coach='2083';kf_claim($w,$owner,$id);$w['wallets'][$id]=60000;
+kf_become_president($w,$id,['price'=>kf_president_price($w)]);
+foreach(['manager'=>$manager,'coach'=>$coach] as $role=>$uid){
+ kf_employment_invite($w,$id,$owner,$uid,$role,['role'=>$role,'salaryKC'=>20,'seasons'=>2,'target'=>8]);
+ kf_employment_reply($w,$uid,['id'=>array_key_last($w['employmentOffers']),'accept'=>true]);
+}
+$day=0;$w['calendar']=kf_calendar_state($w);
+$old=$w;$old['shopVersion']=4;unset($old['shop']['coach-keeper-red']);$old['economy']=['matchWin'=>145,'matchDraw'=>30,'trainingPrices'=>['team-session'=>180,'player-attack'=>123]];
+ck(kf_store_init($old)&&!kf_store_init($old)&&isset($old['shop']['coach-keeper-red'])&&kf_economy($old)['matchWin']===145&&kf_economy($old)['matchDraw']===50&&kf_training_catalog($old)['team-session']['price']===120&&kf_training_catalog($old)['player-attack']['price']===123,'catalogue migration preserves custom rates');
+$before=kf_balance($w,$id);$stars=['stars'=>1,'price'=>1000];
+try{kf_hotel_buy($w,$coach,$stars);throw new RuntimeException('coach hotel purchase');}catch(DomainException $e){}
+$q=kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'business','action'=>'hotel-buy','selection'=>$stars]);
+kf_board_reply($w,$id,$owner,['id'=>$q,'accept'=>true]);
+kf_hotel_day($w);ck(kf_balance($w,$id)===$before-1000,'no same-day yield');
+foreach(kf_hotel_catalog() as $tier=>[$value,$yield]){
+ if($tier>1){
+  $quote=kf_hotel_public($w,$id,$owner)['catalog'][$tier-1];
+  kf_hotel_buy($w,$owner,['stars'=>$tier,'price'=>$quote['price']]);
+ }
+ $w['calendar']['day']=++$day;$cash=kf_balance($w,$id);kf_hotel_day($w);kf_hotel_day($w);
+ ck(kf_balance($w,$id)===$cash+$yield,'one hotel payment per game day');
+ ck(kf_balance($w,$id)===$before-$value+$w['hotels'][$id]['total'],'only upgrade difference charged');
+}
+try{kf_hotel_buy($w,$owner,$stars);throw new RuntimeException('hotel downgrade');}catch(DomainException $e){}
+kf_calendar_control($w,['mode'=>'start'],1000);$next=kf_dashboard_next($w,$coach);
+ck($next['next']['day']===9&&$next['next']['at']===1480&&$next['youthNext']['day']===8&&$next['youthNext']['at']===1360,'match days and clock use the same timeline');
+kf_calendar_tick($w,1120);$cash=kf_balance($w,$id);kf_calendar_control($w,['mode'=>'pause'],1121);kf_tick($w,9000);
+ck(kf_balance($w,$id)===$cash,'pause freezes business income');
+echo "PASS five hotel tiers, president approval, upgrade prices, daily income and fixture times\n";
+foreach(['team-session','player-keeping'] as $key){
+ $course=kf_training_catalog($w)[$key];$v=['mode'=>'buy','scope'=>$course['scope'],'skill'=>$course['skill'],'expectedPrice'=>$course['price'],'quantity'=>2];
+ kf_employee_guard($w,$id,$coach,'train',$v);kf_training($w,$id,$v);ck(kf_training_inventory($w,$id)[$key]===2,'employed coach buys sessions');
+}
+foreach([$owner,$manager,$coach] as $uid){
+ $copy=$w;
+ foreach(['coach-keeper-green','coach-youth-green'] as $pid){
+  $p=$copy['shop'][$pid];$candidate=kf_staff_candidates($copy,$id,$p)[1];$cash=kf_balance($copy,$id);
+  $v=['product'=>$pid,'expectedPrice'=>$p['price'],'candidate'=>$candidate['id']];
+  kf_employee_guard($copy,$id,$uid,'purchase',$v);kf_specialist_hire($copy,$id,$uid,$v);
+  ck(kf_balance($copy,$id)===$cash-$p['price']&&$copy['clubs'][$id]['coaches'][explode('-',$pid)[1]]['profile']===$candidate,'all three roles hire their selected specialist');
+  try{kf_specialist_hire($copy,$id,$uid,$v);throw new RuntimeException('duplicate hire');}catch(DomainException $e){}
+ }
+}
+try{kf_employee_guard($w,$id,$coach,'purchase',['product'=>'coach-main-red']);throw new RuntimeException('coach granted general hiring');}catch(DomainException $e){}
+foreach([false,true] as $y){
+ $ps=$y?kf_youth_roster($copy,$id):kf_roster($copy,$id);$ps[0]['skills']['keeping']=30;$ps[1]['skills']['keeping']=25;$ps[2]['skills']['keeping']=$ps[2]['potential'];
+ kf_save_roster($copy,$id,$ps,$y);$copy['injuries'][$id][$ps[1]['id']]=['until'=>1000,'severity'=>'light'];
+ kf_keeper_prepare($copy,$id,$y,'test-prep');kf_keeper_prepare($copy,$id,$y,'test-prep');
+ $after=$y?kf_youth_roster($copy,$id):kf_roster($copy,$id);
+ ck($after[0]['skills']['keeping']===31&&$after[1]['skills']['keeping']===25&&$after[2]['skills']===$ps[2]['skills'],'keeper-only workload, injuries, caps and replay');
+ foreach($after as $i=>$p)if($p['position']!=='ВРТ')ck($p['skills']===$ps[$i]['skills'],'field players unchanged');
+}
+kf_staff_prepare($copy,$id,true,null,'auto-youth');ck(count($copy['youthTactics'][$id]['lineup'])===11,'automatic U19 team selection');
+echo "PASS coach course purchases, specialist access, U19 lineup and goalkeeper development\n";
+foreach([$coach,$manager] as $uid)$w['managers'][$uid]['xp']=80;
+foreach([$id,$id,null,$id] as $i=>$winner){
+ $event=['id'=>'payout-'.$i,'type'=>'league','matches'=>[['winner'=>$winner,'home'=>$id,'away'=>'kf-5-02','humans'=>[$id]]]];
+ kf_manager_rewards($w,$event);$cash=kf_balance($w,$id);kf_manager_rewards($w,$event);ck(kf_balance($w,$id)===$cash,'no wage or match replay');
+}
+foreach([$coach,$manager] as $uid)ck($w['managers'][$uid]['contract']['streak']===1&&$w['managers'][$uid]['wallet']===(21*4+5)*5&&$w['managers'][$uid]['contract']['salary']===105,'level raise and one second-win bonus with reset');
+ck(!isset($w['managers'][$owner]['contract']['streak'])||!$w['managers'][$owner]['contract']['streak'],'no president streak');
+for($l=1;$l<5;$l++)foreach(['matchWin','matchDraw','matchLoss','bonus'] as $k)ck(kf_division_rates($w,$l)[$k]>kf_division_rates($w,$l+1)[$k],'division scaling');
+$solo=kf_init('head-coach-payroll');kf_store_init($solo);kf_enable_shared_career($solo);kf_career_claim($solo,'2091',$id);
+kf_employee_guard($solo,$id,'2091','train',['mode'=>'buy']);$solo['managers']['2091']['xp']=90;
+kf_manager_rewards($solo,$event);ck($solo['managers']['2091']['contract']['salary']===20&&$solo['managers']['2091']['wallet']===20,'career coach receives pay at new level');
+echo "PASS division payouts, level raises, funded streak bonuses and duplicate protection\n";
+$summary=kf_finance_summary($w,$id);
+ck($summary['income']['hotel']===$w['hotels'][$id]['total']&&$summary['expenses']['property']===25000&&$summary['expenses']['training']===400,'season costs and hotel yield');
+ck($summary['income']['matches']===350&&$summary['expenses']['payroll']>0,'operating income and payroll totals');
+$w['season']++;ck(!kf_finance_summary($w,$id)['income'],'new financial period after rollover');
+echo "PASS club operating report and season reset\n";

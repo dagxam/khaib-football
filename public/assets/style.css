@@ -2395,3 +2395,60 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
 .restored-scorer-full > .restored-scorer {margin-block:0 4px;grid-template-columns:30px minmax(0,1fr) auto}
 .restored-panel-head > .scorers-show-all {font-size:12px;padding-inline:8px;border-radius:5px}
 .restored-panel-head > .scorers-show-all:hover {background:#314b32}
+
+/* Club business, fixtures and the coaching desk */
+.business-tabs {display:flex;gap:6px;margin:0 0 14px}
+.business-tabs button {min-width:120px}
+.hotel-office {display:grid;gap:16px;max-width:1450px;margin:auto}
+.hotel-summary,.division-summary {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:15px 20px;border:1px solid #477353;border-radius:14px;background:linear-gradient(112deg,#244934,#14291f)}
+.hotel-summary>div,.division-summary>div,.pay-summary {display:grid;gap:4px}
+.hotel-summary strong {font-variant-numeric:tabular-nums;font-size:clamp(16px,1.3vw,23px)}
+.hotel-summary>div:first-child strong,.hotel-card h3 {color:#ffd47c;letter-spacing:2px}
+.hotel-summary>div:nth-child(2) strong,.hotel-yield {color:#baf985}
+.hotel-catalog {display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.hotel-card {--hotel:#7ca58a;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;min-width:0;padding:0 14px 14px;border:1px solid #41614d;background:#192e24;border-radius:14px;overflow:hidden}
+.hotel-card[data-stars="2"] {--hotel:#60acbb}
+.hotel-card[data-stars="3"] {--hotel:#899adf}
+.hotel-card[data-stars="4"] {--hotel:#b58aca}
+.hotel-card[data-stars="5"] {--hotel:#ebbb6b}
+.hotel-card.is-current {border-color:#b1ec6e;box-shadow:inset 0 0 0 1px #a5e66e}
+.hotel-skyline {position:relative;display:flex;align-items:end;justify-content:center;isolation:isolate;width:calc(100% + 28px);height:clamp(94px,15vh,152px);background:radial-gradient(ellipse at 50% 130%,var(--hotel),transparent 82%),#14241f;border-bottom:3px solid #0e2019}
+.hotel-skyline:before {content:"";position:absolute;top:14%;right:12%;width:18px;height:18px;border-radius:50%;background:#fffadc;box-shadow:0 0 22px #fff4bb83;z-index:-1}
+.hotel-skyline i {position:relative;width:19%;box-sizing:border-box;background:linear-gradient(110deg,var(--hotel),#203f39);border-radius:3px 3px 0 0;box-shadow:5px 0 #122826;border-top:3px solid #fff4c4}
+.hotel-skyline i:before {content:"";position:absolute;inset:6px 5px 4px;background:repeating-linear-gradient(90deg,transparent 0 4px,#17312f 4px 8px),repeating-linear-gradient(0deg,#ffdf94 0 5px,#17312f 5px 10px)}
+.hotel-skyline i:nth-child(2) {width:27%;z-index:1;box-shadow:4px 0 #142e2b,-4px 0 #142e2b}
+.hotel-skyline i:nth-child(2):after {content:"";position:absolute;bottom:0;left:35%;width:30%;height:17%;background:#fbdfa7;border:3px solid #16332e;border-bottom:none}
+.hotel-card h3 {margin:5px 0 0;font-size:18px}
+.hotel-yield {font-size:clamp(17px,1.32vw,23px);line-height:1.1}
+.hotel-card small {font-size:12px}
+.hotel-price {font-size:16px;font-weight:800;border-top:1px solid #ffffff20;width:100%;margin-top:5px;padding-top:12px}
+.hotel-card button,.hotel-status {box-sizing:border-box;width:100%;margin-top:auto}
+.hotel-status {padding:10px 0;font-size:13px;color:#c0daca}
+.is-current .hotel-status {color:#baf985}
+.division-summary {margin:10px 0 14px;padding:10px 16px;font-size:13px}
+.division-summary p,.pay-summary {font-size:13px;line-height:1.45;margin:6px 0;color:#cbefb5}
+.fixture-kickoff {display:flex;gap:10px;justify-content:center;align-items:center;line-height:1.4;margin:6px auto 10px;font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,.9vw,16px)}
+.fixture-kickoff strong {color:#bafa78}
+.fixture-kickoff span {padding-left:10px;border-left:1px solid #699775}
+.club-tactics-head .tactics-discipline {display:flex;align-items:center;justify-content:center;gap:6px}
+.club-tactics-head .tactics-discipline-stat {--signal:#ffcf58;display:grid;grid-template-columns:17px auto;grid-template-rows:auto auto;gap:1px 5px;align-items:center;background:linear-gradient(115deg,#162d24,#18281f);border:1px solid #ffffff1e;border-radius:10px;padding:5px 11px;text-align:left;min-width:66px}
+.club-tactics-head .tactics-discipline-stat[data-kind="red"] {--signal:#ff767a}
+.club-tactics-head .tactics-discipline-stat[data-kind="injuries"] {--signal:#ff8b93}
+.club-tactics-head .tactics-discipline-stat b {color:var(--signal);font-weight:850;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
+.club-tactics-head .tactics-discipline-stat small {color:#dce8df;line-height:1.1;font-size:11px}
+.club-tactics-head .tactics-discipline-stat i {grid-row:1/3;background:var(--signal);width:12px;height:17px;border-radius:2px;box-shadow:1px 2px 0 #07150d;transform:rotate(-10deg)}
+.club-tactics-head .tactics-discipline-stat[data-kind="injuries"] i {height:16px;width:16px;transform:none;clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%)}
+.club-tactics-head .tactics-discipline-stat[data-kind="injuries"] i:after {content:none}
+.dashboard-staff-body:has(>.restored-med-row:nth-child(4):last-child):not(:has(.restored-med-summary,p)) {grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.restored-dashboard .dashboard-staff-body:has(>.restored-med-row:first-child) .restored-med-row {padding:5px 7px;min-width:0}
+.restored-dashboard .dashboard-staff-body:has(>.restored-med-row:first-child) .restored-med-row strong {font-size:clamp(11px,.76vw,15px);white-space:normal;line-height:1.1}
+@media(max-width:1050px){.hotel-catalog{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}.club-tactics-head .tactics-discipline-stat{padding:4px 6px;min-width:58px}.club-tactics-head .tactics-discipline{gap:3px}}
+@media(max-width:660px){.hotel-summary{display:grid;grid-template-columns:1fr 1fr}.hotel-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.hotel-card{padding:0 7px 10px}.hotel-card h3{letter-spacing:0;font-size:16px}.club-tactics-head .tactics-discipline{order:6;width:100%}.club-tactics-head .tactics-discipline-stat{flex:1;justify-content:center}}
+.finance-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-block:16px}
+.finance-column{--bar:#95eeb0;padding:16px 20px;border:1px solid #41614d;border-radius:12px;background:#1a3026}
+.finance-column[data-side="expenses"]{--bar:#f4b77a}
+.finance-column h3{margin:0 0 10px;color:var(--bar)}
+.finance-line{display:flex;justify-content:space-between;gap:12px;border-radius:2px;line-height:2.5;background:linear-gradient(to right,var(--bar) var(--share),#344d41 var(--share)) bottom/100% 2px no-repeat}
+.finance-line b{font-variant-numeric:tabular-nums}
+.business-tabs{flex-wrap:wrap}
+
