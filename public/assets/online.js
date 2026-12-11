@@ -1003,7 +1003,7 @@ function scoutHireDialog(t){
  const approvers=needsApprover?(world.store?.leadership?.people||[]).filter(p=>p.options?.['scout-shop']):[];
  let to;
  storeDialog('Найм скаута',f=>{
-  f.append(node('h3','','Скаут · '+t.name),node('p','muted small','Разовый найм. Отдельная оплата каждой экспедиции.'));
+  f.append(node('h3','','Скаут · '+t.name),node('p','muted small','Найм оплачивается один раз. Каждый вылет стоит '+scoutFareRange(t)+' в зависимости от региона.'));
   purchaseQuantity(f,t.hire,1);
   if(needsApprover){
    const label=node('label','','Кому отправить заявку');to=node('select');to.required=true;
@@ -1026,7 +1026,7 @@ function scoutShop(root){
  section.append(node('h3','','Скауты'));
  for(const t of network.tiers){
   const hired=network.hired.includes(t.id),card=node('article','store-scout-card'),label=node('div'),requesting=!!boardSelection||careerRole()==='coach';
-  label.append(node('strong','','Скаут · '+t.name.toLowerCase()),node('small','muted',scoutDuration(t)+' · вылет '+marketMoney(t.fee)));
+  label.append(node('strong','','Скаут · '+t.name.toLowerCase()),node('small','muted',scoutDuration(t)+' · вылет '+scoutFareRange(t)));
   const buy=button(hired?'В штате':requesting?'Запросить найм':'Нанять',()=>scoutHireDialog(t),false);
   buy.disabled=hired||world.store.wallet<t.hire;
   const footer=node('div','store-scout-price');footer.append(node('strong','',marketMoney(t.hire)),buy);
@@ -1497,6 +1497,13 @@ function squadMoveDialog(p,youth){
 }
 
 function scoutTermLabel(x){if(x.signed)return 'Подписан в U19';return ({new:'Доступен для предложения',accepted:'Готов подписать',premium:'Требует доплату',consider:'Хочет подумать',waiting:'Ожидаем ответ',refused:'Отказался'})[x.terms?.state]||'Уточняем условия';}
+function scoutCountryCount(n){const form=new Intl.PluralRules('ru').select(n);return n+' '+(form==='one'?'страна':form==='few'?'страны':'стран');}
+function scoutTripFee(t,region){return t.regionFees?.[region]??t.fee;}
+function scoutFareRange(t){
+ const fares=Object.values(t.regionFees||{});if(!fares.length)return marketMoney(t.fee);
+ const low=Math.min(...fares),high=Math.max(...fares);
+ return low===high?marketMoney(low):low.toLocaleString('ru-RU')+'–'+marketMoney(high);
+}
 function scoutDuration(t){if(world.scoutNetwork?.instant)return 'отчёт сразу';return t.minDays+'–'+t.maxDays+' игр. дн.';}
 function scoutProfile(m,x){
  const p=x.player,terms=x.terms||{},state=terms.state||'new';
@@ -1543,15 +1550,56 @@ function scoutPanel(){
  const s=scoutState,root=node('section','scout-network'),intro=node('div','scout-network-head'),title=node('div'),balance=node('div','scout-wallet');
  title.append(node('p','eyebrow','KHAIB / GLOBAL SCOUTING'),node('h2','','Поиск молодых талантов'),node('p','muted small',data.instant?'Все скауты в штате. Отчёт приходит сразу после отправки.':'Выбери специалиста, страну и амплуа. Поиск занимает 2–7 игровых дней. С полным штатом отчёт приходит сразу.'));balance.append(node('small','muted','БЮДЖЕТ КЛУБА'),node('strong','',marketMoney(world.store.wallet)),node('small','muted','U19 · '+world.development.youth.length+'/30'));intro.append(title,balance);root.append(intro);
  const tiers=node('div','scout-tier-grid'),tierTitle=node('h3','','1. Выбери скаута');root.append(tierTitle,tiers);
- const active=()=>data.missions.filter(m=>m.status==='active');const assignedToday=()=>data.missions.filter(m=>m.startDay===data.day);const route=node('div','scout-route'),regionGrid=node('div','scout-region-grid'),countryGrid=node('div','scout-country-grid'),search=node('input','scout-country-search'),roleBox=node('div','scout-role-grid'),summary=node('div','scout-dispatch'),send=button('Отправить скаута',()=>{const t=data.tiers.find(t=>t.id===s.tier);if(!t)return;if(!data.hired?.includes(t.id)){shopGroup='scouts';navigateClub('shop');return;}storeDialog('Скаутская экспедиция',f=>{f.append(scoutCountryLabel(s.country,t.name+' · '),node('p','',marketMoney(t.fee)+' · '+scoutDuration(t)+' · '+(s.role?marketRole(s.role):'Все амплуа')),node('p','muted small',data.instant?'Все три скаута в штате. После оплаты игрок появится в отчёте сразу.':'Оплата вылета списывается сразу. Когда скаут вернётся, отчёт появится в почте клуба.'));},()=>act('scout-send',{tier:t.id,country:s.country,role:s.role,price:t.fee}),{submit:'Отправить'});});
- function update(){const t=data.tiers.find(t=>t.id===s.tier)||data.tiers[0];for(const b of tiers.children)b.setAttribute('aria-pressed',String(b.dataset.tier===s.tier));for(const b of regionGrid.children)b.setAttribute('aria-pressed',String(b.dataset.region===s.region));for(const b of countryGrid.children)b.setAttribute('aria-pressed',String(b.dataset.country===s.country));for(const b of roleBox.children)b.setAttribute('aria-pressed',String(b.dataset.role===s.role));summary.replaceChildren();const details=node('div');details.append(scoutCountryLabel(s.country,t.name+' → '),node('small','muted','Рейтинг '+t.min+'–'+t.max+' · 14–16 лет · '+scoutDuration(t)+' · до '+t.count+' игроков'));const hired=data.hired?.includes(t.id);summary.append(details,node('strong','scout-dispatch-price',marketMoney(hired?t.fee:t.hire)),send);const origin=node('div','scout-route-point'),destination=node('div','scout-route-point'),flight=node('div','scout-route-line');origin.append(clubCrest(club(world.mine)),node('span','',club(world.mine).name));destination.append(scoutFlag(s.country),node('span','',scoutCountry(s.country)));flight.append(node('span','','✈'));route.replaceChildren(origin,flight,destination);const busyTier=active().some(m=>m.tier===s.tier);const sentToday=assignedToday().some(m=>m.tier===t.id);send.disabled=busyTier||(hired&&(sentToday||world.store.wallet<t.fee||world.development.youth.length>=30));send.textContent=busyTier?'Скаут в пути':sentToday?'Отчёт получен':!hired?'Открыть магазин':world.store.wallet<t.fee?'Недостаточно KC':world.development.youth.length>=30?'U19 заполнен':'Отправить скаута';}
- for(const t of data.tiers){const b=node('button','scout-tier-card');b.type='button';b.dataset.tier=t.id;const badge=node('span','scout-tier-emblem',({basic:'I',pro:'II',elite:'III'})[t.id]),info=node('div');info.append(node('strong','',t.name),node('small','','Рейтинг '+t.min+'–'+t.max),node('small','muted','Вылет '+marketMoney(t.fee)+' · '+scoutDuration(t)));b.append(badge,info,node('b','scout-tier-price',data.hired?.includes(t.id)?'Нанят':marketMoney(t.hire)),node('span','scout-tier-status',active().some(m=>m.tier===t.id)?'В пути':data.hired?.includes(t.id)?'Свободен':'Требуется найм'));b.onclick=()=>{s.tier=t.id;update();};tiers.append(b);}
- const geo=node('div','scout-geography'),geoLeft=node('div','scout-region-panel'),geoRight=node('div','scout-country-panel');geoLeft.append(node('h3','','2. Направление'),node('p','muted small','Выбери часть света'),regionGrid);geoRight.append(node('h3','','3. Страна'),search,countryGrid);geo.append(geoLeft,geoRight);root.append(geo);
+ const active=()=>data.missions.filter(m=>m.status==='active');
+ const assignedToday=()=>data.missions.filter(m=>m.startDay===data.day);
+ const route=node('div','scout-route'),regionGrid=node('div','scout-region-grid'),countryGrid=node('div','scout-country-grid'),search=node('input','scout-country-search'),roleBox=node('div','scout-role-grid'),summary=node('div','scout-dispatch');
+ const send=button('Отправить скаута',()=>{
+  const t=data.tiers.find(t=>t.id===s.tier);if(!t)return;
+  if(!data.hired?.includes(t.id)){shopGroup='scouts';navigateClub('shop');return;}
+  const {country,region,role}=s,price=scoutTripFee(t,region);
+  storeDialog('Скаутская экспедиция',f=>{
+   f.append(scoutCountryLabel(country,scoutRegions[region]+' · '),
+    node('p','muted small',t.name+' · '+(role?marketRole(role):'Все амплуа')+' · '+scoutDuration(t)));
+   const bill=node('div','scout-trip-bill');
+   for(const [label,cost] of [['Вылет',price],['Останется в бюджете',world.store.wallet-price]]){
+    const row=node('div');row.append(node('span','',label),node('strong','',marketMoney(cost)));bill.append(row);
+   }
+   f.append(bill,node('p','muted small',data.instant?'Все три скаута в штате. Отчёт придёт сразу после оплаты.':'Оплата спишется сразу. Отчёт придёт в почту клуба после возвращения скаута.'));
+  },()=>act('scout-send',{tier:t.id,country,role,price}),{submit:'Отправить за '+marketMoney(price)});
+ });
+ function update(){
+  const t=data.tiers.find(t=>t.id===s.tier)||data.tiers[0],fee=scoutTripFee(t,s.region);
+  for(const b of tiers.children){
+   const tier=data.tiers.find(x=>x.id===b.dataset.tier);
+   b.setAttribute('aria-pressed',String(tier.id===t.id));
+   b.querySelector('.scout-tier-fare').textContent='Вылет '+marketMoney(scoutTripFee(tier,s.region))+' · '+scoutDuration(tier);
+  }
+  for(const b of regionGrid.children){
+   const key=b.dataset.region,amount=scoutTripFee(t,key);
+   b.setAttribute('aria-pressed',String(key===s.region));
+   b.querySelector('.scout-region-fare').textContent=marketMoney(amount);
+   b.title=scoutRegions[key]+' · '+t.name+' · '+marketMoney(amount);
+  }
+  for(const b of countryGrid.children)b.setAttribute('aria-pressed',String(b.dataset.country===s.country));
+  for(const b of roleBox.children)b.setAttribute('aria-pressed',String(b.dataset.role===s.role));
+  summary.replaceChildren();const details=node('div'),hired=data.hired?.includes(t.id);
+  details.append(scoutCountryLabel(s.country,t.name+' → '),node('small','muted',scoutRegions[s.region]+' · рейтинг '+t.min+'–'+t.max+' · 14–16 лет · '+scoutDuration(t)+' · до '+t.count+' игроков'));
+  const amount=node('strong','scout-dispatch-price','Вылет '+marketMoney(fee));amount.setAttribute('aria-live','polite');
+  summary.append(details,amount,send);
+  const origin=node('div','scout-route-point'),destination=node('div','scout-route-point'),flight=node('div','scout-route-line');
+  origin.append(clubCrest(club(world.mine)),node('span','',club(world.mine).name));
+  destination.append(scoutFlag(s.country),node('span','',scoutCountry(s.country)));flight.append(node('span','','✈'));route.replaceChildren(origin,flight,destination);
+  const busyTier=active().some(m=>m.tier===t.id),sentToday=assignedToday().some(m=>m.tier===t.id);
+  send.disabled=busyTier||(hired&&(sentToday||world.store.wallet<fee||world.development.youth.length>=30));
+  send.textContent=busyTier?'Скаут в пути':sentToday?'Отчёт получен':!hired?'Открыть магазин':world.store.wallet<fee?'Недостаточно KC':world.development.youth.length>=30?'U19 заполнен':'Отправить скаута';
+ }
+ for(const t of data.tiers){const b=node('button','scout-tier-card');b.type='button';b.dataset.tier=t.id;const badge=node('span','scout-tier-emblem',({basic:'I',pro:'II',elite:'III'})[t.id]),info=node('div');info.append(node('strong','',t.name),node('small','','Рейтинг '+t.min+'–'+t.max),node('small','muted scout-tier-fare'));b.append(badge,info,node('b','scout-tier-price',data.hired?.includes(t.id)?'Нанят':marketMoney(t.hire)),node('span','scout-tier-status',active().some(m=>m.tier===t.id)?'В пути':data.hired?.includes(t.id)?'Свободен':'Требуется найм'));b.onclick=()=>{s.tier=t.id;update();};tiers.append(b);}
+ const geo=node('div','scout-geography'),geoLeft=node('div','scout-region-panel'),geoRight=node('div','scout-country-panel');geoLeft.append(node('h3','','2. Направление'),node('p','muted small','Стоимость вылета выбранного скаута'),regionGrid);geoRight.append(node('h3','','3. Страна'),search,countryGrid);geo.append(geoLeft,geoRight);root.append(geo);
  search.type='search';search.placeholder='Найти страну в регионе';search.value=s.query;search.setAttribute('aria-label','Найти страну');
  function drawCountries(){countryGrid.replaceChildren();const q=s.query.toLowerCase().trim();for(const code of [...(data.regions[s.region]||[])].sort((a,b)=>scoutCountry(a).localeCompare(scoutCountry(b),'ru'))){const name=scoutCountry(code);if(q&&!name.toLowerCase().includes(q)&&!code.toLowerCase().includes(q))continue;const b=node('button','scout-country');b.type='button';b.dataset.country=code;const label=node('span','scout-country-text');label.append(node('strong','',name),node('small','',code));b.append(scoutFlag(code),label,node('span','scout-country-check','✓'));b.onclick=()=>{s.country=code;update();};countryGrid.append(b);}if(!countryGrid.children.length)countryGrid.append(node('p','muted small','Страны не найдены'));update();}
- for(const [key,codes] of Object.entries(data.regions)){const b=node('button','scout-region');b.type='button';b.dataset.region=key;b.append(node('span','scout-region-icon',scoutRegionIcons[key]||'◎'),node('strong','',scoutRegions[key]||key),node('small','muted',codes.length+' стран'));b.onclick=()=>{s.region=key;s.country=codes[0];s.query='';search.value='';drawCountries();};regionGrid.append(b);}
+ for(const [key,codes] of Object.entries(data.regions)){const b=node('button','scout-region');b.type='button';b.dataset.region=key;b.append(node('span','scout-region-icon',scoutRegionIcons[key]||'◎'),node('strong','',scoutRegions[key]||key),node('small','scout-region-meta',scoutCountryCount(codes.length)),node('span','scout-region-fare'));b.onclick=()=>{s.region=key;s.country=codes[0];s.query='';search.value='';drawCountries();};regionGrid.append(b);}
  search.oninput=()=>{s.query=search.value;drawCountries();};root.append(node('h3','','4. Амплуа'),roleBox);for(const role of ['','ВРТ','ЗАЩ','ПЗ','НАП']){const b=node('button','scout-role');b.type='button';b.dataset.role=role;b.append(marketFilterArt('role',role),node('span','',role?marketRole(role):'Все амплуа'));b.onclick=()=>{s.role=role;update();};roleBox.append(b);}root.append(summary,route);
- const tasks=node('section','scout-missions');tasks.append(node('h3','','Экспедиции и отчёты'));for(const m of [...data.missions].reverse()){const card=node('article','scout-mission');card.dataset.tier=m.tier;const t=data.tiers.find(t=>t.id===m.tier),h=node('div','scout-mission-head'),info=node('div');info.append(scoutCountryLabel(m.country),node('small','muted',(t?.name||m.tier)+' · '+(m.role?marketRole(m.role):'Все амплуа')));h.append(info,node('span','scout-mission-status',m.status==='active'?'В поиске':m.players.length?'Найдено: '+m.players.length:'Без результата'));card.append(h);
+ const tasks=node('section','scout-missions');tasks.append(node('h3','','Экспедиции и отчёты'));for(const m of [...data.missions].reverse()){const card=node('article','scout-mission');card.dataset.tier=m.tier;const t=data.tiers.find(t=>t.id===m.tier),h=node('div','scout-mission-head'),info=node('div');info.append(scoutCountryLabel(m.country),node('small','muted',(t?.name||m.tier)+' · '+(m.role?marketRole(m.role):'Все амплуа')+(m.fee!=null?' · Вылет '+marketMoney(m.fee):'')));h.append(info,node('span','scout-mission-status',m.status==='active'?'В поиске':m.players.length?'Найдено: '+m.players.length:'Без результата'));card.append(h);
  if(m.status==='active'){const progress=node('div','scout-progress'),fill=node('span');progress.append(fill);const count=node('p','muted small');if(Number.isFinite(m.dueDay)){const remaining=Math.max(0,m.dueDay-data.day),duration=Math.max(1,m.dueDay-m.startDay);fill.style.width=Math.max(0,Math.min(100,100*(1-remaining/duration)))+'%';count.textContent='Осталось '+remaining+' из '+duration+' игр. дн.';}else{const remaining=Math.max(0,m.until-(Date.now()/1000+serverOffset));fill.style.width=Math.max(0,Math.min(100,100*(1-remaining/Math.max(1,m.until-m.created))))+'%';count.textContent='Осталось '+scoutClock(remaining);count.dataset.scoutUntil=m.until;count.dataset.scoutCreated=m.created;}card.append(progress,count);}
  else{if(!m.players.length)card.append(node('p','scout-empty-report','Подходящие футболисты не найдены. Стоимость вылета '+marketMoney(m.fee)+' не возвращается.'));const players=node('div','scout-player-grid');for(const x of m.players){const p=x.player,b=node('button','scout-player');b.type='button';b.dataset.tier=ratingTier(p.rating);const info=node('div');info.append(playerName(p),node('small','muted',playerRole(p)+' · '+p.age+' лет · ПОТ '+p.potential));const status=node('small','scout-contract-tag',scoutTermLabel(x));status.dataset.state=x.signed?'signed':x.terms?.state||'unknown';info.append(status);b.append(quality('b','market-online-rating',p.rating),info,node('strong','',x.signed?'✓ U19':x.terms?.state==='refused'?'—':marketMoney(x.terms?.price||x.price)));b.onclick=()=>scoutProfile(m,x);players.append(b);}card.append(players);}tasks.append(card);}
  if(!data.missions.length)tasks.append(node('p','muted','Экспедиций пока нет. Отправь первого скаута.'));root.append(tasks);content.append(root);drawCountries();

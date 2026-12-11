@@ -99,16 +99,16 @@ echo "PASS consolidated market, rejected low offer, high offer acceptance and un
 
 $w=kf_init('scout-network');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';$b='kf-5-02';kf_claim($w,'7101',$a);kf_claim($w,'7102',$b);$w['wallets'][$a]=100000;
 $tiers=kf_scout_tiers();$countries=array_merge(...array_values(kf_scout_regions()));check(count($countries)>=190&&count(array_unique($countries))===count($countries),'worldwide scouting destinations');
-$cash=kf_balance($w,$a);$before=$w;try{kf_scout_send($w,'7101',$a,['tier'=>'basic','country'=>'BR','role'=>'','price'=>100],1000);throw new RuntimeException('unhired scout');}catch(DomainException $e){}check($w===$before,'unhired scout not charged');
+$cash=kf_balance($w,$a);$before=$w;try{kf_scout_send($w,'7101',$a,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['regionFees']['SouthAmerica']],1000);throw new RuntimeException('unhired scout');}catch(DomainException $e){}check($w===$before,'unhired scout not charged');
 foreach($tiers as $tier=>$t){
  kf_scout_hire($w,$a,['tier'=>$tier,'price'=>$t['hire']]);
- kf_scout_send($w,'7101',$a,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$t['fee']],1000);
+ kf_scout_send($w,'7101',$a,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$t['regionFees']['SouthAmerica']],1000);
  if($tier==='basic')check(!kf_scout_tick($w,99999999),'wall clock alone cannot finish an unboosted mission');
 }
 $before=$w;try{kf_scout_hire($w,$a,['tier'=>'basic','price'=>250]);throw new RuntimeException('duplicate hire');}catch(DomainException $e){}check($w===$before,'duplicate hire not charged');
 check(count(kf_scout_public($w,'7101')['hired'])===3&&!kf_scout_public($w,'7102')['hired'],'club-owned staff');
-check(count($w['scoutMissions']['7101'])===3&&kf_balance($w,$a)===$cash-array_sum(array_column($tiers,'fee'))-array_sum(array_column($tiers,'hire')),'three independent paid scouts');
-$before=$w;try{kf_scout_send($w,'7101',$a,['tier'=>'basic','country'=>'BR','role'=>'','price'=>100],1001);throw new RuntimeException('duplicate active expedition');}catch(DomainException $e){}check($w===$before,'duplicate mission is not charged');
+check(count($w['scoutMissions']['7101'])===3&&kf_balance($w,$a)===$cash-array_sum(array_column(array_column($tiers,'regionFees'),'SouthAmerica'))-array_sum(array_column($tiers,'hire')),'three independent paid scouts');
+$before=$w;try{kf_scout_send($w,'7101',$a,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['regionFees']['SouthAmerica']],1001);throw new RuntimeException('duplicate active expedition');}catch(DomainException $e){}check($w===$before,'duplicate mission is not charged');
 $success=0;$failed=0;for($i=0;$i<500;$i++){$probe=['id'=>'trial-'.$i,'tier'=>'elite','country'=>'BR','role'=>'НАП'];$n=kf_scout_result_count($w,$probe);if($n)$success++;else $failed++;}check($success>0&&$failed>0,'both successful and empty expeditions possible');
 foreach($w['scoutMissions']['7101'] as $m){
  $tier=$tiers[$m['tier']];$days=$m['dueDay']-$m['startDay'];

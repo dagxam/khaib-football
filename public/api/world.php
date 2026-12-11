@@ -1223,7 +1223,17 @@ function kf_scout_regions(): array {
 function kf_scout_tiers(array $w=[]): array {
  $tiers=['basic'=>['id'=>'basic','name'=>'Региональный','min'=>0,'max'=>65,'hire'=>250,'fee'=>100,'minDays'=>5,'maxDays'=>7,'count'=>4,'chance'=>75],
  'pro'=>['id'=>'pro','name'=>'Профессиональный','min'=>66,'max'=>85,'hire'=>900,'fee'=>300,'minDays'=>3,'maxDays'=>6,'count'=>3,'chance'=>55],
- 'elite'=>['id'=>'elite','name'=>'Элитный','min'=>85,'max'=>99,'hire'=>2500,'fee'=>750,'minDays'=>2,'maxDays'=>4,'count'=>2,'chance'=>35]]; $eco=kf_economy($w);foreach(['basic'=>'Basic','pro'=>'Pro','elite'=>'Elite'] as $id=>$name){$tiers[$id]['hire']=$eco['scout'.$name.'Hire'];$tiers[$id]['fee']=$eco['scout'.$name.'Fee'];}return $tiers;
+ 'elite'=>['id'=>'elite','name'=>'Элитный','min'=>85,'max'=>99,'hire'=>2500,'fee'=>750,'minDays'=>2,'maxDays'=>4,'count'=>2,'chance'=>35]];
+ $eco=kf_economy($w);
+ foreach(['basic'=>'Basic','pro'=>'Pro','elite'=>'Elite'] as $id=>$name){
+  $tiers[$id]['hire']=$eco['scout'.$name.'Hire'];
+  $base=$tiers[$id]['fee']=$eco['scout'.$name.'Fee'];
+  foreach($eco['scoutRegionRates'] as $region=>$rate){
+   // Quote and debit exactly the same integer KC amount, rounded to the nearest KC.
+   $tiers[$id]['regionFees'][$region]=$base>0?max(1,intdiv($base*$rate+50,100)):0;
+  }
+ }
+ return $tiers;
 }
 function kf_scout_region(string $country): ?string {foreach(kf_scout_regions() as $region=>$codes)if(in_array($country,$codes,true))return $region;return null;}
 function kf_scout_name(string $country,string $region,string $seed): string {
@@ -1355,13 +1365,15 @@ function kf_scout_generate(array $w,array $mission): array {
 function kf_scout_send(array &$w,string $uid,string $club,array $v,int $now): void {
  $tier=$v['tier']??null;$country=$v['country']??null;$role=$v['role']??'';$tiers=kf_scout_tiers($w);
  if(!is_string($tier)||!isset($tiers[$tier])||!is_string($country)||!($region=kf_scout_region($country))||!in_array($role,['','ВРТ','ЗАЩ','ПЗ','НАП'],true))throw new DomainException('Выбери скаута, страну и амплуа.');
- $config=$tiers[$tier];if(empty($w['scoutStaff'][$club][$tier]))throw new DomainException('Сначала найми скаута.');if(($v['price']??null)!==$config['fee'])throw new DomainException('Цена задания изменилась.');
+ $config=$tiers[$tier];if(empty($w['scoutStaff'][$club][$tier]))throw new DomainException('Сначала найми скаута.');
+ $fee=$config['regionFees'][$region];
+ if(($v['price']??null)!==$fee)throw new DomainException('Стоимость поездки изменилась. Открой раздел «Скауты» заново. Деньги не списаны.');
  $owner=kf_scout_owner($w,$uid,$club);$missions=$w['scoutMissions'][$owner]??[];$start=kf_clock($w);
  foreach($missions as $m)if($m['club']===$club&&$m['tier']===$tier&&($m['status']==='active'||($m['startDay']??null)===$start))throw new DomainException('Этот скаут уже получил задание на сегодня.');
  if(count(kf_youth_roster($w,$club))>=30)throw new DomainException('В U19 нет свободных мест.');
- kf_spend($w,$club,$config['fee'],'Скаут · '.$config['name'].' · '.$country);$id=bin2hex(random_bytes(12));
+ kf_spend($w,$club,$fee,'Скаут · '.$config['name'].' · '.$country);$id=bin2hex(random_bytes(12));
  $instant=kf_scout_full($w,$club);$days=$instant?0:$config['minDays']+kf_rand($w['seed'].'|'.$id.'duration',$config['maxDays']-$config['minDays']+1);
- $missions[$id]=['id'=>$id,'club'=>$club,'tier'=>$tier,'country'=>$country,'region'=>$region,'role'=>$role,'fee'=>$config['fee'],'created'=>$now,'startDay'=>$start,'dueDay'=>$start+$days,'status'=>'active','players'=>[],'chooseTerm'=>true];
+ $missions[$id]=['id'=>$id,'club'=>$club,'tier'=>$tier,'country'=>$country,'region'=>$region,'role'=>$role,'fee'=>$fee,'created'=>$now,'startDay'=>$start,'dueDay'=>$start+$days,'status'=>'active','players'=>[],'chooseTerm'=>true];
  while(count($missions)>18){$drop=null;foreach($missions as $key=>$m)if($m['status']!=='active'){$drop=$key;break;}if($drop===null)break;unset($missions[$drop]);}
  $w['scoutMissions'][$owner]=$missions;
  if($instant)kf_scout_tick($w,$now);

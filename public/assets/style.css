@@ -2586,3 +2586,14 @@ button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{backgroun
 .kf-move-success,.kf-move-error{font-weight:700;font-size:14px;color:#c0fb89}.kf-move-error{color:#ffa89e}
 .tactic-menu-actions .kf-squad-move-button:last-child:nth-child(odd){grid-column:1/-1}
 .online-world .club-tactics-dialog .kf-arrived{outline:2px solid #d5ff78;outline-offset:-2px;border-radius:8px;background:#365c30;box-shadow:0 0 0 3px #a5ed511f}
+
+.scout-region .scout-region-icon{grid-row:1/4;align-self:center}
+.scout-region .scout-region-meta{opacity:.8;font-size:.78em}
+.scout-region-fare{grid-column:2;white-space:nowrap;color:#c3ef99;font-size:.96em;font-weight:800;font-variant-numeric:tabular-nums}
+.scout-region[aria-pressed=true] .scout-region-fare{color:#dcff94}
+.scout-trip-bill{display:grid;gap:9px;padding:12px 14px;border:1px solid #48694d;border-radius:10px;background:#172b20}
+.scout-trip-bill>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.scout-trip-bill strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scout-trip-bill>div:first-child strong{font-size:1.15em;color:#c2fb84}
+.scout-trip-bill>div+div{padding-top:8px;border-top:1px solid #365541;font-size:.9em;color:#c2d6c3}
+@media(max-width:600px){.scout-region .scout-region-icon,.scout-region-fare{grid-column:1;grid-row:auto}.scout-region-fare{font-size:clamp(10px,2.9vw,13px)}}

@@ -93,9 +93,9 @@ ck(kf_scout_public($w,$coach)['hired']===['basic']&&kf_balance($w,$club)===$befo
 foreach(['basic'=>$coach,'pro'=>$manager,'elite'=>$president] as $tier=>$uid){
  if($tier!=='basic')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
  kf_employee_guard($w,$club,$uid,'scout-send',[]);
- kf_scout_send($w,$uid,$club,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['fee']],1000);
+ kf_scout_send($w,$uid,$club,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['regionFees']['SouthAmerica']],1000);
 }
-$before=$w;try{kf_scout_send($w,$president,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['fee']],1000);throw new RuntimeException('other officer duplicated an expedition');}catch(DomainException $e){}
+$before=$w;try{kf_scout_send($w,$president,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['regionFees']['SouthAmerica']],1000);throw new RuntimeException('other officer duplicated an expedition');}catch(DomainException $e){}
 ck($w===$before,'a scout cannot be dispatched twice by different officers');
 $scouts=kf_scout_public($w,$manager);ck($scouts['instant'],'complete scout team enables instant reports');
 foreach($scouts['missions'] as $m){
@@ -386,3 +386,4 @@ echo "PASS career coach signature after approval, instant treatment on hire and 
 require __DIR__.'/player-discipline.php';
 require __DIR__.'/squad-transfer.php';
 require __DIR__.'/auto-clubs.php';
+require __DIR__.'/scout-region-fees.php';
