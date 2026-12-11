@@ -127,7 +127,7 @@ function economyPanel(){const e=data.economy;root.append(el('h2','','Эконо�
  const grid=el('div','adm-economy-grid');for(const [title,key,fields] of economyGroups){const card=accent(el('section','adm-economy-card'),key);card.append(el('h3','',title));for(const [k,label] of fields)money(card,label,k,e[k]);grid.append(card);}
  if(e.scoutRegionRates){
   const rates=accent(el('section','adm-economy-card'),'divisions');
-  rates.append(el('h3','','Вылеты скаутов по регионам, %'),el('p','muted small','100% — базовая цена. При 150% вылет за 100 KC обойдётся в 150 KC.'));
+  rates.append(el('h3','','Вылеты скаутов по регионам, %'),el('p','muted small','100% — базовый тариф региона. Итоговая стоимость зависит также от страны и уровня скаута.'));
   const places={Europe:'Европа',Asia:'Азия',Africa:'Африка',NorthAmerica:'Северная Америка',SouthAmerica:'Южная Америка',Oceania:'Океания'};
   for(const [region,percent] of Object.entries(e.scoutRegionRates)){
    const input=money(rates,places[region]||region,'scoutRegion-'+region,percent);

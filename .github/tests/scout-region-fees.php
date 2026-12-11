@@ -24,14 +24,21 @@ function kf_test_regional_scout_fees(): void {
   foreach(kf_scout_regions() as $region=>$codes){
    $fee=$tier['regionFees'][$region];
    $check($fee===(int)round($tier['fee']*$expected[$region]/100),'correct rate');
-   $copy=$w;$copy['wallets'][$club]=$fee;
-   $send($copy,$id,$codes[0],$fee);
-   $mission=kf_scout_public($copy,$uid)['missions'][0];
-   $check($mission['fee']===$fee&&$mission['region']===$region&&kf_balance($copy,$club)===0,'exact fare, country determines region');
+   $fares=[];
+   foreach($codes as $code){
+    $cost=$tier['countryFees'][$code];$fares[]=$cost;
+    $check($cost===(int)round($fee*KF_SCOUT_COUNTRY_RATES[$code]/100),'country modifier');
+    $copy=$w;$copy['wallets'][$club]=$cost;$send($copy,$id,$code,$cost);
+    $mission=current($copy['scoutMissions'][$uid]);
+    $check($mission['fee']===$cost&&$mission['region']===$region&&kf_balance($copy,$club)===0,'exact fare, country determines region');
+   }
+   $check(count(array_unique($fares))===count($codes),'all countries in region priced distinctly');
   }
  }
  $reject($w,'BR',100);$reject($w,'AU',174);$reject($w,'XX',100);
- $copy=$w;$copy['wallets'][$club]=174;$reject($copy,'AU',175);
+ $au=$quotes['basic']['countryFees']['AU'];$copy=$w;$copy['wallets'][$club]=$au-1;$reject($copy,'AU',$au);
+ $reject($w,'AU',175);$reject($w,'JP',$quotes['basic']['countryFees']['IN']);
+ $check(count(KF_SCOUT_COUNTRY_RATES)===197&&$quotes['basic']['countryFees']['RU']===106&&$quotes['basic']['countryFees']['IN']<$quotes['basic']['countryFees']['JP'],'all destinations and income ordering');
  $copy=$w;$send($copy,'basic','BR',150);
  $settings=kf_economy($w);$settings['scoutRegionRates']['SouthAmerica']=130;$settings['scoutProFee']=245;
  kf_economy_change($w,$settings);kf_economy_change($copy,$settings);
@@ -44,6 +51,6 @@ function kf_test_regional_scout_fees(): void {
  $old=$w;$settings['scoutRegionRates']['Asia']=0;
  try{kf_economy_change($w,$settings);throw new RuntimeException('Invalid coefficient allowed');}catch(DomainException $ex){}
  $check($w===$old,'invalid rate rejected atomically');
- echo "PASS 18 regional scout prices, country validation, exact budget, stale quotes, new tariffs and existing expeditions\n";
+ echo "PASS 591 country fares and 18 regional scout prices, country validation, exact budget, stale quotes, new tariffs and existing expeditions\n";
 }
 kf_test_regional_scout_fees();

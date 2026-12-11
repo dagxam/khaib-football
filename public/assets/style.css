@@ -2597,3 +2597,72 @@ button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{backgroun
 .scout-trip-bill>div:first-child strong{font-size:1.15em;color:#c2fb84}
 .scout-trip-bill>div+div{padding-top:8px;border-top:1px solid #365541;font-size:.9em;color:#c2d6c3}
 @media(max-width:600px){.scout-region .scout-region-icon,.scout-region-fare{grid-column:1;grid-row:auto}.scout-region-fare{font-size:clamp(10px,2.9vw,13px)}}
+
+.scout-country .scout-country-text .scout-country-price{font-size:clamp(10px,.72vw,13px);line-height:1.25;color:#cbefa8;letter-spacing:0;font-weight:750;font-variant-numeric:tabular-nums}
+.scout-country[aria-pressed=true] .scout-country-price{color:#dcff94}
+.scout-country-hint{font-size:11px;color:#b9cbb9;line-height:1.3}
+.scout-region .scout-region-fare{font-size:clamp(10px,.76vw,14px);white-space:normal}
+.career-mail-shell .career-mail-list{gap:5px}
+.career-mail-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0}
+.career-mail-item .career-mail-row{padding:6px 10px;gap:10px;min-height:44px;border-radius:8px;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.career-mail-item .career-mail-copy{display:grid;align-items:baseline;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;min-width:0}
+.career-mail-item .career-mail-copy strong,.career-mail-item .career-mail-preview{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;min-width:0;margin:0}
+.career-mail-item .career-mail-copy strong{font-size:13px}
+.career-mail-item .career-mail-preview{grid-column:1/-1;font-size:11px}
+.career-mail-item .career-mail-category{font-size:9px;letter-spacing:.04em}
+.career-mail-item .career-mail-icon{height:28px;width:28px;min-width:0;border-radius:7px}
+.career-mail-item .career-mail-icon svg{height:15px;width:15px}
+.career-mail-item .career-mail-row-meta{grid-column:auto;align-items:center;flex-direction:row;gap:6px}
+.career-mail-item .career-mail-arrow{display:none}
+.career-mail-item .career-mail-status{font-size:10px;padding:3px 6px}
+.career-mail-list .mail-quick-remove.button{color:#ffb7b7;background:#39252a;border:1px solid #774449;min-height:36px;font-size:12px;padding:6px 10px;border-radius:7px}
+.career-mail-list .mail-quick-remove.button:hover,.career-mail-list .mail-quick-remove.button:focus-visible{background:#942f3b;border-color:#ff8e98;color:#fff}
+@media(max-width:670px){
+ .career-mail-item .career-mail-row{grid-template-columns:auto minmax(0,1fr);padding:7px;gap:7px}
+ .career-mail-item .career-mail-row-meta,.career-mail-item .career-mail-category{display:none}
+ .career-mail-item .career-mail-copy{grid-template-columns:minmax(0,1fr)}
+ .career-mail-list .mail-quick-remove.button{padding:6px;font-size:11px;min-height:42px}
+ .career-mail-item .career-mail-copy strong{font-size:12px}
+}
+
+.bank-office{max-width:1060px;margin:12px auto;display:grid;gap:14px;color:#eff8ed;font-variant-numeric:tabular-nums}
+.bank-hero,.bank-restart{display:flex;align-items:center;gap:15px;border:1px solid #527355;padding:clamp(12px,1.3vw,21px);border-radius:13px;background:radial-gradient(ellipse at 10% 110%,#385b3caa,transparent 58%),linear-gradient(115deg,#203f2f,#13271e)}
+.bank-hero .store-tile-icon,.bank-restart .store-tile-icon{flex:0 0 42px;color:#c0fa85;width:42px;height:42px}
+.bank-hero h2,.bank-office h3,.bank-hero p,.bank-restart p{margin:0}
+.bank-hero h2{font-size:clamp(18px,1.7vw,27px);margin-top:3px}
+.bank-wallet{margin-left:auto;text-align:right;display:grid;gap:2px;white-space:nowrap}
+.bank-wallet strong{font-size:clamp(16px,1.6vw,23px);color:#e6ffbd}
+.bank-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:14px}
+.bank-layout>article,.bank-facts{background:#1b3025;border:1px solid #395c44;padding:clamp(12px,1.1vw,18px);border-radius:12px;min-width:0}
+.bank-limit{display:block;color:#bcf779;font-size:clamp(22px,2.4vw,36px);line-height:1.28;margin:5px 0}
+.bank-summary progress{accent-color:#b4ed64;width:100%;height:8px;display:block;margin:10px 0 12px}
+.bank-fact{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:10px 0;font-size:13px;color:#cde0cf}
+.bank-fact+.bank-fact{border-top:1px solid #3c5742}
+.bank-fact strong{color:#eefae8;white-space:nowrap}
+.bank-facts .bank-fact{padding:6px 0}
+.bank-facts .bank-fact:last-child strong{color:#c1fa83;font-size:18px}
+.bank-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bank-actions .button{flex:auto;min-height:39px}
+.bank-office p,.bank-restart p{font-size:13px;line-height:1.5}
+.bank-plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:7px;margin-top:12px}
+.bank-payment{display:grid;gap:4px;padding:10px;border:1px solid #3c5944;border-radius:8px;background:#15271f}
+.bank-payment small,.bank-payment span{font-size:11px;color:#b1c8b7}
+.bank-payment strong{font-size:14px;white-space:nowrap}
+.bank-payment[data-state=next]{background:#293e22;border-color:#b4ed67;color:#d9ffa4}
+.bank-payment[data-state=paid]{opacity:.75;background:#1f4637}
+.bank-payment[data-state=late],.bank-warning.danger{background:#41262a;border-color:#af575b;color:#ffcccc}
+.bank-warning,.bank-office .bank-warning{font-size:12px;line-height:1.5;padding:10px 13px;border:1px solid #70633c;background:#322f1f;color:#f5dc9e;border-radius:8px;margin:6px 0}
+dialog.store-dialog.bank-offer{width:min(720px,94vw);max-height:92dvh;overflow-y:auto}
+.bank-fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,166px),1fr))}
+.bank-fields label{min-width:0;font-size:12px;display:flex;gap:5px;flex-direction:column;justify-content:space-between}
+.bank-fields input,.bank-fields select{box-sizing:border-box;min-width:0;width:100%;font-size:13px;height:42px;color:#f2fae9;background:#102019;border:1px solid #557457;border-radius:8px;padding:6px}
+.bank-restart{margin:10px auto;max-width:980px;flex-wrap:wrap}
+.bank-restart>div{flex:1 1 200px}
+.bank-restart p{margin:4px 0}
+@media(max-width:720px){.bank-layout{grid-template-columns:1fr}.bank-hero{gap:9px;flex-wrap:wrap}.bank-hero .store-tile-icon{display:none}.bank-hero h2{font-size:17px}.bank-wallet{text-align:left;margin:0}.bank-plan{grid-template-columns:repeat(2,minmax(0,1fr))}.bank-office{gap:8px}.bank-fields{grid-template-columns:1fr}}
+
+
+.online-world dialog.store-dialog.bank-offer{max-width:94vw!important;width:min(760px,94vw)!important}
+.online-world .bank-offer .bank-fields :is(input,select){font-size:13px;padding:7px;min-width:0}
+@media(min-width:730px){.bank-fields{grid-template-columns:1.15fr 1fr 1fr}}
+@media(max-width:730px){.bank-fields{grid-template-columns:minmax(0,1fr)}}
