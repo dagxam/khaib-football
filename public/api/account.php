@@ -37,7 +37,7 @@ if($action==='health'&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'){
 }
 try {
  $db=db();kf_account_schema($db);kf_credit_schema($db);ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');
- session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);if(!session_start())fail(503,'Не удалось открыть сессию.');kf_member_session_valid($_SESSION);
+ session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);if(!session_start())fail(503,'Не удалось открыть сессию.');kf_device_session($db);
  $method=$_SERVER['REQUEST_METHOD']??'GET';if(!kf_rate_allow($db,'account-ip',kf_client_ip(),180)){header('Retry-After: 60');fail(429,'Слишком много запросов.');}
  if($action==='me'&&$method==='GET'){if(empty($_SESSION['uid']))reply(200,['ok'=>true,'user'=>null]);reply(200,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);}
  if($action==='credits'&&$method==='GET'){$a=account($db);reply(200,['ok'=>true,'credits'=>kf_career_credits($db,(string)$a['id'])]);}
@@ -52,14 +52,14 @@ try {
    $found=$v['found']??null;if($found!==null)throw new DomainException('Создание клуба отключено. Начни карьеру тренера.');
    if($found!==null){kf_world_schema($db);$db->beginTransaction();$row=$db->query('SELECT world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();if(!$row){$db->rollBack();fail(409,'Обнови страницу чемпионата и повтори создание клуба.');}$w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);kf_apply_catalog($w);kf_store_init($w);kf_enable_shared_career($w);kf_tick($w,time());}
    try{$q=$db->prepare('INSERT INTO kf_accounts(login,password_hash,career_json,created_at) VALUES(?,?,?,NOW())');$q->execute([$login,$hash,$career]);$uid=(string)$db->lastInsertId();if($found!==null){kf_found_shared($w,$uid,$found);$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$db->commit();}}catch(Throwable $e){if($db->inTransaction())$db->rollBack();if($e instanceof PDOException&&$e->getCode()==='23000')fail(409,'Этот логин занят.');throw $e;}
-   establish($uid);reply(201,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
+   establish($uid);kf_device_remember($db,$uid);reply(201,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
  }
  if($action==='login'){
    throttle($db,'login');$login=loginName($v['login']??null);if(!kf_rate_allow($db,'login-name',$login,40,900)){header('Retry-After: 900');fail(429,'Слишком много попыток входа.');}$password=passwordInput($v['password']??null);
    $q=$db->prepare('SELECT id,password_hash FROM kf_accounts WHERE login=?');$q->execute([$login]);$a=$q->fetch();
    $hash=$a['password_hash']??'$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
    if(!password_verify($password,$hash)||!$a)fail(401,'Неверный логин или пароль.');
-   establish((string)$a['id']);reply(200,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
+   establish((string)$a['id']);kf_device_remember($db,(string)$a['id']);reply(200,['ok'=>true,'user'=>userData(account($db)),'csrf'=>$_SESSION['csrf']]);
  }
  $a=account($db);
  if(!is_string($v['csrf']??null)||!hash_equals($_SESSION['csrf']??'', $v['csrf']))fail(403,'Сессия устарела.');
@@ -72,6 +72,7 @@ try {
    if(!$hash||!password_verify($password,$hash)){$db->rollBack();fail(401,'Неверный пароль.');}
    if($world){$w=json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR);kf_release_manager($w,(string)$a['id']);unset($w['managers'][(string)$a['id']]);$other=$db->prepare('SELECT COUNT(*) FROM kf_accounts WHERE id<>?');$other->execute([$a['id']]);if((int)$other->fetchColumn()===0)$w=kf_reset_shared_world($w);$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);}
    $q=$db->prepare('DELETE FROM kf_career_credits WHERE account_id=?');$q->execute([$a['id']]);
+   $db->prepare('DELETE FROM kf_device_logins WHERE account_id=?')->execute([$a['id']]);
    $q=$db->prepare('DELETE FROM kf_accounts WHERE id=?');$q->execute([$a['id']]);$db->commit();
    $_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);
  }
@@ -105,6 +106,6 @@ try {
    if($q->rowCount()!==1)fail(409,'Карьера изменена на другом устройстве. Сохранение не перезаписано.');
    reply(200,['ok'=>true,'revision'=>$rev+1]);
  }
- if($action==='logout'){$_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);}
+ if($action==='logout'){kf_device_forget($db);$_SESSION=[];setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);session_destroy();reply(200,['ok'=>true]);}
  fail(404,'Неизвестная операция.');
 }catch(DomainException $e){if(isset($db)&&$db->inTransaction())$db->rollBack();fail(422,$e->getMessage());}catch(JsonException $e){if(isset($db)&&$db->inTransaction())$db->rollBack();fail(400,'Некорректный JSON.');}catch(Throwable $e){if(isset($db)&&$db->inTransaction())$db->rollBack();error_log('KHAIB account API: '.get_class($e));fail(503,'Сервер аккаунтов временно недоступен.');}

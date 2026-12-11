@@ -169,6 +169,8 @@ for($i=0;$i<2;$i++){
  catch(KFMarketRefusal $e){$counter=kf_market_record_refusal($w,$e);}
  ck(($i===0)===($counter===null)&&kf_balance($w,$id)===$before,'counter arrives after the second refusal without charge');
 }
+try{kf_market_consider($w,$id,$p,null,$base*3,$base);throw new RuntimeException('counter bypass');}catch(DomainException $e){}
+ck(kf_market_public($w,$uid)['counters'][$p['id']]['condition']===$counter,'fixed terms survive market refresh');
 ck(!$counter['met'],'counter begins with an achievable unmet condition');
 if($counter['kind']==='medical')kf_medical($w,$id,['mode'=>'hire','staff'=>$counter['target']]);
 elseif($counter['kind']==='stadium')kf_stadium_buy($w,$uid,['capacity'=>$counter['target'],'price'=>$prices[$counter['target']]]);
@@ -182,7 +184,14 @@ ck(!$answer['accepted']&&$answer['replyDay']>=kf_clock($w)+1&&$answer['replyDay'
 $w['calendar']['day']=$answer['replyDay'];kf_market_counter_tick($w);
 ck(kf_market_counter($w,$id,$p['id'])['accepted']&&kf_balance($w,$id)===$before,'automatic acceptance leaves the club budget intact');
 ck(in_array('Игрок согласился на переход',array_column($w['managers'][$uid]['mail'],'title'),true),'player notifies club of agreement');
-kf_market_external_sign($w,$id,['player'=>$p['id'],'offer'=>true,'price'=>$counter['price']]);
+$contracts=kf_contract_public($w,$uid);$contract=end($contracts);
+ck($contract['status']==='ready'&&$contract['name']===$p['name']&&$contract['amount']===$counter['price']&&!in_array($p['id'],array_column(kf_roster($w,$id),'id'),true),'agreement waits for signature');
+kf_market_counter_tick($w);ck(count(kf_contract_public($w,$uid))===count($contracts),'no duplicate after refresh');
+$poor=$w;$poor['wallets'][$id]=0;try{kf_contract_sign($poor,$id,['id'=>$contract['id'],'accept'=>true]);throw new RuntimeException('negative budget');}catch(DomainException $e){}
+ck($poor['pendingContracts'][$id][$contract['id']]['status']==='ready','funds can be replenished');
+kf_contract_sign($w,$id,['id'=>$contract['id'],'accept'=>true]);
+ck(in_array($p['id'],array_column(kf_roster($w,$id),'id'),true)&&!kf_market_counter($w,$id,$p['id']),'signed player on team');
+try{kf_contract_sign($w,$id,['id'=>$contract['id'],'accept'=>true]);throw new RuntimeException('duplicate debit');}catch(DomainException $e){}
 ck(kf_balance($w,$id)===$before-$counter['price'],'accepted counter charges its exact amount');
 echo "PASS stadium permissions, attendance, gate receipts and conditional market bids\n";
 
@@ -296,7 +305,9 @@ $old=$w;$old['shopVersion']=4;unset($old['shop']['coach-keeper-red']);$old['econ
 ck(kf_store_init($old)&&!kf_store_init($old)&&isset($old['shop']['coach-keeper-red'])&&kf_economy($old)['matchWin']===145&&kf_economy($old)['matchDraw']===50&&kf_training_catalog($old)['team-session']['price']===120&&kf_training_catalog($old)['player-attack']['price']===123,'catalogue migration preserves custom rates');
 $before=kf_balance($w,$id);$stars=['stars'=>1,'price'=>1000];
 try{kf_hotel_buy($w,$coach,$stars);throw new RuntimeException('coach hotel purchase');}catch(DomainException $e){}
-$q=kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'business','action'=>'hotel-buy','selection'=>$stars]);
+try{kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'business','action'=>'hotel-buy','selection'=>$stars]);throw new RuntimeException('coach hotel request');}catch(DomainException $e){}
+try{kf_hotel_buy($w,$manager,$stars);throw new RuntimeException('manager hotel purchase');}catch(DomainException $e){}
+$q=kf_board_request($w,$id,$manager,['to'=>'president','kind'=>'business','action'=>'hotel-buy','selection'=>$stars]);
 kf_board_reply($w,$id,$owner,['id'=>$q,'accept'=>true]);
 kf_hotel_day($w);ck(kf_balance($w,$id)===$before-1000,'no same-day yield');
 foreach(kf_hotel_catalog() as $tier=>[$value,$yield]){
@@ -356,3 +367,18 @@ ck($summary['income']['hotel']===$w['hotels'][$id]['total']&&$summary['expenses'
 ck($summary['income']['matches']===350&&$summary['expenses']['payroll']>0,'operating income and payroll totals');
 $w['season']++;ck(!kf_finance_summary($w,$id)['income'],'new financial period after rollover');
 echo "PASS club operating report and season reset\n";
+
+
+$w=kf_init('approval-signature');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';$uid='2191';kf_career_claim($w,$uid,$id);
+$w['wallets'][$id]=90000;$w['calendar']=kf_calendar_state($w);$w['contractWorkflow']=true;
+$player=kf_star_catalog($w)[0];$pid=$player['id'];$price=$player['price']*4;
+$before=kf_balance($w,$id);$ref=kf_board_request($w,$id,$uid,['to'=>'president','kind'=>'market','action'=>'prospect-buy','selection'=>['player'=>$pid,'price'=>$price,'offer'=>true]]);
+kf_board_apply($w,$id,$w['boardRequests'][$id][$ref],'');$q=kf_contract_public($w,$uid)[0];
+ck($q['status']==='ready'&&kf_balance($w,$id)===$before,'coach board approval prepares contract without payment');
+$sign=['id'=>$q['id'],'accept'=>true];kf_employee_guard($w,$id,$uid,'contract-sign',$sign);kf_contract_sign($w,$id,$sign);
+ck(kf_balance($w,$id)===$before-$price&&in_array($pid,array_column(kf_roster($w,$id),'id'),true),'coach signs approved player only once');
+$p=kf_roster($w,$id)[0];$w['injuries'][$id][$p['id']]=['until'=>kf_clock($w)+6,'severity'=>'serious','key'=>'old'];
+foreach(['masseur','therapist','surgeon'] as $medic)kf_medical($w,$id,['mode'=>'hire','staff'=>$medic]);
+ck(empty($w['injuries'][$id]),'third doctor clears previous injuries immediately');
+kf_record_injury($w,$id,$p,'serious','match','new');ck(!kf_injured($w,$id,$p['id'])&&empty($w['injuries'][$id]),'no injury delay with complete medical team');
+echo "PASS career coach signature after approval, instant treatment on hire and in subsequent games\n";

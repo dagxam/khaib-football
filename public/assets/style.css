@@ -2452,3 +2452,62 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
 .finance-line b{font-variant-numeric:tabular-nums}
 .business-tabs{flex-wrap:wrap}
 
+
+
+/* Results, negotiations and live match */
+.round-results {display:grid;gap:clamp(3px,.55vh,7px);margin:7px 0 9px;font-variant-numeric:tabular-nums}
+.round-result {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(4px,.5vw,10px);min-height:clamp(28px,4.2vh,46px);padding:3px 6px;border-radius:6px;background:linear-gradient(100deg,#233d2f,#1c3127)}
+.round-result:nth-child(even){background:#20372b}
+.round-result.is-own {box-shadow:inset 3px 0 #b5f374;background:linear-gradient(110deg,#3b5f3d,#233c2c)}
+.round-result .restored-overview-link {display:flex;max-width:100%;min-width:0;padding:0;justify-content:start;color:#bad0c1}
+.round-result .online-club {display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;font-size:clamp(10px,.82vw,14px)}
+.round-result .online-club>span:last-child {overflow:hidden;text-overflow:ellipsis}
+.round-result .online-club>:first-child {width:clamp(16px,1.35vw,25px);height:auto;flex-shrink:0}
+.round-result .result-home {justify-content:flex-end}
+.round-result .result-home .online-club {flex-direction:row-reverse}
+.round-result .won .online-club {font-weight:750;color:#f5fff3}
+.round-score {display:flex;align-items:center;justify-content:space-evenly;gap:5px;width:clamp(50px,3.8vw,68px);padding:3px 5px;background:#102319;color:#f6fff4;font-size:clamp(13px,1.05vw,17px);border-radius:5px}
+.round-score small {opacity:.55}
+.round-result[data-result=win] .round-score,.career-recent [data-result=win]{background:#b4ed7e;color:#132818}
+.round-result[data-result=loss] .round-score,.career-recent [data-result=loss]{color:#ffb6aa;background:#502b2b}
+.round-result[data-result=draw] .round-score,.career-recent [data-result=draw]{color:#ffe59c;background:#4d4126}
+.kf-match-stadium .match-player-name,.match-bench-player.button .bench-name {display:flex;gap:3px;align-items:center;max-width:clamp(58px,6.45vw,108px);background:#091e17ee;padding:2px 3px;line-height:1.04;font-weight:700;letter-spacing:0}
+.match-position {font-size:.88em;color:#bbf6a0;font-style:normal;font-weight:800;flex:none;border-right:1px solid #ffffff47;padding-right:3px}
+.match-surname {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.match-bench-player.button .bench-name {flex:1;min-width:0;max-width:none;background:none;padding:0}
+.kf-match-stadium [data-fatigue=moderate] .match-surname {color:#ffdb58}
+.kf-match-stadium [data-fatigue=high] .match-surname {color:#ff7f77}
+.match-side .broadcast-title {display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:clamp(12px,.96vw,16px)}
+.broadcast-title:before{content:'';height:7px;width:7px;background:#b8f879;box-shadow:0 0 0 3px #aefa6c21;border-radius:50%}
+.broadcast-feed .match-feed-row {border-radius:0 5px 5px 0;background:#ffffff09;align-items:start;padding:clamp(4px,.58vh,8px);grid-template-columns:2em minmax(0,1fr)}
+.broadcast-feed .match-feed-row b {color:#b6ed81;font-size:clamp(10px,.77vw,13px)}
+.broadcast-feed .match-feed-row div>strong,.broadcast-feed .match-feed-row div>small{font-size:clamp(10px,.78vw,13px);line-height:1.24}
+.broadcast-feed .match-feed-row div>small{white-space:normal;color:#c6d6c9;margin-top:3px;overflow-wrap:anywhere}
+.broadcast-feed [data-event=goal]{background:#365337}
+.broadcast-feed [data-event=whistle],.broadcast-feed [data-event=analysis]{border-color:#85b799}
+.broadcast-feed [data-event=sub]{border-color:#8cdde6}
+.negotiations-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin:14px 0}
+.negotiations-grid .negotiation-card{white-space:normal;display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:left;background:#1f382c;padding:16px;border:1px solid #47654d;border-radius:10px;height:auto;color:#f5fcef;opacity:1}
+.negotiations-grid .negotiation-card>strong{font-size:18px}
+.negotiations-grid .negotiation-card[data-ready=true]{background:linear-gradient(125deg,#2c4a34,#162e20);border-color:#84b95d}
+.negotiations-grid .negotiation-card[data-ready=true]:hover{border-color:#baff76;background:#35573a}
+.market-compact-card.has-terms .market-compact-status,.negotiation-card[data-ready=true]>small:last-of-type{color:#c1fa8f}
+.market-counter[hidden],.store-form [hidden]{display:none!important}
+.shared-career-window .career-profile .manager-hero {background:radial-gradient(ellipse at 86% 0,#79ae4028,transparent 58%),linear-gradient(119deg,#294d35,#162e24 63%);border:1px solid #45694b;gap:clamp(12px,1.35vw,22px);padding:clamp(12px,1.4vw,25px);overflow:hidden}
+.shared-career-window .career-profile .manager-portrait {border-radius:50%;border:2px solid #bef183;box-shadow:0 0 0 5px #b3fa7720;overflow:hidden;aspect-ratio:1;width:clamp(62px,6.7vw,100px);height:auto;background:linear-gradient(140deg,#476840,#10251a)}
+.career-profile .manager-portrait :is(img,svg){object-fit:cover;width:100%;height:100%}
+.career-profile .manager-identity .eyebrow{margin:0;line-height:1.35}
+.career-profile .manager-identity .eyebrow,.career-profile .manager-metric svg{color:#c2f78c}
+.career-profile .manager-xp-track{height:5px;background:#0d2318;border-radius:6px;overflow:hidden}
+.career-profile .manager-xp-track i{display:block;height:100%;background:linear-gradient(90deg,#61d391,#cbfb6a)}
+.career-profile .manager-metric{background:#10251c88;border-color:#94c58935;border-radius:9px}
+.career-profile .manager-metric strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.career-form-band{display:grid;grid-template-columns:repeat(5,1fr) minmax(140px,1.3fr);border-radius:9px;padding:12px 0;background:#20392b}
+.career-form-band>div{display:grid;gap:5px;padding:0 12px;border-right:1px solid #ffffff1a}
+.career-form-band b{font-size:18px;font-variant-numeric:tabular-nums}
+.career-form-band .career-recent{display:flex;align-items:center;flex-wrap:wrap;border:0}
+.career-recent small{flex:1 0 100%}
+.career-recent b{display:grid;place-items:center;width:20px;height:20px;font-size:11px;border-radius:5px}
+@media(max-width:900px){.career-form-band{grid-template-columns:repeat(3,1fr);row-gap:12px}.round-result{padding:3px}.round-result .online-club{gap:3px}}
+@media(max-width:760px){.kf-match-stadium .match-player-name{font-size:7px;gap:2px;padding:1px 2px;max-width:52px}.broadcast-feed .match-feed-row{padding:3px}.match-side .broadcast-title{margin:0}}
+

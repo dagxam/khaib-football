@@ -27,6 +27,7 @@ function kf_ensure_table(PDO $db,string $name,string $ddl): void {
 }
 function kf_account_schema(PDO $db): void {
  kf_ensure_table($db,'kf_accounts','CREATE TABLE IF NOT EXISTS kf_accounts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,login VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,career_json MEDIUMTEXT NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 1,created_at DATETIME NULL DEFAULT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+ kf_ensure_table($db,'kf_device_logins','CREATE TABLE IF NOT EXISTS kf_device_logins (digest CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,account_id BIGINT UNSIGNED NOT NULL,expires BIGINT UNSIGNED NOT NULL,KEY(account_id),KEY(expires)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
  kf_ensure_table($db,'kf_auth_limits','CREATE TABLE IF NOT EXISTS kf_auth_limits (bucket CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,window_no BIGINT UNSIGNED NOT NULL,attempts INT UNSIGNED NOT NULL,PRIMARY KEY(bucket,window_no),KEY(window_no)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 function kf_admin_schema(PDO $db): void {kf_ensure_table($db,'kf_admin_auth','CREATE TABLE IF NOT EXISTS kf_admin_auth (id TINYINT UNSIGNED PRIMARY KEY,password_hash VARCHAR(255) NOT NULL,epoch INT UNSIGNED NOT NULL DEFAULT 1) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}
@@ -58,4 +59,48 @@ function kf_member_session_valid(array &$session,?int $now=null): bool {
  // Adopt existing valid sessions without forcing a deployment-wide logout.
  if(!isset($session['issuedAt']))$session['issuedAt']=$now;
  if(!is_int($session['issuedAt'])||$session['issuedAt']>$now||$now-$session['issuedAt']>=604800){$session=[];return false;}return true;
+}
+
+// Only the desktop player opts into persistent login. The database never stores the bearer token.
+function kf_device_cookie(string $token,int $expires): void {
+ setcookie('__Host-kf_device',$token,['expires'=>$expires,'secure'=>true,'httponly'=>true,'path'=>'/','samesite'=>'Lax']);
+ if($token==='')unset($_COOKIE['__Host-kf_device']);else $_COOKIE['__Host-kf_device']=$token;
+}
+function kf_device_token(): string {
+ $t=$_COOKIE['__Host-kf_device']??'';
+ return is_string($t)&&preg_match('/^[0-9a-f]{64}$/D',$t)?$t:'';
+}
+function kf_device_forget(PDO $db): void {
+ if($t=kf_device_token())$db->prepare('DELETE FROM kf_device_logins WHERE digest=?')->execute([hash('sha256',$t)]);
+ if(isset($_COOKIE['__Host-kf_device']))kf_device_cookie('',time()-3600);
+}
+function kf_device_remember(PDO $db,string $id): void {
+ kf_device_forget($db);
+ if(($_SERVER['HTTP_X_KHAIB_DESKTOP']??'')!=='1')return;
+ $t=bin2hex(random_bytes(32));$until=time()+31536000;
+ $db->prepare('DELETE FROM kf_device_logins WHERE expires<=?')->execute([time()]);
+ $db->prepare('INSERT INTO kf_device_logins (digest,account_id,expires) VALUES (?,?,?)')->execute([hash('sha256',$t),$id,$until]);
+ kf_device_cookie($t,$until);
+}
+function kf_device_session(PDO $db): bool {
+ $prior=$_SESSION;
+ $valid=kf_member_session_valid($_SESSION);$token=kf_device_token();
+ if(!$token)return $valid;
+ if($valid&&($_SESSION['deviceChecked']??0)>time()-86400&&hash_equals($_SESSION['deviceHash']??'',hash('sha256',$token)))return true;
+ $hash=hash('sha256',$token);
+ $q=$db->prepare('SELECT d.account_id,d.expires FROM kf_device_logins d JOIN kf_accounts a ON a.id=d.account_id WHERE d.digest=? AND d.expires>?');
+ $q->execute([$hash,time()]);$row=$q->fetch(PDO::FETCH_ASSOC);
+ if(!$row||($valid&&(string)$row['account_id']!==(string)$_SESSION['uid'])){kf_device_cookie('',time()-3600);return $valid;}
+ $uid=(string)$row['account_id'];
+ if(!$valid){
+  if(!session_regenerate_id(true))return false;
+  $same=($prior['deviceHash']??null)===$hash&&($prior['uid']??null)===$uid&&preg_match('/^[a-f0-9]{64}$/D',(string)($prior['csrf']??''));
+  $_SESSION=['uid'=>$uid,'csrf'=>$same?$prior['csrf']:bin2hex(random_bytes(32)),'issuedAt'=>time()];
+ }
+ $_SESSION['deviceHash']=$hash;$_SESSION['deviceChecked']=time();
+ if((int)$row['expires']<time()+364*86400){
+  $until=time()+31536000;$q=$db->prepare('UPDATE kf_device_logins SET expires=? WHERE digest=? AND account_id=?');
+  $q->execute([$until,$hash,$uid]);if($q->rowCount())kf_device_cookie($token,$until);
+ }
+ return true;
 }
