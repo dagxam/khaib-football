@@ -166,6 +166,17 @@ def main():
         finally:
             try: ftp.delete(probe)
             except ftplib.error_perm: pass
+        # Close both legacy views before refreshing any player-facing assets.
+        for endpoint in ('requisites.php','api/requisites.php'):
+            publish(ftp,endpoint,(ROOT/endpoint).read_bytes())
+            try:
+                get(endpoint)
+            except urllib.error.HTTPError as exc:
+                if exc.code!=410 or 'no-store' not in exc.headers.get('Cache-Control','') or b'data-field=' in exc.read():
+                    raise RuntimeError('Unexpected response for retired page: '+endpoint)
+            else:
+                raise RuntimeError('Private seller data page is accessible: '+endpoint)
+        print('PASS both public seller pages retired')
         ensure_dir(ftp, 'assets')
         upload(ftp,'assets/'+flag_name,flag_sprite)
         verify('assets/'+flag_name,flag_sprite)
@@ -173,7 +184,7 @@ def main():
         verify('assets/scout-flags-license.txt',flag_license)
         print('PASS local scouting flag sprite')
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','khaib-logo-2026.png','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js','requisites.js'):
+        for name in ('logo.svg','khaib-logo-2026.png','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
             data = (ROOT/'assets'/name).read_bytes()
             if name=='style.css': data+=flag_css
             dest = 'assets/' + (name if name in ('logo.svg','khaib-logo-2026.png') else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
@@ -229,14 +240,6 @@ def main():
         sync_asset(ftp,'api/payment-lib.php',(ROOT/'api/payment-lib.php').read_bytes())
         sync_asset(ftp,'api/payments.php',(ROOT/'api/payments.php').read_bytes())
         sync_asset(ftp,'api/requisites-lib.php',(ROOT/'api/requisites-lib.php').read_bytes())
-        sync_asset(ftp,'requisites.php',(ROOT/'requisites.php').read_bytes())
-        sync_asset(ftp,'api/requisites.php',(ROOT/'api/requisites.php').read_bytes())
-        legal=get('requisites.php')
-        if not any(b'data-req-state="'+state+b'"' in legal for state in (b'published',b'withdrawn')):
-            raise RuntimeError('Requisites were not initialized')
-        if b'data-req-state="published"' in legal and b'data-field="inn"' not in get('api/requisites.php'):
-            raise RuntimeError('Requisites missing in embedded view')
-        print('PASS public and embedded seller details')
         sync_asset(ftp,'api/admin.php',(ROOT/'api/admin.php').read_bytes())
         sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
         for attempt in range(6):
@@ -256,8 +259,8 @@ def main():
             world=json.loads(get('api/world.php?action=release-check', retries=3, timeout=60))
             if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[]))!=80: raise RuntimeError('Shared world verification failed')
             print('PASS read-only shared MySQL world verification: 80 clubs')
-        online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').replace('assets/requisites.js?v=development','assets/requisites.'+BUILD[:12]+'.js').encode()
-        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').replace('assets/requisites.js?v=development','assets/requisites.'+BUILD[:12]+'.js').encode()
+        online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         publish(ftp,'admin.html',admin)
         verify('admin.html',admin)
         try:
@@ -276,18 +279,25 @@ def main():
         else:
             raise RuntimeError('Admin session check permits anonymous access')
         print('PASS admin session endpoint returns structured authorization error')
+        try:
+            get('api/admin.php?action=requisites')
+        except urllib.error.HTTPError as exc:
+            if exc.code!=401: raise
+        else:
+            raise RuntimeError('Anonymous access to private seller details')
+        print('PASS seller details require admin session')
         for entry_page in ('create-club.html','manager-register.html','club-catalog.html'):
-            entry=(ROOT/entry_page).read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').replace('assets/requisites.js?v=development','assets/requisites.'+BUILD[:12]+'.js').encode()
+            entry=(ROOT/entry_page).read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
             publish(ftp,entry_page,entry)
             verify(entry_page,entry)
         online=online.replace(b'assets/desktop-sync.js?v=development',('assets/desktop-sync.'+BUILD[:12]+'.js').encode())
         publish(ftp,'online.html',online)
         verify('online.html',online)
-        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').replace('assets/requisites.js?v=development','assets/requisites.'+BUILD[:12]+'.js').encode()
+        html = (ROOT/'index.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         html=html.replace(b'assets/desktop-sync.js?v=development',('assets/desktop-sync.'+BUILD[:12]+'.js').encode())
         # Preserve existing server configuration; do not overwrite arbitrary .htaccess.
         # Publish the new index only after the exact domain has been proven.
-        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').replace('assets/requisites.js?v=development','assets/requisites.'+BUILD[:12]+'.js').encode()
+        career = (ROOT/'career.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/app.js?v=development','assets/app.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         publish(ftp,'career.html',career)
         verify('career.html',career)
         publish(ftp,'index.html',html)

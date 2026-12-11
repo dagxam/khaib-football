@@ -2512,22 +2512,7 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
 @media(max-width:760px){.kf-match-stadium .match-player-name{font-size:7px;gap:2px;padding:1px 2px;max-width:52px}.broadcast-feed .match-feed-row{padding:3px}.match-side .broadcast-title{margin:0}}
 
 
-/* Public seller information */
-.kf-req-dialog{width:min(870px,95vw);max-width:95vw;max-height:95dvh;padding:0;overflow:hidden;border:1px solid #50725a;border-radius:14px;background:#14251e;color:#f0f9ee;box-shadow:0 22px 70px #0008}
-.kf-req-dialog[open]{display:flex;flex-direction:column}
-.kf-req-dialog::backdrop{background:#07120eda;backdrop-filter:blur(4px)}
-.kf-req-head{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid #46684d;background:linear-gradient(110deg,#294934,#192d24);padding:11px 15px}
-.kf-req-head strong{font-size:clamp(15px,2vw,20px)}
-.kf-req-head button{flex:none}
-.kf-req-frame{display:block;width:100%;height:min(495px,78dvh);min-height:0;border:0;background:#14251e;color-scheme:dark}
-.kf-req-profile{display:block;width:100%;height:min(500px,59dvh);min-height:275px;border:1px solid #3a5545;border-radius:12px;background:#14251e}
-a.kf-req-link{display:inline-flex;align-items:center;gap:6px;color:#c1f57e;font-size:13px;font-weight:650;text-underline-offset:3px;white-space:normal}
-a.kf-req-link:hover{color:white;text-decoration:underline}
-.entry-req-links{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:6px 0}
-.entry-req-links .entry-account-switch{margin:0}
-.entry-req-links .kf-req-link{padding:7px 0}
-.kf-req-profile-wrap{width:100%;min-width:0}
-.kf-req-profile-wrap .kf-req-link{margin-bottom:8px}
+/* Private admin details */
 .adm-req-panel{max-width:1000px;display:grid;gap:16px}
 .adm-req-intro,.adm-req-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
 .adm-req-intro{background:linear-gradient(115deg,#203b2a,#1a2c25);padding:17px;border-radius:10px;border:1px solid #47644c}
@@ -2536,6 +2521,4 @@ a.kf-req-link:hover{color:white;text-decoration:underline}
 .adm-req-editor{display:grid;gap:15px}.adm-req-editor>p,.adm-req-panel>p{margin:0}
 .adm-req-grid label{display:grid;gap:6px;font-size:13px;color:#c7daca;font-weight:650}
 .adm-req-grid :is(input,textarea){min-width:0;width:100%;background:#102219;color:#f3fff2;font-size:15px;border:1px solid #456a4d;border-radius:8px;padding:11px;resize:vertical;font-family:inherit}
-.adm-req-editor .adm-req-check{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500;cursor:pointer}
-.adm-req-editor .adm-req-check input{width:18px;min-height:18px;flex:none;accent-color:#b8f06f;margin:0}
-@media(max-width:720px){.adm-req-grid{grid-template-columns:1fr}.kf-req-dialog .kf-req-frame{height:80dvh}.entry-req-links{justify-content:center}.kf-req-head{padding:9px}.kf-req-head button{font-size:12px}}
+@media(max-width:720px){.adm-req-grid{grid-template-columns:1fr}}
