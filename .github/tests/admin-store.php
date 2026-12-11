@@ -384,3 +384,4 @@ ck(empty($w['injuries'][$id]),'third doctor clears previous injuries immediately
 kf_record_injury($w,$id,$p,'serious','match','new');ck(!kf_injured($w,$id,$p['id'])&&empty($w['injuries'][$id]),'no injury delay with complete medical team');
 echo "PASS career coach signature after approval, instant treatment on hire and in subsequent games\n";
 require __DIR__.'/player-discipline.php';
+require __DIR__.'/squad-transfer.php';

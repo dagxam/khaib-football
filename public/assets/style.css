@@ -2571,3 +2571,18 @@ button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{backgroun
 .match-paused .match-side>small{font-size:clamp(10px,.85vw,13px);line-height:1.28}
 @media(max-height:700px){.match-paused .match-side{gap:3px;padding:5px}.match-paused .match-style select{padding-block:5px;min-height:28px}.match-paused .match-bench-player.button{min-height:30px}}
 
+
+.online-world .kf-squad-move{width:min(440px,94vw);max-height:92dvh;overflow:auto;padding:0;border:1px solid #61845e;border-radius:15px;background:#172920;color:#eef8ec;box-shadow:0 20px 70px #0008}
+.kf-squad-move::backdrop{background:#06140ccb;backdrop-filter:blur(3px)}
+.kf-squad-move .tactic-menu-body{gap:15px;padding:18px}
+.kf-squad-move p,.kf-squad-move h2{margin:0;line-height:1.45}
+.kf-squad-move h2{font-size:clamp(16px,4vw,21px)}
+.kf-move-route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;color:#b9fa79;font-size:20px;text-align:center}
+.kf-move-route>div{background:#21392a;border:1px solid #375842;border-radius:10px;padding:10px 6px;display:grid;gap:4px}
+.kf-move-route>div:last-child{border-color:#80aa54;background:#294524}
+.kf-move-route strong{color:#eef8ec;font-size:14px}
+.kf-move-route span{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.kf-move-actions{display:flex;flex-wrap:wrap;gap:8px}.kf-move-actions .button{flex:1 0 auto;min-height:40px}
+.kf-move-success,.kf-move-error{font-weight:700;font-size:14px;color:#c0fb89}.kf-move-error{color:#ffa89e}
+.tactic-menu-actions .kf-squad-move-button:last-child:nth-child(odd){grid-column:1/-1}
+.online-world .club-tactics-dialog .kf-arrived{outline:2px solid #d5ff78;outline-offset:-2px;border-radius:8px;background:#365c30;box-shadow:0 0 0 3px #a5ed511f}
