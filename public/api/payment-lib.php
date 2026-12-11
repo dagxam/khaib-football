@@ -66,3 +66,26 @@ function kf_payment_settle(PDO $db,array $o,array $p): array {
  $q=$db->prepare("UPDATE kf_payment_orders SET status=?,updated_at=NOW(),credited_at=CASE WHEN ?='credited' THEN NOW() ELSE credited_at END WHERE id=?");$q->execute([$new,$new,$cur['id']]);$db->commit();return kf_payment_order($db,$cur['id']);
  }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
+
+// The client quotes a price, but only server-side rates determine the order.
+// Between two tiers, round up once, in integer rubles.
+function kf_kc_quote(array $tiers,mixed $kc): array {
+ if(!is_int($kc)||$kc<1||$kc>100000||!$tiers||$kc<$tiers[0]['kc'])throw new DomainException('Выбери количество KC в пределах шкалы.');
+ $prev=null;
+ foreach($tiers as $p){
+  if($kc===$p['kc'])return $p;
+  if($prev&&$kc<$p['kc']){
+   $span=$p['kc']-$prev['kc'];
+   $rub=$prev['rub']+intdiv(($kc-$prev['kc'])*($p['rub']-$prev['rub'])+$span-1,$span);
+   if($rub<10||$rub>100000)break;
+   return ['id'=>'custom','kc'=>$kc,'rub'=>$rub];
+  }
+  $prev=$p;
+ }
+ throw new DomainException('Проверь тарифы и обнови игру.');
+}
+function kf_kc_purchase(array $w,array $v): array {
+ $pack=kf_kc_quote(kf_economy($w)['packages'],$v['kc']??null);
+ if(($v['package']??null)!==$pack['id']||($v['rub']??null)!==$pack['rub'])throw new DomainException('Стоимость изменилась. Обнови игру и ещё раз проверь сумму.');
+ return $pack;
+}

@@ -330,33 +330,6 @@ def main():
             body=get(page)
             if ('assets/update.'+BUILD[:12]+'.js').encode() not in body or ('content="'+BUILD+'"').encode() not in body or ('name="khaib-release" content="'+RELEASE+'"').encode() not in body or b'id="update"' not in body: raise RuntimeError('Update notification missing: '+page)
         print('PASS all seven pages and update marker match this commit.')
-        # Short-lived, write-once provisioning over authenticated HTTPS. No credentials in Git, FTP, logs or URLs.
-        # The owner sends the live key directly to the target. An existing configuration cannot be overwritten.
-        if not exists('../khaib-football-payments.php') and int(os.environ.get('GITHUB_RUN_NUMBER','0'))==217:
-            receiver = 'api/shop-setup-'+BUILD[:16]+'.php'
-            setup = b"""<?php
-ini_set('display_errors','0');
-header('Content-Type: application/json');header('Cache-Control: no-store');
-if(time()>__UNTIL__){http_response_code(410);exit;}
-if(($_SERVER['REQUEST_METHOD']??'')==='GET'){echo '{"provision":"ready"}';exit;}
-if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||($_SERVER['CONTENT_TYPE']??'')!=='application/json'||empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off'){http_response_code(403);exit;}
-$input=json_decode(file_get_contents('php://input',false,null,0,512),true);
-if(!is_string($input['proof']??null)||!hash_equals('02bd739129948795a0c0fb40797024bc385827146e3db5e512e4cdea24b98cb6',hash('sha256',$input['proof']))){http_response_code(403);exit;}
-require_once __DIR__.'/payment-lib.php';
-try{kf_payment_connect((string)($input['secret']??''));echo '{"ok":true}';}
-catch(Throwable $e){http_response_code(409);echo json_encode(['ok'=>false,'reason'=>$e instanceof DomainException?$e->getMessage():'private_config']);}
-"""
-            try:
-                publish(ftp,receiver,setup.replace(b'__UNTIL__',str(int(time.time())+180).encode()))
-                for i in range(34):
-                    if json.loads(get('api/payments.php?action=availability',retries=2)).get('enabled'):
-                        print('PASS private payment profile activated')
-                        break
-                    time.sleep(5)
-            finally:
-                try: ftp.delete(receiver)
-                except ftplib.error_perm: pass
-
     finally:
         ftp.close()
 if __name__ == '__main__':
