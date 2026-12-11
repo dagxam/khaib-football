@@ -28,12 +28,12 @@ function kf_payment_settle(PDO $db,array $o,array $p): array {
  if(!kf_payment_matches($o,$p))throw new RuntimeException('payment mismatch');
  $status=$p['status']??'';if(!in_array($status,['succeeded','canceled'],true))return $o;
  $db->beginTransaction();try{
- $world=$db->query('SELECT world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();$q=$db->prepare('SELECT * FROM kf_payment_orders WHERE id=? FOR UPDATE');$q->execute([$o['id']]);$cur=$q->fetch();if(!$cur)throw new RuntimeException('order missing');
+ $world=kf_world_row($db);$q=$db->prepare('SELECT * FROM kf_payment_orders WHERE id=? FOR UPDATE');$q->execute([$o['id']]);$cur=$q->fetch();if(!$cur)throw new RuntimeException('order missing');
  if($cur['credited_at']!==null||in_array($cur['status'],['canceled','test_ok'],true)){$db->commit();return $cur;}
  if($status==='canceled')$new='canceled';
  elseif(($p['paid']??false)!==true)throw new RuntimeException('payment not paid');
  elseif($cur['mode']==='test')$new='test_ok';
- else{$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$cur['account_id']]);$exists=(bool)$q->fetchColumn();$w=$world?json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR):null;$club=$exists&&$w?kf_mine($w,(string)$cur['account_id']):null;if(!$club||($w['clubs'][$club]['owner']??null)!==(string)$cur['account_id']||kf_balance($w,$club)+(int)$cur['kc']>100000000)$new='paid_review';else{$w['wallets'][$club]=kf_balance($w,$club)+(int)$cur['kc'];kf_audit($w,'paid-kc',$club,'ЮKassa · заказ '.$cur['id'],(int)$cur['kc']);$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$new='credited';}}
+ else{$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$cur['account_id']]);$exists=(bool)$q->fetchColumn();$w=$world?json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR):null;$club=$exists&&$w?kf_mine($w,(string)$cur['account_id']):null;if(!$club||($w['clubs'][$club]['owner']??null)!==(string)$cur['account_id']||kf_balance($w,$club)+(int)$cur['kc']>100000000)$new='paid_review';else{$w['wallets'][$club]=kf_balance($w,$club)+(int)$cur['kc'];kf_audit($w,'paid-kc',$club,'ЮKassa · заказ '.$cur['id'],(int)$cur['kc']);$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([kf_world_payload($w)]);$new='credited';}}
  $q=$db->prepare("UPDATE kf_payment_orders SET status=?,updated_at=NOW(),credited_at=CASE WHEN ?='credited' THEN NOW() ELSE credited_at END WHERE id=?");$q->execute([$new,$new,$cur['id']]);$db->commit();return kf_payment_order($db,$cur['id']);
  }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }

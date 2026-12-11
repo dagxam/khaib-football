@@ -31,6 +31,38 @@ function kf_account_schema(PDO $db): void {
  kf_ensure_table($db,'kf_auth_limits','CREATE TABLE IF NOT EXISTS kf_auth_limits (bucket CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,window_no BIGINT UNSIGNED NOT NULL,attempts INT UNSIGNED NOT NULL,PRIMARY KEY(bucket,window_no),KEY(window_no)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 function kf_admin_schema(PDO $db): void {kf_ensure_table($db,'kf_admin_auth','CREATE TABLE IF NOT EXISTS kf_admin_auth (id TINYINT UNSIGNED PRIMARY KEY,password_hash VARCHAR(255) NOT NULL,epoch INT UNSIGNED NOT NULL DEFAULT 1) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}
+// A native libmysql prepared-result buffer can silently truncate a MEDIUMTEXT at 1 MiB.
+// Use the text protocol only for these fixed queries (no input), restore PDO mode
+// immediately, and validate byte length before any JSON decoding or world writes.
+function kf_world_row(PDO $db,bool $lock=true): array|false {
+ $sql='SELECT version,OCTET_LENGTH(world_json) AS bytes,world_json FROM kf_online_world WHERE id=1'.($lock?' FOR UPDATE':'');
+ $native=$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'&&!$db->getAttribute(PDO::ATTR_EMULATE_PREPARES);
+ if($native)$db->setAttribute(PDO::ATTR_EMULATE_PREPARES,true);
+ try{$row=$db->query($sql)->fetch(PDO::FETCH_ASSOC);}
+ finally{if($native)$db->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);}
+ if(!$row)return false;
+ $size=(int)$row['bytes'];
+ if(strlen($row['world_json'])!==$size){
+  // Fetch byte slices rather than character slices. Never stitch different versions.
+  $raw='';$version=(int)$row['version'];
+  for($offset=0;$offset<$size;$offset+=524288){
+   $pos=$offset+1;
+   $part=$db->query("SELECT SUBSTRING(CAST(world_json AS BINARY),$pos,524288) FROM kf_online_world WHERE id=1 AND version=$version".($lock?' FOR UPDATE':''))->fetchColumn();
+   if(!is_string($part)||strlen($part)!==min(524288,$size-$offset))throw new RuntimeException('incomplete_world_read');
+   $raw.=$part;
+  }
+  $row['world_json']=$raw;
+ }
+ if($size===0||strlen($row['world_json'])!==$size)throw new RuntimeException('incomplete_world_read');
+ return $row;
+}
+function kf_world_payload(array $w): string {
+ $data=json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+ if(strlen($data)>16777215)throw new RuntimeException('world_capacity');
+ return $data;
+}
+
+
 function kf_world_schema(PDO $db): void {kf_ensure_table($db,'kf_online_world','CREATE TABLE IF NOT EXISTS kf_online_world (id TINYINT UNSIGNED NOT NULL PRIMARY KEY,version BIGINT UNSIGNED NOT NULL DEFAULT 1,world_json MEDIUMTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');}
 function kf_db_reason(Throwable $e): string {if($e instanceof PDOException){$n=(int)($e->errorInfo[1]??0);if($n===1044)return 'database_permission';if(in_array($n,[1045,1698],true))return 'authentication_denied';if($n===1130)return 'host_denied';if($n===1251||$n===2054)return 'auth_protocol';if(in_array($n,[2002,2003,2005],true))return 'connection_failed';if($n===1049)return 'database_missing';if(in_array($n,[1142,1143,1227],true))return 'schema_permission';return 'connection_or_schema';}if($e instanceof RuntimeException&&in_array($e->getMessage(),['configuration_missing','configuration_invalid'],true))return $e->getMessage();return 'server_error';}
 function kf_db_message(string $reason): string {return ['configuration_missing'=>'MySQL не настроена: отсутствует приватный файл подключения.','configuration_invalid'=>'Некорректная конфигурация подключения MySQL.','authentication_denied'=>'MySQL отклонила авторизацию: проверь пользователя, пароль и разрешённый хост (1045/1698).','database_permission'=>'Пользователь MySQL не имеет доступа к выбранной базе (1044).','host_denied'=>'MySQL не разрешает подключение с этого хоста (1130).','auth_protocol'=>'Несовместимый метод авторизации MySQL/PHP.','connection_failed'=>'MySQL недоступна по указанному адресу или порту.','database_missing'=>'Указанная база MySQL не существует.','schema_permission'=>'Недостаточно прав MySQL для создания таблиц.','connection_or_schema'=>'Не удалось подключиться к MySQL или проверить таблицы.','server_error'=>'Внутренняя ошибка сервера.'][$reason]??'MySQL недоступна.';}

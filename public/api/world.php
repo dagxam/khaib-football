@@ -2000,8 +2000,8 @@ try {
  $scope=$action==='tick'?'tick':($method==='POST'?'world-write':(in_array($action,['market-catalog','prospects','club-overview','roster','player-offers','friendly-slots'],true)?'world-heavy':'world-read'));$limit=['tick'=>60,'world-write'=>90,'world-heavy'=>60,'world-read'=>180][$scope];if(!kf_rate_allow($db,$scope.'-ip',kf_client_ip(),$limit*3)||($uid!==null&&!kf_rate_allow($db,$scope.'-uid',$uid,$limit))){header('Retry-After: 60');kf_reply(429,['ok'=>false,'error'=>'Слишком много запросов. Повтори через минуту.']);}
  kf_world_schema($db);
  // Deployment checks the committed guest snapshot without advancing the calendar or acquiring the world write lock.
- if($action==='release-check'){$row=$db->query('SELECT version,world_json FROM kf_online_world WHERE id=1')->fetch();$snapshot=$row?json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR):kf_init('release-check');if(($snapshot['schema']??null)!==1||count($snapshot['clubs']??[])!==80)throw new RuntimeException('world_schema');$view=kf_public($snapshot,null);kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>(int)($row['version']??0),'world'=>['clubs'=>$view['clubs'],'season'=>$view['season'],'round'=>$view['round']]]);}
- $db->beginTransaction();$row=$db->query('SELECT version,world_json FROM kf_online_world WHERE id=1 FOR UPDATE')->fetch();if(!$row){$new=kf_init(bin2hex(random_bytes(24)));$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
+ if($action==='release-check'){$row=kf_world_row($db,false);$snapshot=$row?json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR):kf_init('release-check');if(($snapshot['schema']??null)!==1||count($snapshot['clubs']??[])!==80)throw new RuntimeException('world_schema');$view=kf_public($snapshot,null);kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>(int)($row['version']??0),'world'=>['clubs'=>$view['clubs'],'season'=>$view['season'],'round'=>$view['round']]]);}
+ $db->beginTransaction();$row=kf_world_row($db);if(!$row){$new=kf_init(bin2hex(random_bytes(24)));$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
  if($method==='POST'){$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$uid]);if(!$q->fetchColumn()){$db->rollBack();kf_reply(401,['ok'=>false,'error'=>'Профиль удалён или сессия устарела.']);}}
  $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$catalogChanged=kf_apply_catalog($w);$shopChanged=kf_store_init($w);if(empty($w['contractWorkflow'])){$w['contractWorkflow']=1;$shopChanged=true;}$migration=kf_enable_shared_career($w);if(!isset($w['calendar'])){$w['calendar']=kf_calendar_state($w);$migration=true;}if(empty($w['youthAgeVersion'])){kf_youth_age_transition($w,false);$w['youthAgeVersion']=1;$migration=true;}$now=time();$changed=kf_tick($w,$now)||$catalogChanged||$shopChanged||$migration;$changed=kf_market_tick($w,$now)||$changed;$changed=kf_outgoing_tick($w)||$changed;$changed=kf_scout_tick($w,$now)||$changed;$changed=kf_contract_tick($w)||$changed;$changed=kf_employment_tick($w)||$changed;$changed=kf_board_tick($w)||$changed;$changed=kf_market_counter_tick($w)||$changed;if($uid!==null){$changed=kf_manager_ensure($w,$uid)||$changed;$changed=kf_refresh_jobs($w,$uid)||$changed;}
  $marketRejection=null;
@@ -2035,7 +2035,7 @@ try {
   $changed=true;
  }
  if($uid!==null&&($id=kf_mine($w,$uid))&&($w['clubs'][$id]['owner']??null)===$uid){$before=$w['managers'][$uid]['financialWarning']??null;if(kf_balance($w,$id)>0&&array_sum(array_column($w['employees'][$id]??[],'arrears'))<=kf_balance($w,$id))unset($w['managers'][$uid]['financialWarning']);else kf_career_finance($w,$id);$changed=$changed||$before!==($w['managers'][$uid]['financialWarning']??null);}
- if($changed){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$version++;}$db->commit();
+ if($changed){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([kf_world_payload($w)]);$version++;}$db->commit();
  if($marketRejection!==null)kf_reply(409,$marketRejection);
  if($action==='tick'){try{kf_telegram_dispatch($db);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();error_log('KHAIB Telegram dispatch failed');}}if($action==='tick')kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>$version,'season'=>$w['season'],'round'=>$w['round'],'calendar'=>kf_calendar_public($w)]);
  if($action==='prospects'){$id=kf_mine($w,$uid);$ps=kf_world_prospects($w);if($id)foreach($ps as &$p){$p['price']=kf_interest_price($p['price'],kf_player_interest($w,$id,$p));}unset($p);kf_reply(200,['ok'=>true,'players'=>$ps]);}
@@ -2049,14 +2049,7 @@ try {
 }catch(JsonException $e){
  if($db&&$db->inTransaction())$db->rollBack();
  if(!isset($row['world_json']))kf_reply(400,['ok'=>false,'error'=>'Некорректный JSON запроса.']);
- $data=['ok'=>false,'error'=>'Сохранение чемпионата временно недоступно. Повторите подключение позже.'];
- if($action==='release-check'){
-  $raw=$row['world_json'];$size=strlen($raw);
-  $data['diagnostics']=['code'=>$e->getCode(),'line'=>$e->getLine(),'bytes'=>$size,'complete'=>str_ends_with(rtrim($raw),'}'),'limit'=>$size>=16777212,'zlib'=>function_exists('gzcompress')];
-  $data['diagnostics']['sections']=[];
-  foreach(['clubs','schedule','event','results','last','managers','calendar','rosterOverrides','youthOverrides','autoCardLog','autoProgress','wallets','clubFinance','playerDiscipline','scoutMissions','playerFatigue','clubXP','trainingReports','playerSettlements','youthRounds','marketAuctions','shop','inventory','injuries','autoBids','autoDay','contractWorkflow','staffRequests','hotels','tactics','pendingContracts','audit','youthGraduates','matchAwards','stadiums','league','freeTeamTraining','teamChemistry','matchReports','playerCards','discipline','scoutStaff','medicalStaff'] as $name){
-   $pos=strpos($raw,'"'.$name.'":');if($pos!==false)$data['diagnostics']['sections'][$name]=$pos;
-  }
- }
- kf_reply(503,$data);
+ error_log('KHAIB season JSON: '.$e->getCode().' at '.$e->getLine().' bytes='.strlen($row['world_json']));
+ $info=$action==='release-check'?['size'=>strlen($row['world_json']),'sqlBytes'=>$row['bytes']??null,'code'=>$e->getCode(),'line'=>$e->getLine()]:[];
+ kf_reply(503,['ok'=>false,'error'=>'Сохранение чемпионата временно недоступно. Повторите подключение позже.']+$info);
 }catch(DomainException $e){if($db&&$db->inTransaction())$db->rollBack();kf_reply(409,['ok'=>false,'error'=>$e->getMessage()]);}catch(Throwable $e){if($db&&$db->inTransaction())$db->rollBack();$reason=kf_db_reason($e);error_log('KHAIB world API: '.$reason);kf_reply(503,['ok'=>false,'protocol'=>1,'reason'=>$reason,'error'=>kf_db_message($reason)]);}
