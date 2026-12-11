@@ -14,6 +14,19 @@ if($method==='POST'){if(($_SERVER['HTTP_ORIGIN']??'')!=='https://football.khaib.
 if($action==='login'&&$method==='POST'){$db=kf_db();kf_account_schema($db);kf_admin_schema($db);adm_throttle($db);if(!kf_rate_allow($db,'admin-login-global','admin',60,900)){header('Retry-After: 900');adm_fail(429,'Слишком много попыток входа.');}$existing=$db->query('SELECT 1 FROM kf_admin_auth WHERE id=1')->fetchColumn();if(!$existing){$cfg=kf_config();$initial=$cfg['admin_password_hash']??getenv('KF_ADMIN_PASSWORD_HASH');if(!is_string($initial)||!in_array(password_get_info($initial)['algoName']??'unknown',['bcrypt','argon2i','argon2id'],true))adm_fail(503,'Администратор должен настроить начальный пароль в приватной конфигурации.');$q=$db->prepare('INSERT IGNORE INTO kf_admin_auth(id,password_hash) VALUES(1,?)');$q->execute([$initial]);}$a=$db->query('SELECT password_hash,epoch FROM kf_admin_auth WHERE id=1')->fetch();$pass=$v['password']??null;if(!is_string($pass)||strlen($pass)>72||(!is_string($v['login']??null)||trim($v['login'])!=='khaib-admin')||!password_verify($pass,$a['password_hash']))adm_fail(401,'Неверный логин или пароль.');if(!session_regenerate_id(true))adm_fail(503,'Не удалось создать защищённую сессию.');$_SESSION=['admin'=>true,'epoch'=>(int)$a['epoch'],'csrf'=>bin2hex(random_bytes(32)),'expires'=>time()+28800];$csrf=$_SESSION['csrf'];if(!session_write_close())adm_fail(503,'Не удалось сохранить административную сессию.');adm_reply(200,['ok'=>true,'csrf'=>$csrf]);}
 if(($_SESSION['admin']??false)!==true||($_SESSION['expires']??0)<time())adm_fail(401,'Требуется вход администратора.');
 $db=kf_db();kf_account_schema($db);kf_admin_schema($db);$a=$db->query('SELECT password_hash,epoch FROM kf_admin_auth WHERE id=1')->fetch();if(!$a||(int)$a['epoch']!==($_SESSION['epoch']??0))adm_fail(401,'Сессия завершена.');if($method==='POST'&&(!is_string($v['csrf']??null)||!hash_equals($_SESSION['csrf'],$v['csrf'])))adm_fail(403,'Сессия устарела.');
+if($action==='requisites'){
+ require_once __DIR__.'/requisites-lib.php';
+ if(!kf_rate_allow($db,'admin-requisites',kf_client_ip(),60))adm_fail(429,'Слишком много запросов.');
+ if($method==='POST'){
+  if(($v['confirmed']??false)!==true||!is_int($v['revision']??null)||!is_string($v['op']??null)||!is_array($v['fields']??null))adm_fail(422,'Подтвердите действие с реквизитами.');
+  kf_req_schema($db);
+  $db->beginTransaction();
+  if((int)$db->query('SELECT epoch FROM kf_admin_auth WHERE id=1 FOR UPDATE')->fetchColumn()!==(int)$_SESSION['epoch']){$db->rollBack();adm_fail(401,'Сессия завершена.');}
+  kf_req_save($db,$v['revision'],$v['op'],$v['fields']);
+  $db->commit();
+ }
+ adm_reply(200,['ok'=>true,'profile'=>kf_req_read($db)]);
+}
 if($action==='logout'&&$method==='POST'){$_SESSION=[];session_destroy();setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);adm_reply(200,['ok'=>true]);}
 if($action==='password'&&$method==='POST'){adm_throttle($db);$old=$v['old']??null;$new=$v['password']??null;if(!is_string($old)||!password_verify($old,$a['password_hash'])||!is_string($new)||strlen($new)<14||strlen($new)>72||strpos($new,"\0")!==false)adm_fail(422,'Проверь старый пароль и новый (14–72 байта).');$q=$db->prepare('UPDATE kf_admin_auth SET password_hash=?,epoch=epoch+1 WHERE id=1 AND epoch=?');$q->execute([password_hash($new,PASSWORD_DEFAULT),$a['epoch']]);$_SESSION=[];session_destroy();adm_reply(200,['ok'=>true]);}
 if(!($action==='me'&&$method==='GET')&&!($action==='change'&&$method==='POST'))adm_fail(404,'Неизвестная операция.');
