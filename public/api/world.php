@@ -2046,4 +2046,17 @@ try {
  if($action==='club-overview')kf_reply(200,['ok'=>true,'profile'=>kf_club_overview($w,(string)($_GET['club']??''),($_GET['team']??'main')==='youth')]);
  if($action==='state'&&(string)$version===($_GET['version']??'')&&($uid===null?'guest':'member')===($_GET['session']??''))kf_reply(200,['ok'=>true,'unchanged'=>true,'version'=>$version,'serverTime'=>time()]);
  $public=kf_public($w,$uid);$public['store']['leadership']=kf_board_public($w,$uid,$db);kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>$version,'serverTime'=>time(),'authenticated'=>$uid!==null,'csrf'=>$csrf,'world'=>$public]);
-}catch(JsonException $e){if($db&&$db->inTransaction())$db->rollBack();kf_reply(400,['ok'=>false,'error'=>'Некорректный JSON.']);}catch(DomainException $e){if($db&&$db->inTransaction())$db->rollBack();kf_reply(409,['ok'=>false,'error'=>$e->getMessage()]);}catch(Throwable $e){if($db&&$db->inTransaction())$db->rollBack();$reason=kf_db_reason($e);error_log('KHAIB world API: '.$reason);kf_reply(503,['ok'=>false,'protocol'=>1,'reason'=>$reason,'error'=>kf_db_message($reason)]);}
+}catch(JsonException $e){
+ if($db&&$db->inTransaction())$db->rollBack();
+ if(!isset($row['world_json']))kf_reply(400,['ok'=>false,'error'=>'Некорректный JSON запроса.']);
+ $data=['ok'=>false,'error'=>'Сохранение чемпионата временно недоступно. Повторите подключение позже.'];
+ if($action==='release-check'){
+  $raw=$row['world_json'];$size=strlen($raw);
+  $data['diagnostics']=['code'=>$e->getCode(),'line'=>$e->getLine(),'bytes'=>$size,'complete'=>str_ends_with(rtrim($raw),'}'),'limit'=>$size>=16777212,'zlib'=>function_exists('gzcompress')];
+  $data['diagnostics']['sections']=[];
+  foreach(['clubs','schedule','event','results','last','managers','calendar','rosterOverrides','youthOverrides','autoCardLog','autoProgress','wallets','clubFinance','playerDiscipline','scoutMissions','playerFatigue','clubXP','trainingReports','playerSettlements','youthRounds','marketAuctions','shop','inventory','injuries','autoBids','autoDay','contractWorkflow','staffRequests','hotels','tactics','pendingContracts','audit','youthGraduates','matchAwards','stadiums','league','freeTeamTraining','teamChemistry','matchReports','playerCards','discipline','scoutStaff','medicalStaff'] as $name){
+   $pos=strpos($raw,'"'.$name.'":');if($pos!==false)$data['diagnostics']['sections'][$name]=$pos;
+  }
+ }
+ kf_reply(503,$data);
+}catch(DomainException $e){if($db&&$db->inTransaction())$db->rollBack();kf_reply(409,['ok'=>false,'error'=>$e->getMessage()]);}catch(Throwable $e){if($db&&$db->inTransaction())$db->rollBack();$reason=kf_db_reason($e);error_log('KHAIB world API: '.$reason);kf_reply(503,['ok'=>false,'protocol'=>1,'reason'=>$reason,'error'=>kf_db_message($reason)]);}
