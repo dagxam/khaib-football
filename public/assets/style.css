@@ -2522,3 +2522,52 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
 .adm-req-grid label{display:grid;gap:6px;font-size:13px;color:#c7daca;font-weight:650}
 .adm-req-grid :is(input,textarea){min-width:0;width:100%;background:#102219;color:#f3fff2;font-size:15px;border:1px solid #456a4d;border-radius:8px;padding:11px;resize:vertical;font-family:inherit}
 @media(max-width:720px){.adm-req-grid{grid-template-columns:1fr}}
+/* Discipline, payments and prematch stock */
+.club-tactics-head button.tactics-discipline-stat{cursor:pointer;font:inherit;color:#fff;appearance:none}
+.club-tactics-head button.tactics-discipline-stat:is(:hover,:focus-visible){border-color:var(--signal);background:#294637}
+.kf-card-marks{display:inline-flex!important;align-items:center;gap:3px;flex:none;vertical-align:middle;line-height:1;pointer-events:none}
+.kf-card-count{display:inline-flex!important;align-items:center;gap:3px;font-weight:850;font-size:11px;color:#ffdc76;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kf-card-count[data-color=red]{color:#ff8589}
+.kf-card-count:before{content:'';display:inline-block;width:7px;height:10px;background:currentColor;transform:rotate(-9deg);border-radius:1.5px;box-shadow:0 1px 2px #071a1380}
+.club-tactics-player .kf-card-count,.restored-pitch-player .kf-card-count{font-size:10px;gap:2px}
+.club-tactics-player .kf-card-marks,.restored-pitch-player>.kf-card-marks{position:absolute;top:3px;right:calc(50% + 17px);padding:3px 4px;gap:4px;background:#0e211ef5;border-radius:4px;z-index:4}
+.club-tactics-player .player-national-name{overflow:visible!important;position:static!important}
+.club-tactics-player .player-national-text,.club-tactics-player-info .player-national-text{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.club-tactics-player-info .player-national-name{display:inline-flex!important;align-items:center;gap:5px}
+.kf-card-list .tactic-menu-head,.kf-payment-dialog .tactic-menu-head{display:flex;justify-content:space-between}
+.online-world .kf-card-list,.online-world .kf-payment-dialog{width:min(94vw,540px);color:#eaf5e9}
+.kf-card-list .tactic-menu-head{position:sticky;top:0;z-index:2}
+.kf-card-list .tactic-menu-head small,.kf-payment-dialog .tactic-menu-head small{color:#bcf17d;font-size:10px;font-weight:750;letter-spacing:.07em}
+.kf-discipline-row{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;color:inherit;font:inherit;text-align:left;background:#223c2c;border:1px solid #3e6349;border-radius:9px}
+button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{background:#304d35;border-color:#96ca67}
+.kf-discipline-number{font-variant-numeric:tabular-nums;color:#c3ea98;min-width:32px}
+.kf-discipline-copy{display:grid;gap:4px;flex:1;min-width:0}.kf-discipline-copy small{color:#c1d5c6;font-size:12px}
+.kf-player-payments{display:grid;gap:9px;padding:12px;background:linear-gradient(125deg,#203f2b,#1a3226);border:1px solid #476348;border-radius:10px}
+.kf-player-payments:empty,.kf-payment-error:empty{display:none}
+.kf-pay-summary,.kf-pay-label,.kf-pay-preview>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.kf-pay-summary b,.kf-pay-preview b[data-direction=plus]{color:#bcf47c}.kf-pay-preview b[data-direction=minus],.kf-payment-error{color:#ff989d}
+.kf-pay-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kf-pay-actions .button{width:100%;justify-content:center;min-height:36px;font-size:13px;padding:7px}
+.kf-pay-actions [data-player-action=fine],.kf-payment-dialog[data-mode=fine] button[type=submit]{color:#ffceca;background:#502f31;border:1px solid #9a5051}
+.kf-pay-actions [data-player-action=bonus]{color:#d1ffa5;background:#2c4d2d;border:1px solid #689a50}
+.kf-payment-dialog .kf-pay-label{display:grid;grid-template-columns:auto minmax(0,1fr);font-weight:700}
+.kf-payment-amount,.kf-fine-card{width:100%;min-width:0;max-width:100%;background:#10231b;color:white;border:1px solid #577f57;border-radius:7px;padding:10px;font:inherit}
+.kf-payment-amount{font-weight:800;font-size:18px;text-align:right}
+.kf-pay-preview{border-block:1px solid #42634d;display:grid;gap:10px;padding-block:12px;font-variant-numeric:tabular-nums}
+.kf-pay-preview>div{flex-wrap:wrap}.kf-pay-preview>div>span:first-child{margin-right:auto}.kf-payment-error{margin:0;font-size:13px}
+.kf-session-stock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.kf-session-stock>div{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 9px;background:#27402e;border-radius:7px;color:#d9ebde}.kf-session-stock strong{color:#bdf585;font-size:18px}
+.kf-match-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
+.kf-match-controls .kf-live-pause{font-size:clamp(11px,.88vw,14px);border:1px solid #adce82;background:#2c4a31;color:#d4ffa8;white-space:nowrap;min-height:29px;padding:5px 11px}
+.kf-match-controls .kf-live-pause:hover{background:#3d613b}.kf-live-pause:disabled{opacity:.6}
+.kf-match-stadium.match-paused .shared-live-middle small,.kf-pause-clock,.kf-pause-spectator{color:#ffda79;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+.kf-match-stadium.match-paused .shared-live-progress i{background:#f9cd63}
+.kf-match-stadium.match-paused .match-side{border-color:#9c8954}
+.match-feed-row[data-event=award],.online-match .kf-best-player{color:#ffe28d;background:#463f2460}
+@media(max-width:760px){.kf-match-stadium .shared-live-team:has(.kf-match-controls){flex-wrap:wrap;gap:2px}.kf-match-controls .kf-live-pause{font-size:10px;padding:3px 6px;min-height:23px}.kf-pause-spectator,.kf-pause-clock{font-size:10px}.kf-match-stadium.match-paused .match-side{gap:3px}.kf-match-stadium.match-paused .match-side>small{font-size:10px}.kf-card-count{font-size:10px}}
+.kf-award-score{position:relative;cursor:pointer}.kf-award-score:after{content:'★';color:#ffdc76;position:absolute;right:-5px;top:-6px;font-size:12px;text-shadow:0 1px 3px #000}.kf-award-score:is(:focus-visible,:hover){outline:1px solid #ffdc76}
+.tactic-menu-actions>.button:last-child:nth-child(odd){grid-column:1/-1}
+.club-tactics-player .kf-card-marks{right:calc(50% + 21px)}
+.match-paused .match-side>small{font-size:clamp(10px,.85vw,13px);line-height:1.28}
+@media(max-height:700px){.match-paused .match-side{gap:3px;padding:5px}.match-paused .match-style select{padding-block:5px;min-height:28px}.match-paused .match-bench-player.button{min-height:30px}}
+

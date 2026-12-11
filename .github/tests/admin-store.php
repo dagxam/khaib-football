@@ -343,6 +343,7 @@ try{kf_employee_guard($w,$id,$coach,'purchase',['product'=>'coach-main-red']);th
 foreach([false,true] as $y){
  $ps=$y?kf_youth_roster($copy,$id):kf_roster($copy,$id);$ps[0]['skills']['keeping']=30;$ps[1]['skills']['keeping']=25;$ps[2]['skills']['keeping']=$ps[2]['potential'];
  kf_save_roster($copy,$id,$ps,$y);$copy['injuries'][$id][$ps[1]['id']]=['until'=>1000,'severity'=>'light'];
+ $copy['inventory'][$id]['training']['player-keeping']=1;
  kf_keeper_prepare($copy,$id,$y,'test-prep');kf_keeper_prepare($copy,$id,$y,'test-prep');
  $after=$y?kf_youth_roster($copy,$id):kf_roster($copy,$id);
  ck($after[0]['skills']['keeping']===31&&$after[1]['skills']['keeping']===25&&$after[2]['skills']===$ps[2]['skills'],'keeper-only workload, injuries, caps and replay');
@@ -382,3 +383,4 @@ foreach(['masseur','therapist','surgeon'] as $medic)kf_medical($w,$id,['mode'=>'
 ck(empty($w['injuries'][$id]),'third doctor clears previous injuries immediately');
 kf_record_injury($w,$id,$p,'serious','match','new');ck(!kf_injured($w,$id,$p['id'])&&empty($w['injuries'][$id]),'no injury delay with complete medical team');
 echo "PASS career coach signature after approval, instant treatment on hire and in subsequent games\n";
+require __DIR__.'/player-discipline.php';

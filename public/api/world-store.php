@@ -425,22 +425,24 @@ function kf_specialist_hire(array &$w,string $id,string $uid,array $v): void {
 // One specialist session per fixture and squad, independent of the head coach.
 function kf_keeper_prepare(array &$w,string $id,bool $youth,string $key): void {
  $staff=$w['clubs'][$id]['coaches']['keeper']??null;$team=$youth?'youth':'main';
- if(empty($staff['enabled'])||empty($w['clubs'][$id]['owner'])||($staff['last'][$team]??null)===$key)return;
+ if(empty($staff['enabled'])||empty($w['clubs'][$id]['owner'])||($staff['last'][$team]??null)===$key||kf_club_live($w,$id))return;
  $level=kf_coach_catalog('keeper')[$staff['tier']]['level']??0;if(!$level)return;
  $record=&$w['clubs'][$id]['coaches']['keeper'];$record['last'][$team]=$key;
  $ps=$youth?kf_youth_roster($w,$id):kf_roster($w,$id);$pool=[];
  foreach($ps as $i=>$p)if($p['position']==='ВРТ'&&!kf_injured($w,$id,$p['id'])&&$p['skills']['keeping']<min(99,$p['potential']))$pool[]=$i;
  if(!$pool)return;
  usort($pool,fn($a,$b)=>$ps[$a]['skills']['keeping']<=>$ps[$b]['skills']['keeping']);
- $names=[];
- foreach(array_slice($pool,0,$level) as $i){$ps[$i]['skills']['keeping']++;$ps[$i]['rating']=kf_roster_rating($ps[$i]);$names[]=$ps[$i]['name'];}
- kf_save_roster($w,$id,$ps,$youth);
- $record['report']=['day'=>kf_clock($w),'team'=>$team,'training'=>true,'players'=>$names];
+ $names=[];$stock=(int)(kf_training_inventory($w,$id)['player-keeping']??0);
+ foreach(array_slice($pool,0,min($level,$stock)) as $i){
+  kf_training($w,$id,['youth'=>$youth,'player'=>$ps[$i]['id'],'scope'=>'player','skill'=>'keeping','payment'=>'inventory']);
+  $names[]=$ps[$i]['name'];
+ }
+ $record['report']=['day'=>kf_clock($w),'team'=>$team,'training'=>(bool)$names,'players'=>$names,'sessions'=>count($names)];
 }
 function kf_coach_catalog(string $team): array {
  if($team==='keeper')return [
-  'red'=>['level'=>1,'name'=>'Тренер вратарей Red','price'=>350,'description'=>'Перед матчем развивает игру в воротах одного здорового вратаря. Работает с основой и U19.'],
-  'green'=>['level'=>2,'name'=>'Тренер вратарей Green','price'=>850,'description'=>'Перед матчем развивает до двух вратарей в каждом составе. Рост ограничен потенциалом.']
+  'red'=>['level'=>1,'name'=>'Тренер вратарей Red','price'=>350,'description'=>'Перед матчем основы или U19 расходует одно занятие «Вратарские навыки» на здорового вратаря.'],
+  'green'=>['level'=>2,'name'=>'Тренер вратарей Green','price'=>850,'description'=>'Тренирует до двух здоровых вратарей перед матчем. На каждого нужно одно занятие «Вратарские навыки».']
  ];
  if($team==='youth')return ['red'=>['level'=>1,'name'=>'Тренер U19 Red','price'=>250,'description'=>'Подбор состава, базовая подготовка и развитие молодых игроков.'],'green'=>['level'=>2,'name'=>'Тренер U19 Green','price'=>650,'description'=>'Учитывает усталость и потенциал, развивает перспективных игроков, регулирует нагрузку.']];
  return ['red'=>['level'=>1,'name'=>'Тренер Red','price'=>400,'description'=>'Подбирает здоровых игроков, тренирует команду, до 1 замены в перерыве.'],'silver'=>['level'=>2,'name'=>'Тренер Silver','price'=>850,'description'=>'Учитывает усталость, готовит команду и делает до 2 замен.'],'gold'=>['level'=>3,'name'=>'Тренер Gold','price'=>1700,'description'=>'Тактика под соперника, ротация, до 3 замен в перерыве.'],'platinum'=>['level'=>4,'name'=>'Тренер Platinum','price'=>3200,'description'=>'Продвинутый подбор состава, контроль нагрузки, до 5 замен и реакция на счёт.']];
@@ -478,7 +480,10 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
  }
  if(count($healthy)<11)return;
  $avg=array_sum(array_map(fn($p)=>kf_fatigue($w,$p['id']),$healthy))/count($healthy);
- $trained=false;$free=($w['freeTeamTraining'][$id][$team]['day']??-1)===kf_clock($w)&&empty($w['freeTeamTraining'][$id][$team]['used']);$inventory=(int)(kf_training_inventory($w,$id)['team-session']??0);if(str_ends_with($key,'-prep')&&$avg<=($task==='fitness'?10:($level>=3?25:18))&&($free||$inventory>0)){
+ $trained=false;$free=kf_free_sessions($w,$id,$team)>0;
+ $inventory=(int)(kf_training_inventory($w,$id)['team-session']??0);
+ $canTrain=$source==='coach'&&($free||($inventory>0&&$avg<=($task==='fitness'?10:($level>=3?25:18))));
+ if(str_ends_with($key,'-prep')&&$canTrain){
   try{kf_training($w,$id,['youth'=>$youth,'scope'=>'team','skill'=>'session','payment'=>$free?'free':'inventory'],$level);$trained=true;}catch(DomainException $e){}
   $ps=$youth?kf_youth_roster($w,$id):kf_roster($w,$id);$healthy=array_values(array_filter($ps,fn($p)=>!kf_injured($w,$id,$p['id'])));if(count($healthy)<11)return;
  }
@@ -518,7 +523,7 @@ function kf_staff_request_tick(array &$w): void {
     break;
    }
   }
-  if($task!=='budget'&&!isset($pending['training'])&&$avg<=30&&$healthy&&empty(kf_training_inventory($w,$id)['team-session'])&&(($w['freeTeamTraining'][$id]['main']['day']??-1)!==$day||!empty($w['freeTeamTraining'][$id]['main']['used']))){
+  if($task!=='budget'&&!isset($pending['training'])&&$avg<=30&&$healthy&&empty(kf_training_inventory($w,$id)['team-session'])&&kf_free_sessions($w,$id,'main')===0){
    $price=kf_training_catalog($w)['team-session']['price'];$course=['scope'=>'team','skill'=>'session','youth'=>false];
    if($price<=$routineLimit){kf_training($w,$id,$course+['mode'=>'buy','expectedPrice'=>$price]);$budget-=$price;kf_calendar_mail($w,$id,'auto-training-'.$day,'Управляющий купил тренировку','Одно командное занятие · '.$price.' KC.');}
    elseif($price<=$budget)kf_staff_request_add($w,$id,'training',$course,'Командная тренировка',$price,'Повышение сыгранности основной команды.');
@@ -540,7 +545,7 @@ function kf_staff_request_reply(array &$w,string $id,array $v): void {
  if($q['kind']==='buy'){if(!empty($w['contractWorkflow']))kf_contract_request($trial,$id,$d['mode']==='free'?'market-free-sign':'prospect-buy',['player'=>$d['player'],'price'=>$price]);elseif($d['mode']==='free')kf_free_sign($trial,$id,['player'=>$d['player'],'price'=>$price]);else kf_market_external_sign($trial,$id,['player'=>$d['player'],'price'=>$price]);}
  elseif($q['kind']==='sell'){$p=kf_market_available($trial,$id,$d['player']);$actual=kf_human_listing_price($trial,['player'=>$p,'mode'=>'sale','term'=>10]);if($actual!==$price)throw new DomainException('Цена игрока изменилась.');kf_outgoing_list($trial,$id,['player'=>$d['player'],'mode'=>'sale','term'=>10]);$listing=array_key_last($trial['outgoingListings']);$trial['outgoingListings'][$listing]['minPrice']=$price;}
  elseif(in_array($q['kind'],['hire-main','hire-youth'],true)){$p=$trial['shop'][$d['product']]??null;$team=$q['kind']==='hire-main'?'main':'youth';if(!$p||$p['type']!=='coach-'.$team||$p['price']!==$price)throw new DomainException('Цена или товар изменились.');if(!empty($w['contractWorkflow']))kf_contract_request($trial,$id,'purchase',['product'=>$d['product'],'expectedPrice'=>$price]);else kf_deliver($trial,$id,$d['product']);}
- elseif($q['kind']==='training'){$healthy=array_values(array_filter(kf_roster($trial,$id),fn($p)=>!kf_injured($trial,$id,$p['id'])));if(!$healthy||array_sum(array_map(fn($p)=>kf_fatigue($trial,$p['id']),$healthy))/count($healthy)>30)throw new DomainException('Футболисты устали.');if(!empty(kf_training_inventory($trial,$id)['team-session'])||(($trial['freeTeamTraining'][$id]['main']['day']??-1)===kf_clock($trial)&&empty($trial['freeTeamTraining'][$id]['main']['used'])))throw new DomainException('Уже есть доступная тренировка.');kf_training($trial,$id,$d+['mode'=>'buy','expectedPrice'=>$price]);kf_training($trial,$id,$d+['mode'=>'train','payment'=>'inventory']);}
+ elseif($q['kind']==='training'){$healthy=array_values(array_filter(kf_roster($trial,$id),fn($p)=>!kf_injured($trial,$id,$p['id'])));if(!$healthy||array_sum(array_map(fn($p)=>kf_fatigue($trial,$p['id']),$healthy))/count($healthy)>30)throw new DomainException('Футболисты устали.');if(!empty(kf_training_inventory($trial,$id)['team-session'])||kf_free_sessions($trial,$id,'main')>0)throw new DomainException('Уже есть доступная тренировка.');kf_training($trial,$id,$d+['mode'=>'buy','expectedPrice'=>$price]);kf_training($trial,$id,$d+['mode'=>'train','payment'=>'inventory']);}
  elseif($q['kind']==='medical'){if((kf_economy($trial)[$d['staff']]??null)!==$price)throw new DomainException('Стоимость специалиста изменилась.');kf_medical($trial,$id,['staff'=>$d['staff'],'mode'=>'hire']);}
  else throw new DomainException('Неизвестный запрос.');
  $trial['staffRequests'][$id][$key]['status']='approved';$w=$trial;
@@ -649,6 +654,7 @@ function kf_finance_summary(array $w,string $id): array {
 function kf_audit(array &$w,string $type,string $club,string $detail,int $amount=0): void {
  // Only turnover from game operations. Personal gifts and payment orders are outside this report.
  $bucket=match($type){
+  'season-funding'=>'funding','player-fine'=>'fines','player-bonus'=>'playerBonuses',
   'match-income'=>'matches','stadium-gate'=>'tickets','hotel'=>'hotel','prize'=>'prizes',
   'transfer-sale','world-prospect'=>'market','purchase'=>'shop','market-refund','tournament-refund'=>'refund',
   'career-spend'=>match(true){
