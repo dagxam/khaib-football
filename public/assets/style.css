@@ -2689,3 +2689,211 @@ button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{backgroun
 @media(max-width:455px){.kc-presets{grid-template-columns:repeat(3,minmax(0,1fr))}.kc-preset:last-child{grid-column:1/-1;display:flex;justify-content:center;gap:18px}.kc-preset strong{font-size:12px}}
 .bank-office .kc-packages{margin:0}
 @media(max-width:520px){.bank-office .store-heading h3{font-size:16px}.bank-office .store-heading{padding:9px;gap:6px}.bank-office .store-heading .tag{padding:5px 8px;font-size:10px}.bank-office .kc-packages{padding:10px}.bank-hero{padding:10px}.bank-hero h2{font-size:15px}.bank-hero .eyebrow{font-size:10px}.bank-hero .bank-wallet{margin-left:auto}}
+
+/* Admin economy workspace */
+.adm-v3 #adm-work[data-accent=economy]{--eco-lime:#baf683;--eco-muted:#a3bcae;--eco-line:#345345;--eco-gold:#ffda8b;font-variant-numeric:tabular-nums}
+.adm-v3 #adm-work[data-accent=economy] #adm-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.adm-v3 #adm-work[data-accent=economy] .adm-content{padding:0!important;background:#11231d;overflow:visible}
+.adm-v3 #adm-work[data-accent=economy] #adm-status:not(:empty){margin:12px 12px 0}
+.eco-metric,.eco-tab,.eco-pick,.eco-undo,.eco-bar,.eco-change-row,.eco-changes{font:inherit;cursor:pointer;color:inherit;background:none;border:0;text-align:left;padding:0}
+.adm-v3 .eco-metric{--tone:var(--eco-lime);min-width:0;display:flex;align-items:center;gap:12px;border:1px solid #355444;border-radius:14px;padding:12px 16px;background:linear-gradient(112deg,color-mix(in srgb,var(--tone) 6%,transparent),transparent 90%),#152922}
+.adm-v3 .eco-metric.gold{--tone:var(--eco-gold)}.adm-v3 .eco-metric.blue{--tone:#87cbef}.adm-v3 .eco-metric.warn{--tone:#ffb579}
+.adm-v3 .eco-metric:hover{border-color:var(--tone)}
+.adm-v3 #adm-metrics .eco-metric .adm-icon{background:color-mix(in srgb,var(--tone) 12%,transparent);color:var(--tone);height:40px;width:40px}
+.adm-v3 #adm-metrics .eco-metric .adm-icon:last-child{width:20px;height:auto;margin-left:auto;background:transparent;color:#91ac9c;transition:transform .16s}
+.adm-v3 .eco-metric:hover .adm-icon:last-child{transform:translateX(3px)}
+.eco-metric>span:nth-child(2){min-width:0;display:grid;gap:3px}
+.eco-metric small{font-size:12px;color:#b1c9bb}.eco-metric strong{font-size:clamp(17px,1.35vw,22px);color:var(--tone);overflow-wrap:anywhere;line-height:1.15}
+.eco-nav{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--eco-line);flex-wrap:wrap}
+.adm-v3 .eco-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px clamp(8px,1.2vw,20px);color:#aac2b4;border-radius:10px;font-weight:700;font-size:13px;transition:color .12s,background .12s}
+.adm-v3 .eco-tab:hover,.eco-undo:hover,.eco-changes:hover{background:#294637;color:#edffec}
+.adm-v3 .eco-tab[aria-selected=true]{background:var(--eco-lime);color:#132915}
+.adm-v3 .eco-tab .adm-icon,.adm-v3 .eco-undo .adm-icon{width:17px;height:17px;background:none;color:inherit}
+.adm-v3 .eco-tab .adm-icon>*{width:17px;height:17px}
+.eco-badge:not(:empty){font-size:10px;display:grid;place-items:center;min-width:17px;padding:2px;color:#352710;background:#ffda8b;border-radius:9px}
+.eco-form [hidden],.eco-badge:empty,.eco-message:empty{display:none!important}
+.adm-v3 .eco-form{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);margin:0;gap:0;container:eco / inline-size}
+.eco-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;padding:16px}
+.eco-packs{grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);align-items:stretch}
+.eco-card{min-width:0;display:flex;flex-direction:column;gap:0;border:1px solid var(--eco-line);border-radius:14px;background:#172d24;padding:clamp(12px,1.2vw,19px)}
+.eco-card-head{display:flex;align-items:center;gap:11px;margin:0 0 14px}
+.adm-v3 .eco-card-head>.adm-icon{color:var(--eco-lime);background:#b4ec7917;width:35px;height:35px}
+.adm-v3 .eco-card-head h3{margin:0;font-size:16px;font-weight:750;color:#f2faef;line-height:1.3}
+.adm-v3 .eco-card-head p,.adm-v3 .eco-help{color:var(--eco-muted);font-size:12px;line-height:1.4;margin:3px 0 0}
+.adm-v3 .eco-help{margin-top:13px}
+.eco-pack-row,.eco-scout-row,.eco-league-row{display:grid;grid-template-columns:1.08fr 1.08fr 1fr .85fr;align-items:center;gap:clamp(6px,.8vw,14px);padding:6px 9px;border-bottom:1px solid #304a3d;min-height:47px;font-size:13px}
+.eco-pack-row:last-child,.eco-scout-row:last-child,.eco-league-row:last-child,.eco-line:last-child{border-bottom-color:transparent}
+.eco-cols{font-size:11px;font-weight:650;color:#a8c1b2;min-height:30px;background:#10221b;border-radius:7px;margin-bottom:4px;border:0}
+.eco-pack-row>span:not(:first-child),.eco-scout-row>span:not(:first-child),.eco-league-row>span:not(:first-child){text-align:right}
+.eco-pack-row.selected{background:#29472f;border-radius:9px;box-shadow:inset 3px 0 var(--eco-lime);border-color:transparent}
+.eco-pack-row:not(.eco-cols):not(.selected):hover{background:#213b30}
+.eco-pick{display:flex;align-items:center;gap:9px;min-height:32px;font-size:13px;font-weight:700;letter-spacing:-.01em}
+.eco-index{color:#93b4a1;font-size:10px;background:#243f33;padding:5px;border-radius:6px}
+.eco-pick:hover,.selected .eco-pick{color:var(--eco-lime)}
+.selected .eco-index{color:var(--eco-lime);background:#446039}
+.eco-pack-rate{font-size:13px;color:#d0e0d4}
+.eco-number,.eco-quote-entry{display:flex;align-items:center;min-width:0;gap:5px;line-height:1;background:#0f211b;border:1px solid #3b5749;border-radius:8px;padding:0 9px;transition:border-color .15s}
+.adm-v3 .eco-form .eco-number input,.adm-v3 .eco-form .eco-quote-entry input{padding:0;flex:1;min-width:0;width:100%;height:34px;min-height:0;line-height:normal;font:inherit;font-size:14px;font-weight:650;color:#f0f8ef;text-align:right;background:none;box-shadow:none;border:0;outline:0;appearance:textfield;-moz-appearance:textfield}
+.eco-form input::-webkit-outer-spin-button,.eco-form input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.eco-number small{font-size:10px;font-weight:700;color:#9eb8a9}
+.eco-number.locked{background:transparent;border-color:transparent}
+.adm-v3 .eco-form .eco-number.locked input{color:#a7bbaa;cursor:default}
+.eco-number.edited{background:#352f1c;border-color:#dfa958}
+.eco-number.error,.eco-quote-entry:has([aria-invalid=true]){background:#412628;border-color:#eb817c}
+.eco-number:focus-within,.eco-quote-entry:focus-within{box-shadow:0 0 0 2px #baf68330;border-color:var(--eco-lime)}
+.eco-packs>.eco-card:last-child{background:radial-gradient(ellipse at 92% 0,#71633238,transparent 58%),linear-gradient(140deg,#1d3428,#142820);border-color:#506349}
+.eco-packs>.eco-card:last-child .adm-icon{color:var(--eco-gold);background:#f2ca701c}
+.eco-ticket{display:flex;align-items:center;gap:16px;margin:5px 0 16px;padding:8px 0}
+.eco-ticket img{width:clamp(54px,6.1vw,90px);height:auto;filter:drop-shadow(0 6px 10px #060e0877)}
+.eco-receipt{display:grid;gap:4px;min-width:0}
+.eco-receipt small,.eco-bounds,.eco-graph-label{font-size:12px;color:#b5c8b7}
+.eco-total{font-size:clamp(25px,2.4vw,36px);color:var(--eco-gold);letter-spacing:-.035em;line-height:1.1}
+.eco-saving{font-size:12px;color:#c5f595}
+.adm-v3 .eco-quote-entry{display:flex;justify-content:center;align-items:baseline;color:#c8ed9c;font-size:16px;font-weight:800;padding:0 13px;gap:8px}
+.adm-v3 .eco-form .eco-quote-entry input{height:45px;font-size:21px;text-align:left}
+.adm-v3 .eco-form input.eco-slider{appearance:none;min-height:30px;height:30px;padding:0 8px;cursor:pointer;margin:8px 0 0;width:100%;background:transparent;border:0;accent-color:var(--eco-lime)}
+.eco-slider::-webkit-slider-runnable-track{background:linear-gradient(to right,#b5ef7e var(--pos),#3b5a46 var(--pos));height:6px;border-radius:9px}
+.eco-slider::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:#c9fa93;border:2px solid #efffdc;margin-top:-5.5px;box-shadow:0 0 0 4px #adf87522}
+.eco-bounds,.eco-graph-label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eco-graph{margin-top:auto;padding-top:18px}
+.eco-graph-label{border-top:1px solid #435941;padding-top:14px;font-weight:600}
+.eco-unit-cost{color:#edeed7;font-size:14px}
+.eco-bars{height:99px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:12px;background:repeating-linear-gradient(0deg,#71916c28 0 1px,transparent 1px 24px)}
+.eco-bar{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;padding-bottom:18px}
+.eco-bar span{width:80%;max-width:44px;background:linear-gradient(#659978,#375f49);border-radius:5px 5px 0 0;transition:height .18s,background .18s}
+.eco-bar small{position:absolute;bottom:0;color:#a6bbaa;font-size:10px}
+.eco-bar:hover span,.eco-bar[aria-pressed=true] span{background:linear-gradient(#cffc93,#7dbe51)}
+.eco-bar[aria-pressed=true] small{color:var(--eco-lime);font-weight:800}
+
+.eco-club>.eco-card:last-child,.eco-scouts>.eco-card:nth-child(2){grid-column:2;grid-row:1/span 2;align-self:stretch}
+.eco-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;min-height:44px;font-size:13px;font-weight:550;line-height:1.35;color:#deebe1;border-bottom:1px solid #304a3d}
+.eco-line .eco-number{width:37%;min-width:106px;max-width:175px}
+.eco-club .eco-card:last-child .eco-line,.eco-scouts .eco-card:nth-child(2) .eco-line{flex:1}
+.adm-v3 .eco-club .eco-card:nth-child(2) .adm-icon{background:#ff90941a;color:#ffabae}
+.adm-v3 .eco-club .eco-card:nth-child(3) .adm-icon,.adm-v3 .eco-scouts .eco-card:nth-child(2) .adm-icon{background:#86cafe19;color:#90d3fe}
+.eco-scout-row{grid-template-columns:1.35fr 1fr 1fr}
+.eco-estimate strong{color:var(--eco-lime)}
+.eco-league-row{grid-template-columns:minmax(150px,1.3fr) repeat(3,minmax(0,1fr))}
+.eco-prizes .eco-card:first-child{grid-column:1/-1}
+.eco-prizes .eco-card:nth-child(2),.eco-prizes .eco-card:nth-child(3){align-self:stretch}
+.eco-prizes .eco-card:nth-child(2) .eco-line{flex:1}
+.adm-v3 .eco-prizes .eco-card .adm-icon{color:var(--eco-gold);background:#ffd3871b}
+.eco-league-row.eco-cols span:nth-child(2){color:#ffe28a}.eco-league-row.eco-cols span:nth-child(3){color:#ccd6e0}.eco-league-row.eco-cols span:nth-child(4){color:#e5ad8b}
+.adm-v3 .eco-form select,.adm-v3 .eco-form .eco-tools input{min-width:0;width:100%;border:1px solid #416151;border-radius:8px;min-height:39px;background:#102019;color:#ecf5ed;font-size:13px;padding:8px 10px}
+.eco-payments{grid-template-columns:1fr}
+.eco-payments .eco-card:first-child .eco-card-head{flex-wrap:wrap;margin:0}
+.eco-payments .eco-card-head button{margin-left:auto}
+.adm-v3 .eco-payments .eco-card:first-child p.eco-help{padding-top:12px;border-top:1px solid #395346}
+.eco-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.eco-order{border-top:1px solid var(--eco-line)}
+.eco-order summary{display:grid;grid-template-columns:1.8fr 1fr 1fr 1.1fr auto;align-items:center;gap:10px;padding:11px 9px;cursor:pointer;list-style:none;font-size:13px}
+.eco-order summary:hover,.eco-order[open] summary{background:#1e382b}
+.eco-order summary:after{content:'⌄';color:#b4d7b1;font-size:18px}
+.eco-order[open] summary:after{transform:rotate(180deg)}
+.eco-order summary small{display:block;color:#9ebfae;font-size:11px;font-weight:400;margin-top:3px}
+.eco-order summary strong:nth-child(3){font-size:15px;color:var(--eco-gold)}
+.eco-order-detail{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:13px;background:#11251c;font-size:12px;color:#bed3c3;overflow-wrap:anywhere;user-select:text}
+.eco-state{justify-self:start;padding:5px 10px;border-radius:18px;font-size:11px;font-weight:700;color:#d4e4f9;background:#2e4250}
+.eco-state[data-state=credited]{color:#beed93;background:#2a482a}
+.eco-state[data-state=pending],.eco-state[data-state=paid_review]{color:#ffda8b;background:#4f4025}
+.eco-state[data-state=canceled]{color:#ffc4c4;background:#4a2d32}
+.eco-actions{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 16px;background:#142b22f7;border-radius:0 0 17px 17px;border-top:1px solid var(--eco-line);box-shadow:0 -8px 25px #0b1c1526}
+.eco-buttons{display:flex;gap:8px;align-items:center}
+.eco-undo,.eco-changes,.adm-v3 .eco-form .button.eco-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;border:1px solid #456a54;line-height:1.15}
+.adm-v3 .eco-form .button.eco-save{color:#102917;background:var(--eco-lime);border-color:#b9fa7c}
+.adm-v3 .eco-form .button.eco-save:hover:not(:disabled){background:#d7ffaf}
+.adm-v3 .eco-form .button.eco-save .adm-icon{color:inherit}
+.adm-v3 .eco-form .button.eco-save:disabled{background:#354a39;color:#a6bda8;border-color:#435f4a;cursor:default;opacity:1}
+.eco-changes{color:var(--eco-gold);border-color:#7f6d43}
+.eco-notice{font-size:12px;color:#aac0b2}
+.eco-diff{display:grid;gap:2px;max-height:230px;overflow:auto;background:#10201a;margin:0 16px 10px;border-radius:12px;padding:5px}
+.eco-change-row{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;font-size:13px;border-radius:7px}
+.eco-change-row:hover{background:#233e2e}.eco-change-row span{color:var(--eco-gold)}
+.eco-message{padding:10px 12px;border-radius:9px;background:#4b302d;border:1px solid #aa5a52;color:#ffd2ce;font-size:13px;margin:0 15px 10px}
+.eco-form button:focus-visible,.eco-nav button:focus-visible,.eco-metric:focus-visible{outline:2px solid #c1fb86;outline-offset:2px}
+@container eco (max-width:950px){
+ .eco-page{gap:9px;padding:10px}.eco-card{padding:12px}.eco-pack-row,.eco-scout-row{gap:6px;padding:6px}.eco-number{padding:0 6px}
+ .eco-pick{font-size:12px;gap:5px}.eco-index{display:none}.eco-pack-rate{font-size:12px}
+ .eco-scouts{grid-template-columns:minmax(0,1fr)}.eco-scouts>.eco-card:nth-child(2){grid-column:auto;grid-row:auto}
+}
+@container eco (max-width:800px){
+ .eco-packs,.eco-prizes,.eco-club{grid-template-columns:minmax(0,1fr)}
+ .eco-club>.eco-card:last-child{grid-column:auto;grid-row:auto}
+ .eco-index{display:inline-block}
+ .eco-packs>.eco-card:last-child{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+ .eco-packs>.eco-card:last-child>*{grid-column:1}
+ .eco-packs>.eco-card:last-child>.eco-graph{grid-column:2;grid-row:1/span 5;align-self:center;margin:0;padding:0}
+ .eco-graph-label{border-top:0;padding:0}.eco-bars{height:130px}
+ .eco-ticket{margin:0 0 6px;padding:0}.eco-order summary{font-size:12px}
+}
+@container eco (max-width:570px){
+ .eco-packs>.eco-card:last-child{display:flex}.eco-packs>.eco-card:last-child>.eco-graph{width:100%;margin-top:16px}.eco-bars{height:80px}
+ .eco-card{padding:10px}.eco-card-head{gap:9px;margin-bottom:10px}
+ .eco-pack-row{grid-template-columns:1fr 1fr;row-gap:5px;padding:9px 6px}
+ .eco-pack-row.eco-cols,.eco-scout-row.eco-cols,.eco-league-row.eco-cols{display:none}
+ .eco-pack-rate{grid-row:1;grid-column:2;font-size:11px}.eco-pack-rate:after{content:' / тыс.'}
+ .eco-pick{min-height:20px;gap:7px;font-size:13px}.eco-index{padding:3px}
+ .eco-league-row,.eco-scout-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:9px 0}
+ .eco-scout-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .eco-league-row>span:first-child,.eco-scout-row>span:first-child{grid-column:1/-1;font-weight:700}
+ .eco-scout-row .eco-number,.eco-league-row .eco-number{position:relative;margin-top:16px}
+ .eco-scout-row .eco-number:before,.eco-league-row .eco-number:before{position:absolute;top:-16px;left:1px;font-size:10px;color:#acc4b7}
+ .eco-scout-row .eco-number:nth-child(2):before{content:'Найм'}.eco-scout-row .eco-number:nth-child(3):before{content:'Вылет'}
+ .eco-league-row .eco-number:nth-child(2):before{content:'1-е место'}.eco-league-row .eco-number:nth-child(3):before{content:'2-е место'}.eco-league-row .eco-number:nth-child(4):before{content:'3-е место'}
+ .eco-notice{display:none}.eco-actions{flex-wrap:wrap;padding:9px;gap:7px}.eco-buttons{flex:auto}
+ .eco-buttons>*{flex:1}.eco-buttons .eco-save{flex:1.4}.eco-changes,.eco-undo,.adm-v3 .eco-form .button.eco-save{font-size:12px;padding:7px 10px;text-align:center}
+ .eco-tools{grid-template-columns:1fr 1fr}.eco-tools input{grid-column:1/-1}
+ .eco-order summary{grid-template-columns:1fr 1fr;padding:9px 0}.eco-order summary:after{display:none}
+ .eco-payments .eco-card-head button{margin:0}.eco-order summary>*{overflow-wrap:anywhere}
+ .eco-state{padding:4px 6px}.eco-line .eco-number{min-width:94px}
+}
+@media(max-width:1050px){.adm-v3 .eco-metric{padding:10px;gap:8px}.adm-v3 #adm-metrics .eco-metric .adm-icon:last-child{display:none}.eco-metric small{font-size:11px}.eco-nav{padding:8px;gap:3px}.adm-v3 .eco-tab{font-size:12px;padding:7px 8px}}
+@media(max-width:760px){.adm-v3 #adm-work[data-accent=economy] .adm-layout{grid-template-columns:minmax(0,1fr)}.adm-v3 #adm-work[data-accent=economy] .adm-main-area{grid-template-columns:minmax(0,1fr)}.adm-v3 #adm-work[data-accent=economy] #adm-metrics{gap:6px}.adm-v3 .eco-metric{padding:9px;flex-direction:column;align-items:flex-start;justify-content:center}.eco-metric strong{font-size:14px}.adm-v3 #adm-metrics .eco-metric .adm-icon{display:none}.adm-v3 .eco-tab{flex:auto}.adm-v3 .eco-tab .adm-icon{display:none}.adm-v3 #adm-work[data-accent=economy] .adm-nav button{white-space:normal;overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){.eco-bar span,.eco-number,.eco-metric .adm-icon,.eco-tab{transition:none!important}}
+
+.adm-v3 .eco-form .eco-number input,.adm-v3 .eco-form .eco-quote-entry input{margin:0!important;box-sizing:border-box}
+.eco-actions{display:grid;grid-template-columns:1fr auto;align-items:center;background:#142b22;gap:8px;isolation:isolate}
+.eco-actions .eco-diff,.eco-actions .eco-message{grid-column:1/-1;margin:0}
+.eco-actions .eco-changes{justify-self:start}
+.eco-actions .eco-buttons{grid-column:2}
+.eco-form :is(input,button,select){scroll-margin-block:80px 120px}
+.adm-v3 .eco-tab{transition:none}
+.adm-v3 #adm-work[data-accent=economy] .adm-title-block h1{margin:0}
+@media(min-width:761px){
+ .adm-v3 #adm-work[data-accent=economy] .adm-top{padding:12px 17px}
+ .adm-v3 #adm-work[data-accent=economy] .adm-main-area{gap:11px}
+ .adm-v3 #adm-work[data-accent=economy] .adm-header-actions .button{min-height:36px;padding:8px 13px}
+ .adm-v3 .eco-form .eco-number input{height:31px}
+ .eco-pack-row:not(.eco-cols),.eco-scout-row:not(.eco-cols),.eco-league-row:not(.eco-cols){min-height:42px;padding-block:5px}
+ .eco-card-head{margin-bottom:10px}.eco-line{padding:5px 0;min-height:40px}
+ .eco-actions{padding:10px 15px}
+ .eco-nav{padding:8px 12px}
+ .eco-page{padding:13px}
+ .eco-metric{padding-block:10px}
+}
+@media(min-width:761px) and (max-height:850px){
+ .adm-v3 #adm-work[data-accent=economy] .adm-title-block .eyebrow{display:none}
+ .adm-v3 #adm-work[data-accent=economy] .adm-top{padding:9px 14px}
+ .adm-v3 #adm-work[data-accent=economy] .adm-main-area{gap:9px}
+ .adm-v3 #adm-work[data-accent=economy] .adm-title-block h1{font-size:23px}
+ .adm-v3 .eco-metric{padding-block:7px}
+ .adm-v3 .eco-metric strong{font-size:17px}
+ .eco-page{padding:10px}.eco-card{padding:12px}.eco-nav{padding:6px 10px}
+ .adm-v3 .eco-tab{min-height:36px}.eco-actions{padding:8px 12px}
+ .eco-pack-row:not(.eco-cols),.eco-scout-row:not(.eco-cols),.eco-league-row:not(.eco-cols){min-height:37px;padding-block:3px}
+ .eco-pack-row .eco-pick{min-height:28px}
+ .adm-v3 .eco-form .eco-number input{height:28px}
+ .eco-help{line-height:1.3}.eco-card-head{margin-bottom:8px}
+ .eco-bars{height:80px}.eco-ticket{margin:0 0 8px;padding:4px 0}.eco-ticket img{width:64px}
+ .eco-line{min-height:36px;padding:4px 0}
+ .eco-graph{padding-top:10px}
+}
+@container eco (max-width:570px){
+ .eco-actions{display:flex;flex-wrap:wrap}
+ .eco-actions .eco-diff,.eco-actions .eco-message{flex-basis:100%}
+ .eco-undo{min-height:35px}
+}
+
+.adm-v3 #adm-work[data-accent=economy] .eco-nav{position:sticky;top:0;z-index:4;background:#11231dfc;border-radius:16px 16px 0 0}
+@media (max-width:760px){.adm-v3 #adm-work[data-accent=economy] .eco-nav{border-radius:11px 11px 0 0}.eco-metric small{line-height:1.2}.eco-form :is(input,button,select){scroll-margin-top:114px}}
+@media(max-height:500px){.adm-v3 #adm-work[data-accent=economy] .eco-nav,.eco-actions{position:static}.eco-actions .eco-diff{max-height:120px}}

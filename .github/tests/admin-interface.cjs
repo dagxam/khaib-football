@@ -1,3 +1,14 @@
 'use strict';const a=require('node:assert/strict'),fs=require('node:fs');const html=fs.readFileSync('public/admin.html','utf8'),js=fs.readFileSync('public/assets/admin.js','utf8'),css=fs.readFileSync('public/assets/style.css','utf8');const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);a.equal(ids.length,new Set(ids).size);for(const id of ['adm-login-form','adm-login-submit','adm-work','adm-nav','adm-metrics','adm-body','adm-status','adm-dialog','adm-form','adm-refresh','adm-password-toggle','adm-logout','update','build-label'])a.ok(ids.includes(id),id);const tabs=[...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]);a.deepEqual(tabs,['dashboard','careers','coaches','managers','presidents','clubs','economy','requisites','tournaments','divisions','shop','audit','security']);a.equal(tabs.length,new Set(tabs).size);a.ok(js.includes("roleForTab={coaches:'coach',managers:'manager',presidents:'president'}"));a.ok(js.includes("c.role===roleForTab[tab]"));a.ok(html.includes('class="kf-admin adm-v3"'));a.ok(js.includes("change({op:career?'career-money-remove':'money-remove'"));a.ok(js.includes('expectedBalance:balance'));a.ok(js.includes("credentials:'same-origin'"));a.ok(js.includes('JSON.stringify({...payload,csrf})'));a.ok(css.includes('.adm-v3 .adm-sidebar{position:sticky'));const extract=name=>{const start=js.indexOf('function '+name+'('),end=js.indexOf('\n',start);return js.slice(start,end);};const {adminMatches,adminSort}=new Function(extract('adminMatches')+'\n'+extract('adminSort')+'\nreturn {adminMatches,adminSort}')();a.ok(adminMatches('Ахульго',' ахульго '));a.ok(!adminMatches('Ахульго','Москва'));const rows=[{name:'B',balance:20},{name:'A',balance:10}];a.equal(adminSort(rows,'balance-asc',x=>x.name)[0].balance,10);a.equal(adminSort(rows,'name',x=>x.name)[0].name,'A');a.equal(rows[0].name,'B');a.ok(js.includes('rows.slice((page-1)*12,page*12)'));a.ok(js.includes('rows.slice((page-1)*20,page*20)'));console.log('PASS admin navigation, search, immutable sorting, pagination, retained financial controls and CSRF');
 
 a.ok(html.includes('window-close-danger'));a.ok(css.includes('button.window-close-danger'));console.log('PASS red modal close controls');
+
+const qstart=js.indexOf('function ecoQuote('),qend=js.indexOf('function ecoBtn(',qstart);
+a.ok(qstart>0&&qend>qstart);
+const quote=new Function(js.slice(qstart,qend)+';return ecoQuote;')();
+const rates=[{kc:500,rub:99},{kc:1200,rub:199},{kc:7000,rub:999},{kc:20000,rub:2590},{kc:100000,rub:11990}];
+for(const p of rates)a.equal(quote(rates,p.kc),p.rub);
+for(const value of [0,499,100001,NaN,500.5])a.equal(quote(rates,value),null);
+a.equal(quote(rates,850),149);
+a.equal(quote(rates,12345),1654);
+a.equal(quote(rates,501),100);
+console.log('PASS admin quote at tiers, custom amounts, rounding and limits');

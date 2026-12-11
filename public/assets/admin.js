@@ -11,9 +11,9 @@ async function loadAdmin(){const x=await api('me');if(!x.data||!Array.isArray(x.
 function btn(name,fn,secondary=false){const b=el('button','button compact'+(secondary?' secondary':''),name);b.type='button';b.onclick=fn;const styles={'+ KC':['economy','plus'],'+ Пополнить баланс':['economy','wallet'],'Название':['divisions','pen'],'Эмблема':['clubs','shield'],'Выдать':['shop','gift'],'Изменить':['divisions','pen'],'Редактировать':['shop','pen'],'+ Добавить товар':['shop','plus'],'+ Создать турнир':['tournaments','plus'],'Обновить':['dashboard','refresh'],'Изменить пароль':['security','key'],'Настроить цены и курс':['economy','wallet'],'Отменить регистрацию':['security','shield'],'Открыть →':['','arrow']};if(styles[name])decorateButton(b,...styles[name]);return b;}
 function field(parent,label,name,value='',type='text',opts=[]){const l=el('label','',label),input=el(type==='select'?'select':type==='textarea'?'textarea':'input');input.name=name;if(type==='select'){for(const [v,t] of opts){const o=el('option','',t);o.value=v;input.append(o);}}else if(type!=='textarea')input.type=type;input.value=value??'';if(type!=='file')input.required=true;if(type==='file')input.accept='image/png,image/jpeg,image/webp';l.append(input);parent.append(l);return input;}
 function message(t,kind='info'){const status=$('adm-status');status.textContent=t;status.dataset.kind=kind;}
-const sectionInfo={dashboard:['Обзор','Состояние общего игрового мира'],careers:['Все аккаунты','Карьеры и клубные балансы'],coaches:['Тренеры','Главные тренеры клубов'],managers:['Менеджеры','Действующие менеджеры клубов'],presidents:['Президенты','Владельцы клубов'],clubs:['Клубы','Состав чемпионата, эмблемы и клубные кошельки'],economy:['Экономика и оплата','Цены, вознаграждения и платежи'],requisites:['Реквизиты','Данные самозанятого · только для администратора'],tournaments:['Турниры','Кубки, приглашения и соревнования'],divisions:['Дивизионы','Структура чемпионата'],shop:['Магазин','Каталог, персонал и игровые товары'],audit:['Журнал действий','История административных и игровых операций'],security:['Безопасность','Настройки административного доступа']};
-function navigateAdmin(key){if(!sectionInfo[key]||busy)return;tab=key;query='';level='';sort='default';message('');render();window.scrollTo({top:0,behavior:'auto'});}
-async function refreshAdmin(){if(refreshing||busy)return;refreshing=true;const b=$('adm-refresh');b.disabled=true;const label=$('adm-sync-label');label.textContent='Обновление…';try{await loadAdmin();message('Данные обновлены.','success');}catch(e){label.textContent='Не удалось обновить';message(e.message,'error');}finally{refreshing=false;b.disabled=false;}}
+const sectionInfo={dashboard:['Обзор','Состояние общего игрового мира'],careers:['Все аккаунты','Карьеры и клубные балансы'],coaches:['Тренеры','Главные тренеры клубов'],managers:['Менеджеры','Действующие менеджеры клубов'],presidents:['Президенты','Владельцы клубов'],clubs:['Клубы','Состав чемпионата, эмблемы и клубные кошельки'],economy:['Экономика и цены','Тарифы клуба, призовые и платежи через ЮKassa'],requisites:['Реквизиты','Данные самозанятого · только для администратора'],tournaments:['Турниры','Кубки, приглашения и соревнования'],divisions:['Дивизионы','Структура чемпионата'],shop:['Магазин','Каталог, персонал и игровые товары'],audit:['Журнал действий','История административных и игровых операций'],security:['Безопасность','Настройки административного доступа']};
+function navigateAdmin(key){if(!sectionInfo[key]||busy||refreshing||!ecoLeave())return;ecoUnsaved=false;if(key!=='economy')ecoTab='packs';tab=key;query='';level='';sort='default';message('');render();window.scrollTo({top:0,behavior:'auto'});}
+async function refreshAdmin(){if(refreshing||busy||!ecoLeave())return;refreshing=true;const lock=tab==='economy'?root:null;if(lock)lock.inert=true;const b=$('adm-refresh');b.disabled=true;const label=$('adm-sync-label');label.textContent='Обновление…';try{await loadAdmin();message('Данные обновлены.','success');}catch(e){label.textContent='Не удалось обновить';message(e.message,'error');}finally{refreshing=false;b.disabled=false;if(lock)lock.inert=false;}}
 function adminNumber(v){return Number(v||0).toLocaleString('ru-RU');}
 function adminSelect(options,value,label){const s=el('select');s.setAttribute('aria-label',label);for(const [v,n] of options){const o=el('option','',n);o.value=v;s.append(o);}s.value=value;return s;}
 function adminSearch(value,placeholder){const input=el('input');input.type='search';input.value=value;input.placeholder=placeholder;input.setAttribute('aria-label',placeholder);return input;}
@@ -122,32 +122,247 @@ async function requisitesPanel(){
   finally{save.disabled=false;busy=false;}
  };
 }
-function economyPanel(){const e=data.economy;root.append(el('h2','','Экономика и цены'),el('p','muted','Цены указаны в KC, пакеты пополнения — в рублях. Для вылетов и трансферов действуют процентные ставки. Изменения применяются к новым операциям.'));
- const f=el('form','adm-economy-form');const nums={};function money(parent,label,key,value){const input=field(parent,label,key,value,'number');input.min=['salaryPerKC','trainPlayer','trainTeam','masseur','therapist','surgeon'].includes(key)?'1':key==='transferPercent'?'10':'0';input.max=key==='salaryPerKC'?'1000':key==='transferPercent'?'200':'100000';input.step='1';nums[key]=input;return input;}
- const grid=el('div','adm-economy-grid');for(const [title,key,fields] of economyGroups){const card=accent(el('section','adm-economy-card'),key);card.append(el('h3','',title));for(const [k,label] of fields)money(card,label,k,e[k]);grid.append(card);}
- if(e.scoutRegionRates){
-  const rates=accent(el('section','adm-economy-card'),'divisions');
-  rates.append(el('h3','','Вылеты скаутов по регионам, %'),el('p','muted small','100% — базовый тариф региона. Итоговая стоимость зависит также от страны и уровня скаута.'));
-  const places={Europe:'Европа',Asia:'Азия',Africa:'Африка',NorthAmerica:'Северная Америка',SouthAmerica:'Южная Америка',Oceania:'Океания'};
-  for(const [region,percent] of Object.entries(e.scoutRegionRates)){
-   const input=money(rates,places[region]||region,'scoutRegion-'+region,percent);
-   input.min='1';input.max='500';input.required=true;
-  }
-  grid.append(rates);
+let ecoTab='packs',ecoUnsaved=false;
+const ecoTabs=[['packs','Пакеты KC','wallet'],['club','Клуб и тренировки','shirt'],['scouts','Скауты','compass'],['prizes','Призовые','trophy'],['payments','Платежи','list']];
+function ecoLeave(){return !ecoUnsaved||window.confirm('Изменения цен ещё не сохранены. Продолжить и отменить правки?');}
+window.addEventListener('beforeunload',event=>{if(ecoUnsaved){event.preventDefault();event.returnValue='';}});
+function ecoQuote(tiers,n){
+ if(!Number.isSafeInteger(n)||!tiers.length||n<tiers[0].kc||n>tiers[tiers.length-1].kc)return null;
+ const i=tiers.findIndex(p=>n<=p.kc),b=tiers[i];if(b.kc===n)return b.rub;
+ const a=tiers[i-1];return a.rub+Math.ceil((n-a.kc)*(b.rub-a.rub)/(b.kc-a.kc));
+}
+function ecoBtn(label,cls,fn){const b=el('button',cls,label);b.type='button';b.onclick=fn;return b;}
+function ecoCard(parent,title,icon,desc=''){
+ const section=el('section','eco-card'),header=el('div','eco-card-head'),copy=el('div');
+ copy.append(el('h3','',title));if(desc)copy.append(el('p','',desc));
+ header.append(ico(icon),copy);section.append(header);parent.append(section);return section;
+}
+function ecoRow(parent,cls,cols){const r=el('div',cls);for(const label of cols)r.append(typeof label==='string'?el('span','',label):label);parent.append(r);return r;}
+function economyPanel(){
+ const e=data.economy,pay=data.payment||{},orders=pay.orders||[];
+ const f=el('form','adm-economy-form eco-form'),nav=el('div','eco-nav'),panels={},tabs={},nums={},fields=[],paints=[];
+ const status=el('div','eco-message'),footer=el('div','eco-actions'),notice=el('span','eco-notice'),summary=el('div','eco-diff');
+ const changes=ecoBtn('','eco-changes',()=>{summary.hidden=!summary.hidden;changes.setAttribute('aria-expanded',String(!summary.hidden));changes.textContent='Правки · '+summary.childElementCount+(summary.hidden?'  ▾':'  ▴');});
+ const undo=ecoBtn('Отменить правки','eco-undo',()=>{for(const x of fields)x.input.value=x.start;summary.hidden=true;paint();});
+ const save=el('button','button eco-save','Сохранить изменения');save.type='submit';save.prepend(ico('shield'));
+ const metrics=$('adm-metrics');metrics.replaceChildren();ecoUnsaved=false;
+ const payMode=pay.enabled?(pay.mode==='test'?'Тестовый режим':'Подключена'):'Отключена';
+ const reviewCount=orders.filter(o=>o.status==='paid_review').length;
+ for(const [name,value,icon,cls,filter] of [
+  ['ЮKassa',payMode,'shield',pay.enabled&&pay.mode==='live'?'good':'warn',''],
+  ['Зачислено за всё время',pay.error?'—':adminNumber(pay.totalRub)+' ₽','wallet','gold','credited'],
+  ['Требуют проверки',pay.error?'—':String(reviewCount),'list',reviewCount?'warn':'blue','paid_review']
+ ]){
+  const b=ecoBtn('','eco-metric '+cls,()=>{show('payments');filterOrders(filter);});
+  if(filter==='paid_review')b.title='Среди последних 50 заказов';const copy=el('span');copy.append(el('small','',name),el('strong','',value));b.append(ico(icon),copy,ico('arrow'));metrics.append(b);
  }
- f.append(grid);
- const courses=accent(el('section','adm-economy-card'),'clubs');courses.append(el('h3','','Точные цены занятий'));const courseLabels={'player-attack':'Атака','player-defense':'Защита','player-passing':'Пас','player-dribbling':'Дриблинг','player-pace':'Скорость','player-stamina':'Выносливость','player-keeping':'Вратарские навыки','team-session':'Командная тренировка'};const courseGrid=el('div','adm-economy-grid');for(const [id,label] of Object.entries(courseLabels)){const input=money(courseGrid,label,'course-'+id,data.trainingCatalog[id].price);input.min=1;}courses.append(courseGrid);f.append(courses);
- const prizeGrid=el('div','adm-economy-grid'),cup=accent(el('section','adm-economy-card'),'tournaments');cup.append(el('h3','','Кубок KH · победа на стадии'));for(const [i,label] of ['Предварительный раунд','1/32 финала','1/16 финала','1/8 финала','Четвертьфинал','Полуфинал','Финал'].entries())money(cup,label,'cup'+i,e.cupPrizes[i]);prizeGrid.append(cup);
- const superCup=accent(el('section','adm-economy-card'),'divisions');superCup.append(el('h3','','Суперкубок · победа'));for(const [i,label] of ['Полуфинал','Финал'].entries())money(superCup,label,'super'+(i+1),e.superPrizes[label]);for(let i=0;i<3;i++)money(superCup,'U19 · '+(i+1)+' место','youth'+i,e.youthPrizes[i]);prizeGrid.append(superCup);
- for(let l=1;l<=5;l++){const card=accent(el('section','adm-economy-card'),'clubs');card.append(el('h3','',data.divisions[l]));for(let i=0;i<3;i++)money(card,(i+1)+' место','league'+l+'-'+i,e.leaguePrizes[l][i]);prizeGrid.append(card);}f.append(prizeGrid);
- const packages=el('div','adm-economy-grid');for(const [i,p] of e.packages.entries()){const c=accent(el('section','adm-economy-card'),'economy');c.append(el('h3','','Пакет '+(i+1)));const kc=money(c,'Количество KC','kc'+i,p.kc);kc.min=1;kc.max=100000;if(i===e.packages.length-1)kc.readOnly=true;const rub=money(c,'Цена ₽','rub'+i,p.rub);rub.min=10;rub.max=100000;packages.append(c);}f.append(el('p','muted small','Между пакетами цена меняется плавно, с округлением вверх до рубля. Верхний предел покупки — 100 000 KC.'),packages);
- const save=el('button','button','Сохранить все цены и награды');save.type='submit';f.append(save);f.onsubmit=ev=>{ev.preventDefault();const val=k=>Number(nums[k].value),raw={op:'economy',packages:e.packages.map((p,i)=>({kc:val('kc'+i),rub:val('rub'+i)})),cupPrizes:e.cupPrizes.map((_,i)=>val('cup'+i)),superPrizes:Object.fromEntries(['Четвертьфинал','Полуфинал','Финал'].map((label,i)=>[label,i?val('super'+i):e.superPrizes[label]])),youthPrizes:[0,1,2].map(i=>val('youth'+i)),leaguePrizes:Object.fromEntries([1,2,3,4,5].map(l=>[l,[0,1,2].map(i=>val('league'+l+'-'+i))]))};for(const [, ,fields] of economyGroups)for(const [k] of fields)raw[k]=val(k);if(e.scoutRegionRates)raw.scoutRegionRates=Object.fromEntries(Object.keys(e.scoutRegionRates).map(k=>[k,val('scoutRegion-'+k)]));raw.trainPlayer=e.trainPlayer;raw.trainTeam=e.trainTeam;raw.trainingPrices=Object.fromEntries(Object.keys(courseLabels).map(id=>[id,val('course-'+id)]));change(raw);};root.append(f);
-const pay=data.payment||{};root.append(el('h3','','ЮKassa'),el('p','muted small',pay.enabled?(pay.mode==='test'?'Тестовый магазин подключён.':'Боевой магазин подключён.'):'Оплата отключена. Требуется настройка приватного файла на сервере.'),el('p','adm-money','Подтверждённые начисления: '+(pay.totalRub||0).toLocaleString('ru-RU')+' ₽'));root.append(btn(pay.enabled?'Заменить ключ ЮKassa':'Подключить ЮKassa',()=>modal('Магазин 1561788 · ЮKassa',f=>{
-   f.append(el('p','muted small','Боевой режим. Ключ проверяется через ЮKassa и сохраняется только на сервере. Чеки самозанятого оформляются вручную в «Мой налог».'));
+ nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Разделы экономики');
+ f.noValidate=true;root.append(nav,f);status.setAttribute('role','alert');summary.hidden=true;summary.id='eco-diff';changes.setAttribute('aria-controls',summary.id);changes.setAttribute('aria-expanded','false');
+ for(const [id,title,icon] of ecoTabs){
+  const tabButton=ecoBtn(title,'eco-tab',()=>show(id));tabButton.id='eco-tab-'+id;tabButton.dataset.eco=id;
+  tabButton.prepend(ico(icon));tabButton.append(el('span','eco-badge'));tabButton.setAttribute('role','tab');tabButton.setAttribute('aria-controls','eco-page-'+id);
+  const panel=el('section','eco-page eco-'+id);panel.id='eco-page-'+id;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tabButton.id);
+  tabs[id]=tabButton;panels[id]=panel;nav.append(tabButton);f.append(panel);
+ }
+ nav.onkeydown=ev=>{
+  const k=ev.key;if(!['ArrowLeft','ArrowRight','Home','End'].includes(k))return;ev.preventDefault();
+  const ids=Object.keys(tabs),i=ids.indexOf(ecoTab);show(k==='Home'?ids[0]:k==='End'?ids.at(-1):ids[(i+(k==='ArrowLeft'?-1:1)+ids.length)%ids.length]);tabs[ecoTab].focus();
+ };
+ function show(id){
+  if(ecoTab!==id)message('');ecoTab=id;for(const [key,b] of Object.entries(tabs)){const active=key===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;panels[key].hidden=!active;}
+  footer.hidden=id==='payments'&&!ecoUnsaved;if(nav.getBoundingClientRect().top<0)nav.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ function number(section,key,label,start,unit='KC',min=0,max=100000){
+  const box=el('span','eco-number'),input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;
+  input.min=min;input.max=max;input.name=key;input.value=start;input.setAttribute('aria-label',label+(unit?', '+unit:''));input.autocomplete='off';
+  box.append(input);if(unit)box.append(el('small','',unit));nums[key]=input;
+  fields.push({section,key,label,start:Number(start),input,box,unit});return box;
+ }
+ const val=k=>nums[k].valueAsNumber;
+ const groups=Object.fromEntries(economyGroups.flatMap(([, ,pairs])=>pairs));
+ function line(parent,section,key,label=groups[key],unit='KC',min=0,max=100000,start=e[key],detail=label){
+  const r=el('label','eco-line');r.append(el('span','',label),number(section,key,detail,start,unit,min,max));parent.append(r);
+ }
+ const ladder=ecoCard(panels.packs,'Тарифы пополнения','layers','Выбери пакет для расчёта или измени цену в таблице.');
+ const preview=ecoCard(panels.packs,'Расчёт покупки','chart','Сколько заплатит игрок');
+ const tiers=e.packages,packRows=[],packNames=['Старт','Клуб','Профи','Элита','Арена','Чемпион','Легенда'];
+ const ratesGrid=el('div','eco-rates');ladder.append(ratesGrid);
+ ecoRow(ratesGrid,'eco-pack-row eco-cols',['Пакет','Монеты','Цена','За 1 000 KC']);
+ let picked=0;
+ const quoteInput=el('input'),slider=el('input','eco-slider'),quoteValue=el('strong','eco-total'),saving=el('span','eco-saving'),unitCost=el('span','eco-unit-cost');
+ const lower=el('span'),upper=el('span'),chart=el('div','eco-bars');
+ for(const [i,p] of tiers.entries()){
+  const name=packNames[i]||'Пакет '+(i+1),pick=ecoBtn(name,'eco-pick',()=>selectPack(i));
+  pick.title='Рассчитать покупку · '+name;pick.prepend(el('span','eco-index',String(i+1).padStart(2,'0')));
+  const amount=number('packs','kc'+i,name+' · количество',p.kc,'KC',1);
+  if(i===tiers.length-1){nums['kc'+i].readOnly=true;amount.title='Лимит разовой покупки';amount.classList.add('locked');}
+  const price=number('packs','rub'+i,name+' · цена',p.rub,'₽',10),cost=el('span','eco-pack-rate');
+  const row=ecoRow(ratesGrid,'eco-pack-row',[pick,amount,price,cost]);
+  row.addEventListener('focusin',ev=>{if(ev.target.tagName==='INPUT')selectPack(i);});
+  const bar=ecoBtn('','eco-bar',()=>selectPack(i));bar.append(el('span'),el('small','',i+1));chart.append(bar);
+  packRows.push({pick,row,cost,bar});
+ }
+ ladder.append(el('p','eco-help','Между пакетами цена растёт плавно и округляется вверх до целого рубля. Лимит покупки — 100 000 KC.'));
+ const ticket=el('div','eco-ticket'),coin=el('img');coin.src='/assets/khaib-coin-2026.webp';coin.alt='';
+ const amountBox=el('label','eco-quote-entry');quoteInput.type='number';quoteInput.inputMode='numeric';quoteInput.setAttribute('aria-label','Пробная сумма в KC');quoteInput.step=1;quoteInput.value=tiers[0].kc;amountBox.append(quoteInput,el('span','','KC'));
+ slider.type='range';slider.step=1;slider.setAttribute('aria-label','Выбор суммы для расчёта');
+ const receipt=el('div','eco-receipt');receipt.setAttribute('aria-live','polite');receipt.append(el('small','','К оплате'),quoteValue,saving);
+ ticket.append(coin,receipt);preview.append(ticket,amountBox,slider);ecoRow(preview,'eco-bounds',[lower,upper]);
+ const graph=el('div','eco-graph');ecoRow(graph,'eco-graph-label',['Цена за 1 000 KC',unitCost]);graph.append(chart);preview.append(graph);
+ const readTiers=()=>tiers.map((p,i)=>({kc:val('kc'+i),rub:val('rub'+i)}));
+ function selectPack(i){picked=i;quoteInput.value=val('kc'+i);paintQuote();}
+ function paintQuote(){
+  const prices=readTiers(),ok=prices.every((p,i)=>Number.isInteger(p.kc)&&p.kc>=1&&p.kc<=100000&&Number.isInteger(p.rub)&&p.rub>=10&&p.rub<=100000&&(!i||(p.kc>prices[i-1].kc&&p.rub>prices[i-1].rub)));
+  const min=ok?prices[0].kc:1,max=100000;slider.min=quoteInput.min=min;slider.max=quoteInput.max=max;
+  if(picked>=0&&ok)quoteInput.value=prices[picked].kc;
+  const n=quoteInput.valueAsNumber,price=ok?ecoQuote(prices,n):null;
+  lower.textContent=ok?adminNumber(min)+' KC':'—';upper.textContent='100 000 KC';slider.disabled=!ok;
+  slider.value=Number.isFinite(n)?n:min;slider.style.setProperty('--pos',(Number(slider.value)-min)/(max-min)*100+'%');
+  quoteValue.textContent=price===null?'—':adminNumber(price)+' ₽';
+  quoteInput.setAttribute('aria-invalid',String(ok&&price===null));
+  const delta=price===null?0:Math.floor(100*(1-price*min/(prices[0].rub*n))+1e-8);
+  saving.textContent=!ok?'Проверь тарифы в таблице':price===null?'Введи целое число в пределах шкалы':delta>0?'Выгода '+delta+'% к первому пакету':n===min?'Стартовый тариф':'По текущим тарифам';
+  const unit=(rub,kc)=>(rub*1000/kc).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+  unitCost.textContent=price===null?'—':unit(price,n);
+  const peak=Math.max(...prices.map(p=>p.rub/p.kc));
+  packRows.forEach(({pick,row,cost,bar},i)=>{
+   const p=prices[i],active=ok&&p.kc===n;row.classList.toggle('selected',active);pick.setAttribute('aria-pressed',String(active));
+   cost.textContent=ok?unit(p.rub,p.kc):'—';
+   bar.disabled=!ok;bar.title=packNames[i]+' · '+cost.textContent+' за 1 000 KC';bar.setAttribute('aria-label',bar.title);bar.setAttribute('aria-pressed',String(active));
+   bar.firstChild.style.height=ok?Math.max(3,100*p.rub/p.kc/peak)+'%':'3%';
+  });
+ }
+ slider.oninput=()=>{picked=-1;quoteInput.value=slider.value;paintQuote();};
+ quoteInput.oninput=()=>{picked=-1;paintQuote();};
+ quoteInput.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();paintQuote();}};
+ paints.push(paintQuote);
+
+
+
+ const basic=ecoCard(panels.club,'Клуб и трансферы','percent','Курс личных средств, статус и трансферный рынок.');
+ line(basic,'club','salaryPerKC','Личные средства за 1 KC','ед.',1,1000);
+ line(basic,'club','transferPercent','Трансферные цены','%',10,200);
+ line(basic,'club','presidentPrice','Статус президента','KC',1);
+ const med=ecoCard(panels.club,'Медцентр','heart','Стоимость найма каждого специалиста.');
+ for(const [key] of economyGroups[1][2])line(med,'club',key,groups[key],'KC',1);
+ const courses=ecoCard(panels.club,'Тренировки','dumbbell','Стоимость одного занятия.');
+ const courseLabels={'player-attack':'Атака','player-defense':'Защита','player-passing':'Пас','player-dribbling':'Дриблинг','player-pace':'Скорость','player-stamina':'Выносливость','player-keeping':'Вратарские навыки','team-session':'Командная тренировка'};
+ for(const [id,label] of Object.entries(courseLabels))line(courses,'club','course-'+id,label,'KC',1,100000,data.trainingCatalog[id].price);
+ const scout=ecoCard(panels.scouts,'Найм и вылеты','compass','Стоимость скаута и базовая цена одной поездки.');
+ ecoRow(scout,'eco-scout-row eco-cols',['Уровень','Найм','Вылет']);
+ const scouts=[['Basic','Региональный'],['Pro','Профессиональный'],['Elite','Элитный']];
+ for(const [k,name] of scouts)ecoRow(scout,'eco-scout-row',[name,number('scouts','scout'+k+'Hire',name+' · найм',e['scout'+k+'Hire']),number('scouts','scout'+k+'Fee',name+' · вылет',e['scout'+k+'Fee'])]);
+ if(e.scoutRegionRates){
+  const rates=ecoCard(panels.scouts,'Тарифы по регионам','globe','100% соответствует базовой цене вылета.');
+  const places={Europe:'Европа',Asia:'Азия',Africa:'Африка',NorthAmerica:'Северная Америка',SouthAmerica:'Южная Америка',Oceania:'Океания'};
+  const choices=Object.entries(e.scoutRegionRates);
+  for(const [region,percent] of choices)line(rates,'scouts','scoutRegion-'+region,places[region]||region,'%',1,500,percent);
+  const estimate=ecoCard(panels.scouts,'Расчёт вылета','plane','До поправки на конкретную страну.');
+  const region=adminSelect(choices.map(([id])=>[id,places[id]||id]),choices[0][0],'Регион для расчёта');estimate.append(region);
+  const totals=scouts.map(([,name])=>{const out=el('strong');ecoRow(estimate,'eco-line eco-estimate',[name,out]);return out;});
+  function estimateTrip(){const rate=val('scoutRegion-'+region.value);scouts.forEach(([key],i)=>{const fee=val('scout'+key+'Fee');totals[i].textContent=Number.isInteger(fee)&&fee>=0&&rate>0&&rate<=500?adminNumber(fee?Math.max(1,Math.round(fee*rate/100)):0)+' KC':'—';});}
+  region.onchange=estimateTrip;paints.push(estimateTrip);
+ }
+ const league=ecoCard(panels.prizes,'Призовые за сезон','trophy','Суммы за итоговые места в чемпионате.');
+ ecoRow(league,'eco-league-row eco-cols',['Дивизион','1-е место','2-е место','3-е место']);
+ for(let l=1;l<=5;l++)ecoRow(league,'eco-league-row',[data.divisions[l],...e.leaguePrizes[l].map((v,i)=>number('prizes','league'+l+'-'+i,data.divisions[l]+' · '+(i+1)+' место',v))]);
+ ecoRow(league,'eco-league-row',['U19 · база',...e.youthPrizes.map((v,i)=>number('prizes','youth'+i,'U19 · '+(i+1)+' место',v))]);
+ const match=ecoCard(panels.prizes,'Премии за матч','futbol','Базовые выплаты в KC.');
+ for(const [k,label] of economyGroups[3][2])line(match,'prizes',k,label);
+ const levelSelect=adminSelect([1,2,3,4,5].map(l=>[l,data.divisions[l]]),'1','Дивизион для расчёта');
+ const bonus=ecoCard(panels.prizes,'Расчёт по дивизиону','medal','Премии за матч и призовые U19 с коэффициентом лиги.');bonus.append(levelSelect);
+ const earned=el('div','eco-earned');bonus.append(earned);
+ function calcWin(){
+  const mult=[0,2.2,1.8,1.5,1.25,1][Number(levelSelect.value)];
+  earned.replaceChildren();ecoRow(earned,'eco-line eco-estimate',['Коэффициент',el('strong','','×'+mult.toLocaleString('ru-RU'))]);
+  for(const [key,label] of [['matchWin','Победа'],['matchDraw','Ничья'],['matchLoss','Поражение'],['youth0','U19 · 1-е место'],['youth1','U19 · 2-е место'],['youth2','U19 · 3-е место']]){
+   const n=val(key);ecoRow(earned,'eco-line eco-estimate',[label,el('strong','',n>=0?adminNumber(Math.round(n*mult))+' KC':'—')]);
+  }
+ }
+ levelSelect.onchange=calcWin;paints.push(calcWin);
+ const cup=ecoCard(panels.prizes,'Кубок KH','trophy','За победу на каждом этапе.');
+ for(const [i,label] of ['Предварительный раунд','1/32 финала','1/16 финала','1/8 финала','Четвертьфинал','Полуфинал','Финал'].entries())line(cup,'prizes','cup'+i,label,'KC',0,100000,e.cupPrizes[i],'Кубок KH · '+label);
+ const superCup=ecoCard(panels.prizes,'Суперкубок','crown','За победу в решающих матчах.');
+ for(const [i,label] of ['Полуфинал','Финал'].entries())line(superCup,'prizes','super'+(i+1),label,'KC',0,100000,e.superPrizes[label],'Суперкубок · '+label);
+ const connection=ecoCard(panels.payments,'ЮKassa','shield',payMode+(pay.enabled&&pay.mode==='live'?' · боевой режим':''));
+ const keyButton=ecoBtn(pay.enabled?'Заменить ключ ЮKassa':'Подключить ЮKassa','eco-undo',()=>{
+  if(ecoUnsaved){status.textContent='Сохрани или отмени правки цен перед заменой ключа.';return;}
+  modal('Магазин 1561788 · ЮKassa',f=>{
+   f.append(el('p','muted small','Ключ проверяется через ЮKassa и сохраняется только на сервере. Чеки самозанятого оформляются вручную в «Мой налог».'));
    field(f,'Новый секретный ключ магазина','secret','','password').autocomplete='new-password';
    field(f,'Пароль администратора','password','','password').autocomplete='current-password';
-  },async values=>{await api('payment-key',{password:values.get('password'),secret:values.get('secret')});form.replaceChildren();dialog.close();await loadAdmin();}),true));
- if(pay.manualReceipts)root.append(el('p','muted small','Чеки НПД оформляйте в «Мой налог» и отправляйте на почту покупателя.'));if(pay.error)root.append(el('p','muted',pay.error));for(const o of pay.orders||[]){const row=el('div','adm-club-row');row.append(el('small','muted',o.created_at+' · аккаунт #'+o.account_id),el('strong','',o.kc+' KC · '+o.rub+' ₽'),el('small','muted',o.mode+' · '+o.status));if(o.receiptEmail)row.append(el('small','', 'Чек НПД · '+o.receiptEmail));root.append(row);}}
+  },async values=>{await api('payment-key',{password:values.get('password'),secret:values.get('secret')});form.replaceChildren();dialog.close();await loadAdmin();message('Ключ ЮKassa сохранён.','success');});
+  dialog.addEventListener('close',()=>{if(form.querySelector('[name=secret]'))form.replaceChildren();},{once:true});
+ });keyButton.prepend(ico('key'));connection.firstChild.append(keyButton);
+ if(pay.manualReceipts)connection.append(el('p','eco-help','Оформи чек в «Мой налог» и отправь его на почту покупателя. Адрес доступен в деталях оплаченного заказа.'));
+ const journal=ecoCard(panels.payments,'История платежей','list','Последние 50 заказов. Нажми на строку, чтобы увидеть детали.');
+ const statuses={credited:'Зачислено',pending:'Ожидает оплаты',creating:'Создаётся',canceled:'Отменён',test_ok:'Тест пройден',paid_review:'На проверке'};
+ const search=adminSearch('','Аккаунт, заказ или почта'),filter=adminSelect([['','Все статусы'],...Object.entries(statuses)],'','Фильтр по статусу'),mode=adminSelect([['','Все режимы'],['live','Боевой'],['test','Тестовый']],'','Фильтр по режиму');
+ const results=el('div','eco-orders');ecoRow(journal,'eco-tools',[search,filter,mode]);journal.append(results);
+ function drawOrders(page=1){
+  results.replaceChildren();
+  if(pay.error){results.append(el('p','eco-message',pay.error));return;}
+  const rows=orders.filter(o=>(!filter.value||filter.value===o.status)&&(!mode.value||mode.value===o.mode)&&adminMatches([o.account_id,o.id,o.receiptEmail].join(' '),search.value));
+  if(!rows.length){adminEmpty(results,orders.length?'По выбранным условиям заказов нет.':'Заказов пока нет. Здесь появятся покупки KC.');return;}
+  for(const o of rows.slice((page-1)*8,page*8)){
+   const row=el('details','eco-order'),line=el('summary'),identity=el('strong','','Аккаунт #'+o.account_id),badge=el('span','eco-state',statuses[o.status]||o.status);
+   badge.dataset.state=o.status;identity.append(el('small','',o.created_at+(o.mode==='test'?' · Тест':'')));
+   line.append(identity,el('span','',adminNumber(o.kc)+' KC'),el('strong','',adminNumber(o.rub)+' ₽'),badge);
+   const detail=el('div','eco-order-detail');detail.append(el('span','','Заказ '+o.id));if(o.receiptEmail)detail.append(el('strong','','Чек НПД · '+o.receiptEmail));
+   row.append(line,detail);results.append(row);
+  }
+  adminListControls(results,rows,drawOrders,page,8);
+ }
+ function filterOrders(value){filter.value=value;mode.value=value==='credited'?'live':'';search.value='';drawOrders();}
+ search.onkeydown=ev=>{if(ev.key==='Enter')ev.preventDefault();};
+ search.oninput=filter.onchange=mode.onchange=()=>drawOrders();drawOrders();
+
+ const controls=el('div','eco-buttons');controls.append(undo,save);footer.append(summary,status,notice,changes,controls);f.append(footer);
+ function paint(){
+  const dirty=[],errors=[],badges={};let first=null;
+  for(const entry of fields){
+   const {section,input,key,start,label,box}=entry,value=val(key),changed=value!==start;
+   let reason=!Number.isInteger(value)||value<Number(input.min)||value>Number(input.max)?'Введи целое число от '+adminNumber(input.min)+' до '+adminNumber(input.max)+'.':'';
+   if(!reason&&section==='packs'){
+    const i=Number(key.slice(-1));if(i>0&&value<=val(key.slice(0,-1)+(i-1)))reason='Значение должно быть больше, чем в предыдущем пакете.';
+   }
+   if(changed){dirty.push(entry);badges[section]=(badges[section]||0)+1;}
+   if(reason){first=first||entry;errors.push(label+'. '+reason);}
+   box.classList.toggle('edited',changed);box.classList.toggle('error',!!reason);input.setAttribute('aria-invalid',String(!!reason));
+   if(reason)input.setAttribute('aria-describedby','eco-problem');else input.removeAttribute('aria-describedby');
+  }
+  ecoUnsaved=!!dirty.length;footer.hidden=ecoTab==='payments'&&!ecoUnsaved;
+  for(const [id,b] of Object.entries(tabs))b.lastChild.textContent=badges[id]||'';
+  save.disabled=!ecoUnsaved||!!errors.length;undo.hidden=changes.hidden=!ecoUnsaved;notice.hidden=ecoUnsaved;
+  notice.textContent='Изменения применятся к новым операциям';changes.textContent='Правки · '+dirty.length+(summary.hidden?'  ▾':'  ▴');
+  if(!dirty.length){summary.hidden=true;changes.setAttribute('aria-expanded','false');}
+  summary.replaceChildren();
+  for(const {section,label,start,input,unit} of dirty){
+   const b=ecoBtn(label,'eco-change-row',()=>{summary.hidden=true;changes.setAttribute('aria-expanded','false');show(section);input.focus();paint();});
+   b.append(el('span','',adminNumber(start)+' → '+(Number.isFinite(input.valueAsNumber)?adminNumber(input.valueAsNumber):'—')+' '+unit));summary.append(b);
+  }
+  status.id='eco-problem';status.textContent=errors[0]||'';
+  for(const redraw of paints)redraw();
+  return first;
+ }
+ f.addEventListener('input',ev=>{if(ev.target.name&&nums[ev.target.name]){message('');paint();}});
+ f.onsubmit=async ev=>{
+  ev.preventDefault();if(busy||refreshing)return;
+  const bad=paint();if(bad){show(bad.section);bad.input.focus();return;}
+  if(!ecoUnsaved||ecoTab==='payments'&&ev.submitter!==save)return;
+  const raw={op:'economy',packages:e.packages.map((p,i)=>({kc:val('kc'+i),rub:val('rub'+i)})),cupPrizes:e.cupPrizes.map((_,i)=>val('cup'+i)),superPrizes:Object.fromEntries(['Четвертьфинал','Полуфинал','Финал'].map((label,i)=>[label,i?val('super'+i):e.superPrizes[label]])),youthPrizes:[0,1,2].map(i=>val('youth'+i)),leaguePrizes:Object.fromEntries([1,2,3,4,5].map(l=>[l,[0,1,2].map(i=>val('league'+l+'-'+i))]))};for(const [, ,fields] of economyGroups)for(const [k] of fields)raw[k]=val(k);if(e.scoutRegionRates)raw.scoutRegionRates=Object.fromEntries(Object.keys(e.scoutRegionRates).map(k=>[k,val('scoutRegion-'+k)]));raw.trainPlayer=e.trainPlayer;raw.trainTeam=e.trainTeam;raw.trainingPrices=Object.fromEntries(Object.keys(courseLabels).map(id=>[id,val('course-'+id)]));
+  f.inert=true;save.disabled=true;busy=true;save.lastChild.textContent='Сохранение…';
+  try{
+   const x=await api('change',raw);data=x.data;lastSync=Date.now();ecoUnsaved=false;render();message('Изменения сохранены на сервере.','success');
+  }catch(err){
+   status.textContent=err.message;f.inert=false;save.disabled=false;save.lastChild.textContent='Сохранить изменения';
+  }finally{busy=false;}
+ };
+ show(ecoTab);paint();
+}
+
+
+
 function tournamentPanel(){const head=el('div','adm-toolbar');head.append(el('h2','','Дополнительные турниры'),btn('+ Создать турнир',()=>modal('Новый турнир',f=>{field(f,'Название','name');field(f,'Формат','format','cup','select',[['cup','Кубок на вылет'],['league','Чемпионат в два круга']]);field(f,'Количество клубов (чётное, 4–16)','limit',8,'number');field(f,'Вступительный взнос, KC','entryFee',0,'number');field(f,'Награда за участие в матче, KC','participation',0,'number');field(f,'Награда за победу в матче, KC','winReward',100,'number');for(let i=0;i<3;i++)field(f,(i+1)+' место · приз KC','prize'+i,[1500,750,0][i],'number');},v=>change({op:'extra-create',name:v.get('name'),format:v.get('format'),limit:Number(v.get('limit')),entryFee:Number(v.get('entryFee')),participation:Number(v.get('participation')),winReward:Number(v.get('winReward')),prizes:[0,1,2].map(i=>Number(v.get('prize'+i)))}))));root.append(head,el('p','muted','Взнос, награды за матч и призы за итоговые места настраиваются отдельно. Призы — только игровые KC. Дополнительные матчи встроены в единый календарь.'));const grid=el('div','adm-products adm-tournament-grid');for(const t of data.extraTournaments||[]){const tile=accent(el('article','adm-product adm-tournament-card'),t.format==='cup'?'tournaments':'clubs');tile.append(ico('trophy'),el('strong','',t.name),el('small','muted',(t.format==='cup'?'Кубок':'Чемпионат')+' · '+t.participants.length+'/'+t.limit+' · '+({open:'Регистрация',active:'Идёт',finished:'Завершён'})[t.status]),el('strong','adm-money',t.prizes.join(' / ')+' KC'),el('small','','Взнос: '+t.entryFee+' KC · участие: '+t.participation+' KC · победа: '+t.winReward+' KC'));if(t.champion)tile.append(el('p','','Победитель: '+data.clubs.find(c=>c.id===t.champion)?.name));if(t.status==='open'){tile.append(el('small','muted','Ожидают ответа: '+Object.values(t.invitations||{}).filter(x=>x==='pending').length));tile.append(btn('Пригласить клубы',()=>{let ids=new Set();modal('Приглашения · '+t.name,f=>{f.append(el('p','muted','Клубы ИИ принимают приглашение автоматически. Менеджеры решают сами.'));const list=el('div','adm-team-picker');for(const c of data.clubs){const l=el('label','adm-team-choice'),box=el('input');box.type='checkbox';box.disabled=t.participants.includes(c.id)||t.invitations?.[c.id]==='pending';box.onchange=()=>box.checked?ids.add(c.id):ids.delete(c.id);l.append(box,el('span','',c.name+' · '+data.divisions[c.level]+(t.invitations?.[c.id]?' · '+({accepted:'Принято',pending:'Ожидает',declined:'Отказ'})[t.invitations[c.id]]:'')));list.append(l);}f.append(list);},()=>change({op:'extra-manage',id:t.id,mode:'invite',clubs:[...ids]}));}),btn('Запустить турнир',()=>modal('Запуск · '+t.name,f=>f.append(el('p','','Подтвердили участие '+t.participants.length+' из '+t.limit+' клубов.')),()=>change({op:'extra-manage',id:t.id,mode:'start',clubs:[]}))),btn('Отменить регистрацию',()=>modal('Отмена турнира',f=>f.append(el('p','','Закрыть регистрацию без проведения матчей?')),()=>change({op:'extra-manage',id:t.id,mode:'cancel'})),true));}grid.append(tile);}root.append(grid);}
 function calendarAdmin(){const c=data.calendar||{},card=el('section','adm-calendar-card'),head=el('div','adm-toolbar');head.append(el('h2','','Серверное время'),el('strong','',({running:'● Работает',paused:'Ⅱ Пауза',stopped:'○ Не запущено'})[c.status]||'Не запущено'));card.append(head);const grid=el('div','adm-products');const date=t=>t?new Date(t*1000).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'} )+' МСК':'—';for(const [label,v] of [['Игровой день',c.day??0],['Длительность дня',Math.round((c.daySeconds??120)/60)+' мин'],['Первый запуск',date(c.startAt)],['Следующий день',date(c.nextAt)],['Следующий матч',date(c.matchAt)],['Последнее продвижение',date(c.lastTick)]]){const tile=el('div','adm-calendar-metric');tile.append(el('small','muted',label),el('strong','',v));grid.append(tile);}card.append(grid,el('p','muted','Официальные этапы через 4 игровых дня, U19 накануне тура основы. Планировщик CRON: каждую минуту.'));const actions=el('div','adm-toolbar');actions.append(btn(c.status==='running'?'Приостановить':'Старт / продолжить',()=>modal('Серверный календарь',f=>f.append(el('p','',c.status==='running'?'Приостановить общий календарь?':'Запустить общее время для всех клубов?')),()=>change({op:'calendar',mode:c.status==='running'?'pause':'start'}))),btn('Обновить',refreshAdmin,true));const details=el('details','adm-cron-details');details.append(el('summary','','Настройка планировщика CRON'),el('p','muted small','Команда CRON (расписание * * * * *):'),el('code','adm-cron-command',"curl -fsS --max-time 50 'https://football.khaib.ru/api/world.php?action=tick'"));card.append(actions,details);root.append(card);}
 function auditRow(a){const row=el('div','adm-audit-row'),details=el('div','adm-audit-details'),amount=Number(a.amount)||0;details.append(el('strong','',a.detail||a.type),el('small','muted',(data.clubs.find(c=>c.id===a.club)?.name||a.type||'')+' · '+new Date(a.time*1000).toLocaleString('ru-RU')));row.append(ico(amount<0?'wallet':amount>0?'plus':'list'),details,el('strong',amount<0?'adm-audit-debit':amount>0?'adm-audit-credit':'muted',(amount>0?'+':'')+adminNumber(amount)+' KC'));return row;}
@@ -159,4 +374,4 @@ function showLogin(){data=null;csrf='';root.replaceChildren();$('adm-work').hidd
 let authBusy=false;
 async function start(){if(authBusy)return;authBusy=true;$('adm-login-submit').disabled=true;try{await loadAdmin();loginError('');}catch(e){showLogin();if(e.status!==401)loginError('Не удалось открыть панель: '+e.message);await health();}finally{authBusy=false;$('adm-login-submit').disabled=false;}}
 
-$('adm-login-form').onsubmit=async e=>{e.preventDefault();if(authBusy)return;authBusy=true;const button=$('adm-login-submit');button.disabled=true;button.textContent='Проверка…';loginError('');try{const payload=Object.fromEntries(new FormData(e.target));payload.login=String(payload.login||'').trim();await api('login',payload);try{await loadAdmin();e.target.reset();}catch(err){showLogin();loginError(err.status===401?'Пароль принят, но сервер не сохранил сессию. Проверь, разрешены ли cookies для football.khaib.ru.':'Пароль принят, но панель не загрузилась: '+err.message);await health();}}catch(err){showLogin();loginError(err.message);}finally{authBusy=false;button.disabled=false;button.textContent='Войти';}};$('adm-retry').onclick=start;$('adm-close').onclick=()=>{if(!busy)dialog.close();};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('adm-refresh').onclick=refreshAdmin;decorateButton($('adm-refresh'),'dashboard','refresh');$('adm-password-toggle').onclick=()=>{const p=$('adm-password'),b=$('adm-password-toggle'),show=p.type==='password';p.type=show?'text':'password';b.textContent=show?'Скрыть':'Показать';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль');};$('adm-logout').onclick=async()=>{try{await api('logout',{});location.reload();}catch(e){message(e.message);}};decorateButton($('adm-logout'),'security','logout');for(const b of $('adm-nav').children){accent(b,b.dataset.tab);b.prepend(ico(icons[b.dataset.tab]||'star'));b.onclick=()=>navigateAdmin(b.dataset.tab);}start();})();
+$('adm-login-form').onsubmit=async e=>{e.preventDefault();if(authBusy)return;authBusy=true;const button=$('adm-login-submit');button.disabled=true;button.textContent='Проверка…';loginError('');try{const payload=Object.fromEntries(new FormData(e.target));payload.login=String(payload.login||'').trim();await api('login',payload);try{await loadAdmin();e.target.reset();}catch(err){showLogin();loginError(err.status===401?'Пароль принят, но сервер не сохранил сессию. Проверь, разрешены ли cookies для football.khaib.ru.':'Пароль принят, но панель не загрузилась: '+err.message);await health();}}catch(err){showLogin();loginError(err.message);}finally{authBusy=false;button.disabled=false;button.textContent='Войти';}};$('adm-retry').onclick=start;$('adm-close').onclick=()=>{if(!busy)dialog.close();};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('adm-refresh').onclick=refreshAdmin;decorateButton($('adm-refresh'),'dashboard','refresh');$('adm-password-toggle').onclick=()=>{const p=$('adm-password'),b=$('adm-password-toggle'),show=p.type==='password';p.type=show?'text':'password';b.textContent=show?'Скрыть':'Показать';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль');};$('adm-logout').onclick=async()=>{if(busy||!ecoLeave())return;try{await api('logout',{});ecoUnsaved=false;location.reload();}catch(e){message(e.message);}};decorateButton($('adm-logout'),'security','logout');for(const b of $('adm-nav').children){accent(b,b.dataset.tab);b.prepend(ico(icons[b.dataset.tab]||'star'));b.onclick=()=>navigateAdmin(b.dataset.tab);}start();})();
