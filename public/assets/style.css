@@ -2975,3 +2975,14 @@ dialog.career-mail-dialog[data-priority]{width:min(720px,calc(100vw - 28px));max
 .kf-mail-priority{display:inline-block;padding:5px 10px;border:1px solid var(--mail-priority);color:var(--mail-priority);background:var(--mail-tint);border-radius:20px;font-size:12px;font-weight:700}
 .career-mail-dialog[data-priority] .career-mail-fulltext{line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
 .kf-personal-shop{display:grid;gap:18px;width:100%}.kf-personal-shop .kf-profile-card{display:grid;gap:12px;align-content:start}.kf-personal-shop .kf-profile-card>button{justify-self:start}
+
+/* Personal mail opens above the free-agent profile, using the same native dialog
+   stack as club workspaces; opening a letter leaves its mailbox underneath. */
+.online-world .shared-career-window.kf-personal-mail-window{width:min(1080px,calc(100vw - 48px));height:min(820px,calc(100dvh - 64px));max-width:100%;margin:auto;border-radius:20px;box-shadow:0 24px 90px #0009}
+.kf-personal-mail-window::backdrop{background:#07120cc9;backdrop-filter:blur(4px)}
+.kf-personal-mail-window .shared-work-head>.store-tile-icon{width:44px;height:44px;flex:none;color:#b6f66c}
+.kf-personal-mail-window .shared-work-body{padding:clamp(10px,2vw,24px);scrollbar-gutter:stable}
+.kf-personal-mail-window .career-mail-header{border-radius:12px}
+.kf-personal-mail-window .career-mail-shell{margin:0 auto}
+.kf-free-career .career-work-backdrop{width:100%;min-width:0}
+@media(max-width:650px){.online-world .shared-career-window.kf-personal-mail-window{width:calc(100vw - 16px);height:calc(100dvh - 16px);border-radius:12px}.kf-personal-mail-window .shared-work-head{padding:10px 12px}.kf-personal-mail-window .shared-work-head>.store-tile-icon{width:32px;height:32px}.kf-personal-mail-window .shared-work-body{padding:10px}}

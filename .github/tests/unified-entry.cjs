@@ -109,3 +109,5 @@ a.ok(j.includes("['Турниры','trophy',[['Кубок KH','cup'],['Супе�
 }
 
 a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriority(m)'));a.ok(css.includes('data-priority=high'));a.ok(world.includes("'profile-purchase'"));console.log('PASS profile store and mail priorities');
+
+{a.ok(j.includes("const personalMail=authenticated&&!world.mine&&['inbox','inbox-history'].includes(tab)"));a.ok(j.includes('freeAgentProfile(world.manager,workBackdrop)'));a.ok(j.includes("const closeWorkspace=()=>navigateClub(world.mine?'home':'manager')"));a.ok(j.includes("workWindow.classList.toggle('kf-personal-mail-window',personalMail)"));a.ok(css.includes('.kf-personal-mail-window::backdrop'));console.log('PASS personal inbox native modal, profile backdrop, archive and close route');}
