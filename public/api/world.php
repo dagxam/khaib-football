@@ -1893,8 +1893,13 @@ function kf_rent_player(array &$w,string $own,array $v): void {
 }
 function kf_transfer_public(array $w,?string $uid): array {$id=kf_mine($w,$uid);if(!$id)return [];return array_values(array_filter($w['transferOffers']??[],fn($o)=>$o['buyer']===$id||$o['seller']===$id));}
 function kf_manager_mail_update(array &$w,string $uid,string $action,array $v): void {
- $id=$v['id']??null;if(!is_string($id)||$id==='')throw new DomainException('Выберите сообщение.');
+ $id=$v['id']??null;$ids=null;
+ if($action==='manager-read'&&array_key_exists('ids',$v)){
+  if(!is_array($v['ids'])||!count($v['ids'])||count($v['ids'])>500)throw new DomainException('Некорректный список сообщений.');
+  $ids=[];foreach($v['ids'] as $item){if(!is_string($item)||$item===''||strlen($item)>512||in_array($item,['all','read','unread'],true))throw new DomainException('Некорректный идентификатор сообщения.');$ids[$item]=true;}
+ }elseif(!is_string($id)||$id==='')throw new DomainException('Выберите сообщение.');
  foreach($w['managers'][$uid]['mail'] as &$m){
+  if($ids!==null){if(isset($ids[$m['id']])&&empty($m['deleted']))$m['read']=true;continue;}
   if($id!==$m['id']&&$id!=='all'&&!($id==='read'&&!empty($m['read']))&&!($id==='unread'&&empty($m['read'])))continue;
   if($action==='manager-read')$m['read']=true;else $m['deleted']=true;
  }
