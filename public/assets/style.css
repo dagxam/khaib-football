@@ -3032,8 +3032,8 @@ body.kf-free-career .kf-profile-metric strong{font-size:clamp(14px,min(2vw,3.2dv
 body.kf-free-career .kf-profile-tabs{padding:clamp(4px,.7dvh,8px);gap:clamp(4px,.8dvh,8px)}
 body.kf-free-career .kf-profile-tabs .button{min-height:clamp(32px,5dvh,42px);padding:4px clamp(8px,1vw,16px);gap:7px}
 body.kf-free-career .kf-profile-panel{min-height:0;overflow:auto;overscroll-behavior:contain;gap:var(--kf-desk-gap);align-content:start;scrollbar-width:thin}
-body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel{grid-template-rows:auto minmax(min-content,1.12fr) auto minmax(min-content,1fr)}
-body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel:not(:has(.kf-profile-legacy)){grid-template-rows:auto minmax(min-content,1.12fr) minmax(min-content,1fr)}
+body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel{grid-template-rows:none;grid-auto-rows:max-content;align-content:start}
+
 body.kf-free-career .kf-profile-section-title{font-size:clamp(17px,2.7dvh,28px);line-height:1.2}
 body.kf-free-career .kf-specialty-grid,body.kf-free-career .kf-profile-lower{gap:var(--kf-desk-gap);min-height:0}
 body.kf-free-career .kf-specialty-card,body.kf-free-career .kf-profile-card{padding:var(--kf-desk-pad);border-radius:clamp(10px,1.8dvh,17px)}
@@ -3063,8 +3063,7 @@ body.kf-free-career .kf-personal-shop .kf-profile-card{gap:var(--kf-desk-gap)}
  body.kf-free-career .kf-profile-metrics{grid-column:auto}
 }
 @media(max-width:650px){
- body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel,
- body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel:not(:has(.kf-profile-legacy)){grid-template-rows:auto auto auto auto}
+ body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel{grid-template-rows:none;grid-auto-rows:max-content}
  body.kf-free-career .kf-profile-tabs .button{flex:1 1 40%;min-height:34px}
  body.kf-free-career .kf-profile-metric{display:block}
  body.kf-free-career .kf-profile-metric .store-tile-icon{display:none}
@@ -3389,3 +3388,26 @@ dialog.entry-citizenship-dialog{box-sizing:border-box;width:min(76vw,850px);max-
 .entry-citizenship-body .scout-country-text small{color:#9fb9bc}
 @media(min-width:901px){.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-height:700px){.entry-citizenship-body .scout-country{min-height:40px;padding:5px 7px}.entry-citizenship-body{gap:7px}.entry-citizenship-dialog-head{padding-block:9px}}
+
+/* Compact personal overview; scroll only when content actually exceeds its viewport. */
+body.kf-free-career .kf-profile-panel,
+body.kf-free-career>.online-main>#online-content,
+body.kf-free-career .kf-personal-mail-window .shared-work-body{
+ scrollbar-width:thin;scrollbar-color:#678c60 #142820;
+}
+body.kf-free-career .kf-profile-panel::-webkit-scrollbar,
+body.kf-free-career>.online-main>#online-content::-webkit-scrollbar,
+body.kf-free-career .kf-personal-mail-window .shared-work-body::-webkit-scrollbar{width:7px;height:7px}
+body.kf-free-career .kf-profile-panel::-webkit-scrollbar-track,
+body.kf-free-career>.online-main>#online-content::-webkit-scrollbar-track,
+body.kf-free-career .kf-personal-mail-window .shared-work-body::-webkit-scrollbar-track{background:#142820;border-radius:12px}
+body.kf-free-career .kf-profile-panel::-webkit-scrollbar-thumb,
+body.kf-free-career>.online-main>#online-content::-webkit-scrollbar-thumb,
+body.kf-free-career .kf-personal-mail-window .shared-work-body::-webkit-scrollbar-thumb{background:#678c60;border:1px solid #142820;border-radius:12px}
+body.kf-free-career .kf-profile-panel::-webkit-scrollbar-thumb:hover,
+body.kf-free-career>.online-main>#online-content::-webkit-scrollbar-thumb:hover,
+body.kf-free-career .kf-personal-mail-window .shared-work-body::-webkit-scrollbar-thumb:hover{background:#b6f66c}
+body.kf-free-career .kf-founder-card{gap:var(--kf-desk-gap);padding:var(--kf-desk-pad)}
+body.kf-free-career .kf-founding-metric{padding:clamp(6px,1.1dvh,12px);gap:clamp(5px,.8vw,12px)}
+body.kf-free-career .kf-founding-metric strong{font-size:clamp(13px,1.9dvh,18px)}
+body.kf-free-career .kf-founder-card>p{margin:0}
