@@ -3347,3 +3347,29 @@ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-for
  body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-profile-preview{padding:12px;align-self:start}
  body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-actions{padding-bottom:10px}
 }
+
+
+/* Registration: accessible flag-based sporting citizenship picker. */
+.career-entry-page .entry-citizenship{display:grid;min-width:0;gap:clamp(3px,.6dvh,6px);font-size:clamp(11px,1.55dvh,13px);line-height:1.35;color:#bdced1}
+.career-entry-page .entry-citizenship-trigger{display:flex;align-items:center;text-align:left;gap:clamp(7px,.8vw,14px);width:100%;min-width:0;min-height:var(--entry-control,44px);box-sizing:border-box;padding:5px clamp(8px,1vw,16px);background:#121e27;border:1px solid #48616d;border-radius:8px;color:#f0f6fb;font:inherit;font-size:clamp(13px,1.9dvh,16px);cursor:pointer}
+.career-entry-page .entry-citizenship-trigger>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.career-entry-page .entry-citizenship-trigger:hover,.career-entry-page .entry-citizenship-trigger:focus-visible{border-color:#b6f66c;outline:2px solid #b6f66c55;outline-offset:1px}
+.entry-citizenship-trigger>.scout-flag,.entry-citizenship-meta>.scout-flag{width:clamp(22px,2.1vw,34px);border-radius:3px}
+.entry-citizenship-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}
+dialog.entry-citizenship-dialog{box-sizing:border-box;width:min(76vw,850px);max-width:96vw;max-height:88dvh;margin:auto;padding:0;overflow:auto;background:linear-gradient(145deg,#283f39,#192833 75%);color:#edf5f3;border:1px solid #648078;border-radius:17px;box-shadow:0 20px 80px #0009}
+.entry-citizenship-dialog::backdrop{background:#07121bbb;backdrop-filter:blur(4px)}
+.entry-citizenship-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(12px,2dvh,22px) 3%;border-bottom:1px solid #47625f}
+.entry-citizenship-dialog-head h2{margin:3px 0;font-size:clamp(19px,2.8dvh,27px);line-height:1.2}
+.entry-citizenship-dialog-head .eyebrow{margin:0;color:#b6f66c}
+.entry-citizenship-close{color:#ffd2d4!important;border-color:#a96568!important}
+.entry-citizenship-body{display:grid;gap:clamp(8px,1.4dvh,16px);padding:clamp(12px,2dvh,22px) 3%}
+.entry-citizenship-body .scout-country-search{min-height:clamp(38px,5dvh,48px);background:#121e27;border-color:#48616d;font-size:16px}
+.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,.7vw,10px);max-height:none;overflow:visible}
+.entry-citizenship-body .scout-country{display:flex;min-width:0;min-height:clamp(42px,6.1dvh,60px);padding:7px 8px;gap:7px;border-radius:8px;background:#1b303a;border:1px solid #48616d;color:#eef6f4;cursor:pointer}
+.entry-citizenship-body .scout-country .scout-flag{width:clamp(20px,2vw,32px)}
+.entry-citizenship-body .scout-country-text{flex:1}
+.entry-citizenship-body .scout-country[aria-pressed=true]{background:#36533d;border-color:#b6f66c;box-shadow:inset 0 0 0 1px #b6f66c}
+.entry-citizenship-body .scout-country:hover,.entry-citizenship-body .scout-country:focus-visible{border-color:#b6f66c;outline:1px solid #b6f66c}
+.entry-citizenship-count{margin:0;color:#a8c0c3;font-size:12px}
+@media(max-width:900px){.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){dialog.entry-citizenship-dialog{width:96vw;max-height:90dvh}.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.career-entry-page .entry-citizenship-trigger{font-size:16px}.entry-citizenship-body .scout-country{min-height:44px}}
