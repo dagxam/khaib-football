@@ -3550,7 +3550,15 @@ dialog.kf-coach-attribute-editor {width:min(94vw,940px)}
  .kf-specialty-dialog-skills .kf-specialty-dialog-skill {padding:6px;gap:4px}
  .kf-specialty-dialog-skills .kf-specialty-dialog-skill .store-tile-icon {display:none}
 }
+@media(max-height:820px) {
+ dialog.kf-specialty-dialog[data-view=skills] {max-height:94dvh}
+ .kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-head {padding-block:8px}
+ .kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-body {padding-block:10px}
+ .kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-person :is(p,.kf-specialty-dialog-meta,.kf-profile-status) {display:none}
+ .kf-specialty-dialog[data-view=skills] .kf-attribute-budget {padding-block:5px}
+ .kf-specialty-dialog-skills .kf-specialty-dialog-skill {padding-block:6px}
+}
 @media(max-height:700px) {
- .kf-coach-attribute-editor .kf-attribute-top small,.kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-meta {display:none}
+ .kf-coach-attribute-editor .kf-attribute-top small,.kf-specialty-dialog-skills .kf-specialty-dialog-skill p {display:none}
  .kf-match-with-bench .match-bench-player.button {min-height:26px}
 }
