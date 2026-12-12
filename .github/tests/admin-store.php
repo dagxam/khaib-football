@@ -38,7 +38,7 @@ $w=kf_init('employment-privacy');kf_store_init($w);kf_enable_shared_career($w);$
 
 $w=kf_init('coach-starting-rank');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_career_claim($w,'1201',$id);ck($w['managers']['1201']['xp']===0&&kf_manager_level($w['managers']['1201'])===1&&kf_store_public($w,'1201')['careerRank']==='red','new coach starts at level one and RED');echo "PASS automatic coach starting level\n";
 
-$w=kf_init('starter-division-gate');kf_store_init($w);kf_enable_shared_career($w);$uid='1301';kf_manager_ensure($w,$uid);ck(kf_career_divisions($w,$uid)===[5],'novice division five only');$before=$w;try{kf_career_claim($w,$uid,'kf-1-01');throw new RuntimeException('novice top league claim');}catch(DomainException $e){}ck($w===$before,'blocked claim does not change world');kf_refresh_jobs($w,$uid);$offers=kf_job_offers($w,$uid);ck(count($offers)===1,'one starter offer available');foreach($offers as $o)ck($w['clubs'][$o['club']]['level']===5,'starter offer in fifth division');$w['managers'][$uid]['xp']=100;ck(kf_career_divisions($w,$uid)===[5,4,3,2,1],'second level unlocks all leagues');kf_career_claim($w,$uid,'kf-1-01');ck(kf_mine($w,$uid)==='kf-1-01','experienced coach higher league');echo "PASS career division gate and starter job offers\n";
+$w=kf_init('starter-division-gate');kf_store_init($w);kf_enable_shared_career($w);$uid='1301';kf_manager_ensure($w,$uid);ck(kf_career_divisions($w,$uid)===[5],'novice division five only');$before=$w;try{kf_career_claim($w,$uid,'kf-1-01');throw new RuntimeException('novice top league claim');}catch(DomainException $e){}ck($w===$before,'blocked claim does not change world');kf_refresh_jobs($w,$uid);$offers=kf_job_offers($w,$uid);ck(count($offers)===1,'one starter offer available');foreach($offers as $o)ck($w['clubs'][$o['club']]['level']===5,'starter offer in fifth division');$w['managers'][$uid]['specialties']['coach']['xp']=200;ck(kf_career_divisions($w,$uid)===[5,4],'coach level three unlocks fourth division');$w['managers'][$uid]['specialties']['coach']['xp']=1400;ck(kf_career_divisions($w,$uid)===[5,4,3,2,1]&&kf_career_divisions($w,$uid,'manager')===[5],'elite coach, novice manager');kf_career_claim($w,$uid,'kf-1-01');ck(kf_mine($w,$uid)==='kf-1-01','experienced coach higher league');echo "PASS career division gate and starter job offers\n";
 
 $w=kf_init('account-actions');kf_store_init($w);kf_enable_shared_career($w);
 $id='kf-5-01';$owner='1401';$coach='1402';
@@ -247,14 +247,27 @@ ck(kf_user_role($w,$id,$coach)==='coach'&&$w['managers'][$coach]['wallet']===220
 kf_board_reply($w,$id,$president,['id'=>$request,'accept'=>true]);
 ck(kf_user_role($w,$id,$coach)==='manager'&&$w['managers'][$coach]['wallet']===20500&&isset($w['employees'][$id]['manager']),'employee promotion preserves the club and debits the personal wallet');
 $found=['club'=>'kf-5-02','name'=>'Прогресс Юг','city'=>'Грозный','color'=>'#175087','confirm'=>true];
-$w['managers'][$coach]['wallet']=KF_FOUND_WALLET;ck(!kf_career_can_found($w,$coach),'founding requires strictly more than 20000');
-$w['managers'][$coach]['wallet']=20500;ck(kf_career_can_found($w,$coach),'eligible employee can open founder editor');
+
+$w['managers'][$coach]['wallet']=KF_FOUND_WALLET+7;
 $before=$w;
-try{kf_career_found($w,$coach,array_replace($found,['club'=>'kf-4-01']));throw new RuntimeException('founded above the lowest league');}catch(DomainException $e){}
-ck($w===$before,'invalid founding attempt keeps the current job');
-kf_career_found($w,$coach,$found);
-ck(kf_mine($w,$coach)==='kf-5-02'&&kf_user_role($w,'kf-5-02',$coach)==='president'&&empty($w['employees'][$id]['manager'])&&$w['managers'][$coach]['wallet']===20500,'one operation ends employment and creates a club with the same profile');
-echo "PASS career progression via leadership and atomic founding from employment\n";
+try{kf_career_found($w,$coach,$found);throw new RuntimeException('employed founder accepted');}catch(DomainException $e){}
+ck($w===$before&&!kf_career_can_found($w,$coach),'employed specialist cannot found, even above the threshold');
+kf_release_manager($w,$coach);
+$w['managers'][$coach]['wallet']=KF_FOUND_WALLET-1;
+ck(!kf_career_can_found($w,$coach),'insufficient personal funds');
+$w['managers'][$coach]['wallet']=KF_FOUND_WALLET;
+ck(kf_career_can_found($w,$coach),'free agent can found at exactly 25000');
+$w['economy']['salaryPerKC']=7;
+$quote=kf_career_found_quote($w);$before=$w;
+foreach([['club'=>'kf-4-01'],['rate'=>5]] as $bad){
+ try{kf_career_found($w,$coach,$bad+$found);throw new RuntimeException('invalid founding accepted');}catch(DomainException $e){}
+ ck($w===$before,'invalid division or stale rate leaves both budgets untouched');
+}
+kf_career_found($w,$coach,['rate'=>7]+$found);
+ck(kf_mine($w,$coach)==='kf-5-02'&&kf_user_role($w,'kf-5-02',$coach)==='president','founder appointed president');
+ck($quote['budget']===3571&&kf_balance($w,'kf-5-02')===3571&&$w['managers'][$coach]['wallet']===3,'admin exchange rate, balance and residual');
+ck(kf_balance($w,$id)===kf_balance($before,$id)&&kf_store_public($w,$coach)['wallet']===3571,'current club budget and prior club untouched');
+echo "PASS career progression via leadership and atomic conversion for free-agent founding\n";
 
 $youth=kf_init('u19-stadium');kf_store_init($youth);kf_enable_shared_career($youth);$id='kf-5-01';kf_claim($youth,'1801',$id);
 $players=kf_roster($youth,$id);$first=kf_stadium_attendance($youth,$id,kf_rows($youth,5));

@@ -3075,3 +3075,43 @@ body.kf-free-career .kf-personal-shop .kf-profile-card{gap:var(--kf-desk-gap)}
  body.kf-free-career .kf-free-profile{height:auto;min-height:100%;grid-template-rows:auto auto auto}
  body.kf-free-career .kf-profile-panel{overflow:visible}
 }
+
+/* Career profile and club founding */
+.kf-profile-card-head,.kf-founding-metric{display:flex;align-items:center;gap:12px;min-width:0}
+.kf-profile-card-head>div,.kf-founding-metric>div{display:grid;gap:3px;min-width:0}
+.kf-profile-card-head h3{margin:0}
+.kf-profile-card-head small,.kf-founding-metric small{color:#b4cabb;font-size:12px}
+.kf-profile-card-head strong{font-size:clamp(18px,2.1vw,25px);line-height:1.15}
+.kf-profile-card-head .store-tile-icon,.kf-founding-metric .store-tile-icon{flex:none;color:#b8f374}
+.kf-founder-card{display:grid;gap:12px;background:linear-gradient(115deg,#263d2a,#20382e 60%,#172b23);border-color:#628652}
+.kf-founder-card>.action,.kf-founder-card>button{justify-self:start}
+.kf-founding-funding{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kf-founding-metric{padding:10px;border:1px solid #536e51;border-radius:8px;background:#1a3026}
+.kf-founding-metric strong{font-size:16px;color:#dcf6c9}
+.manager-console.career-profile .manager-hero{margin-bottom:0;background:linear-gradient(120deg,#284333,#20352d 66%,#19332a);border-color:#4a694e}
+.manager-console.career-profile .manager-metrics{font-variant-numeric:tabular-nums}
+.manager-console.career-profile .manager-console-nav{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border:1px solid #38594a;border-radius:10px;background:#12271e}
+.manager-console.career-profile .manager-console-nav>button{flex:1 1 auto;padding:7px 9px;min-height:36px}
+.manager-console.career-profile .manager-console-nav>button[aria-pressed=true]{color:#102018;background:#b9f383;border-color:#b9f383}
+.kf-manager-summary{align-items:stretch}
+.kf-profile-operation{display:flex;flex-direction:column;align-items:flex-start;gap:12px;background:linear-gradient(150deg,#233e31,#1a2e25);border-color:#476651}
+.kf-profile-operation>button{margin-top:auto}
+.kf-contract-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;margin:0}
+.kf-contract-metrics>div{padding:8px 10px;background:#172b22;border-radius:7px}
+.kf-contract-metrics dt{font-size:12px;color:#b2cab7}
+.kf-contract-metrics dd{margin:4px 0 0;font-weight:800}
+.kf-career-experience{margin-top:8px;border:1px solid #43644e;border-radius:10px;background:#1b3227;padding:8px 12px}
+.kf-career-experience>summary{display:flex;align-items:center;gap:8px;cursor:pointer}
+.kf-career-experience>summary::after{content:'+';margin-left:auto;font-size:21px;color:#b8f374}
+.kf-career-experience[open]>summary::after{content:'−'}
+.kf-career-experience[open]>summary{margin-bottom:10px}
+@media(max-width:680px){
+ .kf-founding-funding,.kf-manager-summary{grid-template-columns:1fr}
+ .manager-console.career-profile .manager-console-nav>button{flex:1 1 28%}
+}
+
+
+
+html:has(#shared-career-window[open][data-view="manager"]){overflow:hidden;scrollbar-gutter:auto}
+.shared-career-window[data-view="manager"] .manager-console.career-profile .manager-hero{padding:clamp(10px,1vw,18px)}
+.shared-career-window[data-view="manager"] .manager-console.career-profile .manager-identity{align-content:center}
