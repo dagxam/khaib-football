@@ -92,8 +92,13 @@ kf_board_reply($w,$club,$president,['id'=>$request,'accept'=>true]);
 ck(kf_scout_public($w,$coach)['hired']===['basic']&&kf_balance($w,$club)===$before-$tiers['basic']['hire'],'approved scout is available to the club');
 foreach(['basic'=>$coach,'pro'=>$manager,'elite'=>$president] as $tier=>$uid){
  if($tier!=='basic')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
- kf_employee_guard($w,$club,$uid,'scout-send',[]);
- kf_scout_send($w,$uid,$club,['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['countryFees']['BR']],1000);
+ $selection=['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['countryFees']['BR']];
+ if($uid===$coach){
+  try{kf_employee_guard($w,$club,$uid,'scout-send',$selection);throw new RuntimeException('coach dispatched without approval');}catch(DomainException $e){}
+  $request=kf_board_request($w,$club,$coach,['to'=>'president','kind'=>'scout-shop','action'=>'scout-send','selection'=>$selection]);
+  kf_board_reply($w,$club,$president,['id'=>$request,'accept'=>true]);
+  ck($w['boardRequests'][$club][$request]['status']==='approved','coach expedition approved');
+ }else{kf_employee_guard($w,$club,$uid,'scout-send',[]);kf_scout_send($w,$uid,$club,$selection,1000);}
 }
 $before=$w;try{kf_scout_send($w,$president,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>$tiers['basic']['countryFees']['BR']],1000);throw new RuntimeException('other officer duplicated an expedition');}catch(DomainException $e){}
 ck($w===$before,'a scout cannot be dispatched twice by different officers');
@@ -340,14 +345,21 @@ ck(kf_balance($w,$id)===$cash,'pause freezes business income');
 echo "PASS five hotel tiers, president approval, upgrade prices, daily income and fixture times\n";
 foreach(['team-session','player-keeping'] as $key){
  $course=kf_training_catalog($w)[$key];$v=['mode'=>'buy','scope'=>$course['scope'],'skill'=>$course['skill'],'expectedPrice'=>$course['price'],'quantity'=>2];
- kf_employee_guard($w,$id,$coach,'train',$v);kf_training($w,$id,$v);ck(kf_training_inventory($w,$id)[$key]===2,'employed coach buys sessions');
+ try{kf_employee_guard($w,$id,$coach,'train',$v);throw new RuntimeException('coach directly bought training');}catch(DomainException $e){}
+ $request=kf_board_request($w,$id,$coach,['to'=>'president','kind'=>'shop','action'=>'train','selection'=>$v]);
+ kf_board_reply($w,$id,$owner,['id'=>$request,'accept'=>true]);
+ ck(kf_training_inventory($w,$id)[$key]===2,'coach requests sessions, president approves');
 }
 foreach([$owner,$manager,$coach] as $uid){
  $copy=$w;
  foreach(['coach-keeper-green','coach-youth-green'] as $pid){
   $p=$copy['shop'][$pid];$candidate=kf_staff_candidates($copy,$id,$p)[1];$cash=kf_balance($copy,$id);
   $v=['product'=>$pid,'expectedPrice'=>$p['price'],'candidate'=>$candidate['id']];
-  kf_employee_guard($copy,$id,$uid,'purchase',$v);kf_specialist_hire($copy,$id,$uid,$v);
+  if($uid===$coach){
+   try{kf_employee_guard($copy,$id,$uid,'purchase',$v);throw new RuntimeException('coach directly hired specialist');}catch(DomainException $e){}
+   $request=kf_board_request($copy,$id,$uid,['to'=>'president','kind'=>'shop','action'=>'purchase','selection'=>$v]);
+   kf_board_reply($copy,$id,$owner,['id'=>$request,'accept'=>true]);
+  }else{kf_employee_guard($copy,$id,$uid,'purchase',$v);kf_specialist_hire($copy,$id,$uid,$v);}
   ck(kf_balance($copy,$id)===$cash-$p['price']&&$copy['clubs'][$id]['coaches'][explode('-',$pid)[1]]['profile']===$candidate,'all three roles hire their selected specialist');
   try{kf_specialist_hire($copy,$id,$uid,$v);throw new RuntimeException('duplicate hire');}catch(DomainException $e){}
  }
@@ -373,7 +385,7 @@ foreach([$coach,$manager] as $uid)ck($w['managers'][$uid]['contract']['streak']=
 ck(!isset($w['managers'][$owner]['contract']['streak'])||!$w['managers'][$owner]['contract']['streak'],'no president streak');
 for($l=1;$l<5;$l++)foreach(['matchWin','matchDraw','matchLoss','bonus'] as $k)ck(kf_division_rates($w,$l)[$k]>kf_division_rates($w,$l+1)[$k],'division scaling');
 $solo=kf_init('head-coach-payroll');kf_store_init($solo);kf_enable_shared_career($solo);kf_career_claim($solo,'2091',$id);
-kf_employee_guard($solo,$id,'2091','train',['mode'=>'buy']);$solo['managers']['2091']['xp']=90;
+try{kf_employee_guard($solo,$id,'2091','train',['mode'=>'buy']);throw new RuntimeException('solo coach directly bought training');}catch(DomainException $e){}$solo['managers']['2091']['xp']=90;
 kf_manager_rewards($solo,$event);ck($solo['managers']['2091']['contract']['salary']===20&&$solo['managers']['2091']['wallet']===20,'career coach receives pay at new level');
 echo "PASS division payouts, level raises, funded streak bonuses and duplicate protection\n";
 $summary=kf_finance_summary($w,$id);
