@@ -447,7 +447,7 @@ function kf_test_club_operations_231(): void {
  $candidate=['id'=>'test-prospect','name'=>'Юный игрок'];
  $w['scoutMissions'][$uid]['test-report']=['club'=>$a,'status'=>'ready','players'=>[['player'=>$candidate,'signed'=>false,'price'=>100,'terms'=>['state'=>'waiting','replyDay'=>4]]]];
  kf_scout_decline($w,$uid,$a,['mission'=>'test-report','player'=>'test-prospect']);
- $need($w['scoutMissions'][$uid]['test-report']['players'][0]['terms']['state']==='declined','scout candidate declined');
+ $need($w['scoutMissions'][$uid]['test-report']['players']===[]&&$w['scoutMissions'][$uid]['test-report']['resolvedCount']===1,'declined scout candidate removed');
  unset($w['scoutMissions']);
  $forward=array_values(array_filter(kf_roster($w,$a),fn($p)=>$p['position']==='НАП'&&!in_array($p['id'],kf_live_line($w,$a),true)))[0];
  kf_playing_time_stamp($w,$a,$forward['id'],'rotation');

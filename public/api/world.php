@@ -1643,9 +1643,22 @@ function kf_scout_contact(array &$w,string $uid,string $club,array $v): void {
   $w['scoutMissions'][$owner][$key]['players'][$i]['terms']=$terms;return;
  }throw new DomainException('Игрок не найден.');
 }
+/* Keep expedition metadata (including startDay for the daily dispatch limit),
+ * but remove resolved candidates from the working report. */
+function kf_scout_prune_report(array &$m): bool {
+ $players=$m['players']??[];
+ $active=array_values(array_filter($players,fn($x)=>empty($x['signed'])&&($x['terms']['state']??'')!=='declined'));
+ $removed=count($players)-count($active);
+ if(!$removed)return false;
+ $m['players']=$active;$m['resolvedCount']=(int)($m['resolvedCount']??0)+$removed;return true;
+}
+function kf_scout_remove_candidate(array &$m,int $index): void {
+ unset($m['players'][$index]);$m['players']=array_values($m['players']);$m['resolvedCount']=(int)($m['resolvedCount']??0)+1;
+}
 function kf_scout_tick(array &$w,int $now): bool {
  $changed=false;foreach($w['scoutMissions']??[] as $uid=>$missions)foreach($missions as $key=>$m){
   if($m['status']==='ready'){
+   if(kf_scout_prune_report($w['scoutMissions'][$uid][$key])){$m=$w['scoutMissions'][$uid][$key];$changed=true;}
    foreach($m['players'] as $i=>$x){if($x['signed'])continue;
     if(!isset($x['terms'])){$w['scoutMissions'][$uid][$key]['players'][$i]['terms']=kf_scout_terms($w,$m['club'],$x['player'],$x['price']);$changed=true;continue;}
     if($x['terms']['state']==='waiting'&&$x['terms']['replyDay']<=kf_clock($w)){
@@ -1678,7 +1691,7 @@ function kf_scout_decline(array &$w,string $uid,string $club,array $v): void {
  if(!$mission||$mission['club']!==$club||$mission['status']!=='ready')throw new DomainException('Отчёт недоступен.');
  foreach($mission['players'] as $i=>$row)if($row['player']['id']===$pid){
   if(!empty($row['signed']))throw new DomainException('Контракт уже подписан.');
-  $w['scoutMissions'][$owner][$id]['players'][$i]['terms']=['state'=>'declined'];
+  kf_scout_remove_candidate($w['scoutMissions'][$owner][$id],$i);
   foreach($w['pendingContracts'][$club]??[] as $key=>$q)if($q['action']==='scout-sign'&&($q['data']['mission']??null)===$id&&($q['player']??null)===$pid&&kf_contract_active($q))kf_contract_close($w,$club,$key,'declined');
   return;
  }
@@ -1695,7 +1708,7 @@ function kf_scout_sign(array &$w,string $uid,string $club,array $v): void {
    if(($v['seasons']??null)!==($terms['seasons']??null)||!isset($terms['seasons']))throw new DomainException('Выбран другой срок контракта.');
    $p['scoutContract']=['seasons'=>$terms['seasons'],'untilSeason'=>$w['season']+$terms['seasons']];
   }
-  kf_spend($w,$club,$price,'Подписание U19 · '.$p['name']);$p['number']=max([0,...array_column($ps,'number')])+1;$ps[]=$p;kf_save_roster($w,$club,$ps,true);$w['scoutMissions'][$owner][$key]['players'][$i]['signed']=true;kf_market_history($w,$p,null,$club,$price,'scout');return;
+  kf_spend($w,$club,$price,'Подписание U19 · '.$p['name']);$p['number']=max([0,...array_column($ps,'number')])+1;$ps[]=$p;kf_save_roster($w,$club,$ps,true);kf_scout_remove_candidate($w['scoutMissions'][$owner][$key],$i);kf_market_history($w,$p,null,$club,$price,'scout');return;
  }throw new DomainException('Игрок не найден в отчёте.');
 }
 
@@ -1810,7 +1823,7 @@ function kf_scout_public(array $w,?string $uid): array {
  $club=kf_mine($w,$uid);if(!$club)return [];
  $owner=kf_scout_owner($w,$uid,$club);
  $missions=array_values(array_filter($w['scoutMissions'][$owner]??[],fn($m)=>$m['club']===$club&&$m['status']!=='cancelled'));
- foreach($missions as &$mission)if(!empty($mission['players']))foreach($mission['players'] as &$candidate){$candidate['aggression']=kf_aggression($candidate);if(!empty($mission['chooseTerm']))$candidate['contractOptions']=kf_scout_contract_options($candidate['price']);}
+ foreach($missions as &$mission){kf_scout_prune_report($mission);foreach($mission['players']??[] as $i=>$candidate){$candidate['aggression']=kf_aggression($candidate);if(!empty($mission['chooseTerm']))$candidate['contractOptions']=kf_scout_contract_options($candidate['price']);$mission['players'][$i]=$candidate;}}
  unset($mission,$candidate);
  return ['tiers'=>kf_scout_quotes($w),'hired'=>array_keys(array_filter($w['scoutStaff'][$club]??[])),'instant'=>kf_scout_full($w,$club),'regions'=>kf_scout_regions(),'missions'=>$missions,'day'=>kf_clock($w),'serverTime'=>time()];
 }
