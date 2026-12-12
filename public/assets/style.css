@@ -3159,3 +3159,71 @@ html:has(#shared-career-window[open][data-view="manager"]){overflow:hidden;scrol
 
 .kf-crest-wide .creator-color .creator-swatch{aspect-ratio:auto;height:clamp(22px,3.8dvh,36px)}
 .kf-crest-wide .creator-color-head input[type=color]{width:46px;min-height:30px}
+
+/* Club inbox */
+.shared-career-window:is([data-view="inbox"],[data-view="inbox-history"]) .shared-work-body{overflow-y:auto;overscroll-behavior:contain}
+html:has(.shared-career-window[open]:is([data-view="inbox"],[data-view="inbox-history"])){overflow:hidden;scrollbar-gutter:auto}
+.career-mail-shell .career-mail-header{
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;
+ background:linear-gradient(112deg,#244234,#182d31);border-color:#496b54;padding:clamp(12px,1.3vw,23px)
+}
+.career-mail-shell .career-mail-total{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #547351;border-radius:8px;padding:7px 12px}
+.career-mail-shell .career-mail-total strong{font-size:clamp(20px,2vw,27px);line-height:1;color:#c5f696}
+.career-mail-shell .kf-clear-mail{justify-self:end}
+.career-mail-shell .career-mail-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:5px;border:1px solid #466750;border-radius:9px;background:#15291f}
+.career-mail-shell .career-mail-tabs .career-mail-tab{justify-content:center;min-height:37px}
+.career-mail-shell .career-mail-tab[aria-pressed=true]{background:#324e34;border-color:#78965d;color:#d0f9a5}
+.career-mail-shell .career-mail-list{gap:5px}
+.career-mail-shell .career-mail-item{gap:8px;align-items:center}
+.career-mail-shell .career-mail-row{padding:5px 11px;gap:10px;border-radius:8px;min-height:39px;background:linear-gradient(96deg,var(--mail-tint,#233c31),#182e24 79%);border-left:4px solid var(--mail-priority,#99ddaa)}
+.career-mail-shell .career-mail-copy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 9px;align-items:baseline}
+.career-mail-shell .career-mail-category{font-size:clamp(9px,.8vw,11px);font-weight:750;color:var(--mail-priority,#a3ddb6)}
+.career-mail-shell .career-mail-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,.95vw,15px)}
+.career-mail-shell .career-mail-preview{grid-column:1/-1;color:#b8cdbf;font-size:12px;line-height:1.26}
+.career-mail-shell .career-mail-status[data-read=false]{display:flex;align-items:center;gap:6px;color:#c0f384}
+.career-mail-shell .career-mail-status[data-read=false]::before{content:'';height:7px;width:7px;border-radius:50%;background:#c1fa8e;box-shadow:0 0 7px #b4f36d88}
+.career-mail-shell .mail-quick-remove{min-height:30px;border-radius:7px;padding:5px 11px}
+.career-mail-shell .career-mail-icon{width:32px;height:29px;border-radius:7px}
+.career-mail-actions .career-mail-actions-title{font-size:clamp(15px,1.15vw,19px);margin-bottom:5px}
+.kf-deal-trigger{display:inline-flex!important;align-items:center;gap:8px;border-color:#658955!important}
+.kf-deal-trigger b{background:#193323;border-radius:6px;padding:3px 6px;color:#c5f488}
+.online-world dialog#store-dialog.kf-deals-dialog{width:min(770px,calc(100vw - 20px));max-height:90dvh;padding:0;overflow:hidden;border:1px solid #5b7f5d;border-radius:15px;background:#14291f;color:#edf6eb}
+.online-world dialog#store-dialog.kf-deals-dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.kf-deals-head{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(115deg,#2c4c35,#1b3227);border-bottom:1px solid #41684e}
+.kf-deals-head h2{margin:2px 0 0;font-size:21px}
+.kf-deals-head>button{margin-left:auto}
+.kf-deal-tabs{display:flex;gap:6px;padding:9px 14px}
+.kf-deal-tabs button{flex:1}
+.kf-deal-body{overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:9px;padding:0 14px 14px}
+.kf-deal-card{display:grid;gap:9px;padding:12px;border:1px solid #50715a;border-left:4px solid #a7e573;border-radius:8px;background:#213a2e}
+.kf-deal-card[data-direction=outgoing]{border-left-color:#e4a77d;background:#33362c}
+.kf-deal-card.kf-deal-done{border-left-color:#b4ed9b}
+.kf-deal-identity,.kf-deal-tags,.kf-deal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kf-deal-identity>div{flex:1}
+.kf-deal-identity h3{margin:3px 0}
+.kf-deal-type{color:#c3eeae;font-weight:800;font-size:12px}
+[data-direction=outgoing] .kf-deal-type,.kf-outgoing-note{color:#ffd2af}
+.kf-deal-amount{font-size:18px;color:#eff4d7}
+.kf-deal-card p{margin:0}
+.kf-deal-feedback:empty{display:none}
+.kf-deal-feedback{color:#ffcf9c;font-size:13px}
+.kf-squad-search{width:100%;margin:7px 0;padding:8px 10px;background:#152a21;color:#edf6eb;border:1px solid #456a54;border-radius:7px}
+.kf-complete-squad .roster-group-tabs{flex-wrap:wrap}
+.kf-squad-list{display:grid;gap:5px}
+.kf-squad-number{color:#b4d9b4;margin-right:6px;font-size:11px}
+.kf-recent-signings{display:grid;gap:4px;padding:9px 12px;border:1px solid #476c50;border-radius:9px;background:#193127;margin-bottom:8px}
+.kf-recent-signings h3{margin:0}
+.kf-recent-signing-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kf-recent-signing-row button{min-height:28px}
+.kf-recent-signing{outline:2px solid #b5ef7e;scroll-margin-block:14px}
+@media(max-width:680px){
+ .career-mail-shell .career-mail-header{grid-template-columns:minmax(0,1fr) auto}
+ .career-mail-shell .kf-clear-mail{grid-column:1/-1}
+ .career-mail-shell .career-mail-copy{grid-template-columns:minmax(0,1fr)}
+ .career-mail-shell .career-mail-item{gap:3px}
+ .career-mail-shell .mail-quick-remove{padding:5px}
+ .career-mail-shell .career-mail-category{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .kf-deal-identity{align-items:flex-start}
+ .kf-deals-head h2{font-size:16px}
+}
+

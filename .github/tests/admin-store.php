@@ -477,3 +477,43 @@ ck(kf_store_init($legacyShop)&&$legacyShop['shopVersion']===6,'upgrade already i
 foreach($newProducts as $product)ck(isset($legacyShop['shop'][$product]),'specialist added to old catalog');
 ck(!kf_store_init($legacyShop)&&$legacyShop['shop']['logo-service']['price']===333,'catalog migration idempotent and preserves custom prices');
 echo "PASS migrate installed shop version five with preserved prices\n";
+
+function kf_test_transfer_decisions_and_club_identity(): void {
+ $must=static function(bool $value,string $label){if(!$value)throw new RuntimeException('Transfer decision: '.$label);};
+ $reject=static function(callable $fn)use($must){try{$fn();}catch(DomainException $e){return;}$must(false,'request was accepted');};
+ $w=kf_init('club-transfers-233');kf_store_init($w);kf_enable_shared_career($w);$club='kf-5-01';$other='kf-5-02';$owner='20';
+ kf_claim($w,$owner,$club,'president');$w['clubs'][$club]['president']=true;$w['wallets'][$club]=50000;$w['wallets'][$other]=50000;
+ $w['calendar']=kf_calendar_state($w);
+ $deal=kf_market_catalog($w,$club,'free',10)[0];$p=$deal['player'];$pid=$p['id'];$budget=kf_balance($w,$club);
+ $ref=kf_contract_request($w,$club,'market-free-sign',['player'=>$pid,'price'=>$deal['price']],true);
+ $rows=kf_contract_public($w,$owner);
+ $must($rows[0]['direction']==='buy'&&$rows[0]['canSign']&&!isset($rows[0]['data'])&&kf_balance($w,$club)===$budget,'incoming quote awaits signature');
+ $w['employees'][$club]['manager']=['role'=>'manager','uid'=>'30','login'=>'test-manager','salaryKC'=>20,'endSeason'=>3,'target'=>8];
+ $initial=kf_contract_public($w,'30')[0];$must(!$initial['canSign']&&$initial['canReview'],'employee can review without spending');
+ $reject(fn()=>kf_contract_review($w,$club,'31',['id'=>$ref,'accept'=>true]));
+ kf_contract_review($w,$club,'30',['id'=>$ref,'accept'=>true]);$reviewed=kf_contract_public($w,$owner)[0];
+ $must($reviewed['managerReview']['accept']===true&&kf_balance($w,$club)===$budget,'recommendation leaves club wallet intact');
+ $reject(fn()=>kf_contract_review($w,$club,'30',['id'=>$ref,'accept'=>false]));
+ kf_contract_sign($w,$club,['id'=>$ref,'accept'=>true]);$signed=kf_contract_public($w,$owner)[0];
+ $must($signed['signedTeam']==='main'&&$signed['status']==='signed'&&$signed['player']===$pid&&kf_balance($w,$club)===$budget-$deal['price'],'real registration and single charge');
+ $reject(fn()=>kf_contract_sign($w,$club,['id'=>$ref,'accept'=>true]));
+ $ps=kf_roster($w,$club);$y=kf_youth_roster($w,$club);$w['fatigue'][$pid]=28;
+ $w['inventory'][$club]=['logos'=>1,'kits'=>[],'services'=>['rename'=>1]];
+ kf_apply_club_style($w,$club,$owner,'service',['type'=>'rename','name'=>'Новая Ашильта']);
+ kf_apply_club_style($w,$club,$owner,'crest',['mode'=>'standard','color'=>'#2a6385']);
+ $w=json_decode(json_encode($w,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+ $must(kf_roster($w,$club)===$ps&&kf_youth_roster($w,$club)===$y&&kf_fatigue($w,$pid)===28,'full roster and fatigue after rename, crest and reload');
+ $must(kf_club_overview($w,$club)['players']===count($ps)&&in_array($pid,array_column(kf_public($w,$owner)['development']['main'],'id'),true),'club pages include the signed player');
+ $p=array_values(array_filter(kf_roster($w,$club),fn($q)=>$q['id']!==$pid&&kf_can_sell($ps,$q)))[0];
+ kf_outgoing_list($w,$club,['player'=>$p['id'],'mode'=>'sale','term'=>10]);
+ $listing=array_key_last($w['outgoingListings']);$fee=max(1000,kf_transfer_quote($p,$w)*2);
+ $key=kf_contract_request($w,$club,'outgoing-sale',['id'=>$listing,'buyer'=>$other,'price'=>$fee]);
+ $public=array_column(kf_contract_public($w,$owner),null,'id')[$key];
+ $must($public['direction']==='sell'&&$public['otherClub']===$other&&$public['amount']===-$fee&&in_array($p['id'],array_column(kf_roster($w,$club),'id'),true),'outgoing decision explicitly marked; player still registered');
+ kf_contract_sign($w,$club,['id'=>$key,'accept'=>false]);$must(kf_roster($w,$club)===$ps,'declining sale does not remove a footballer');
+ $w['marketNegotiations'][$club]['star-mock']=['season'=>$w['season'],'owner'=>$owner,'acceptedDay'=>kf_clock($w),'condition'=>['kind'=>'price','target'=>0,'price'=>100]];
+ kf_counter_decide($w,$club,$owner,['player'=>'star-mock','accept'=>false]);$must(!isset($w['marketNegotiations'][$club]['star-mock']),'declining terms cancels the offer');
+ echo "PASS buying and selling decisions, director and manager rights, signing, roster after styling, decline and serialized reload\n";
+}
+kf_test_transfer_decisions_and_club_identity();
+
