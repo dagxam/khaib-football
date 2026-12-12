@@ -3270,3 +3270,80 @@ dialog.kf-section-notice-dialog{width:min(920px,94vw);max-height:90dvh;padding:0
 
 /* President career desk */
 .kf-president-shortcuts,.kf-president-actions,.kf-goal-options{display:flex;flex-wrap:wrap;gap:8px}.kf-president-section-head,.kf-employment-head{display:flex;align-items:center;gap:12px}.kf-president-section-head h3,.kf-employment-head h3{margin:0}.kf-president-section-head>.store-tile-icon,.kf-employment-head>.store-tile-icon{flex:none;color:#b6f66c;width:40px;height:40px}.kf-president-sport,.kf-employment-center{display:grid;gap:14px}.kf-president-policy-grid,.kf-employment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.kf-employment-position,.kf-president-policy,.kf-president-goal{display:grid;gap:12px;align-content:start;padding:clamp(12px,2vw,24px);background:#20382b;border:1px solid #456b50;border-radius:12px}.kf-employment-status,.kf-policy-state{display:inline-block;font-size:12px;font-weight:700;color:#b6f66c;background:#314c32;padding:5px 9px;border-radius:6px;justify-self:start}.kf-employment-head .kf-employment-status{margin-left:auto}.kf-employment-position[data-occupied=false] .kf-employment-status{color:#f5cf7a;background:#3c3925}.kf-goal-options button[aria-pressed=true]{background:#b6f66c;color:#17261b}.kf-tactic-proposal{display:grid;gap:10px;padding:12px;border:1px solid #ab914b;background:#353723;border-radius:10px}.kf-proposed-lineup{display:grid;gap:4px}.kf-proposed-lineup>div{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:6px;border-bottom:1px solid #ffffff12;padding:5px}.kf-president-actions>.button{min-height:36px}.kf-president-shortcuts>.button{flex:1 1 190px}.kf-employment-head{flex-wrap:wrap}.kf-president-sport .manager-card{min-width:0}
+
+
+/* Full-width responsive trainer registration */
+/* Keep registration in the document flow so short screens, zoom and validation
+   messages never hide the submit button. Login, club selection and game dialogs
+   retain their own layouts. */
+body.career-entry-page:has(.career-entry-form[data-entry-kind="register"]){
+ --entry-gap:clamp(5px,1.05dvh,15px);
+ --entry-pad:0px;
+ --entry-control:clamp(34px,4.7dvh,52px);
+ min-height:100vh;min-height:100dvh;
+}
+body.career-entry-page:has(.career-entry-form[data-entry-kind="register"])>.online-main,
+body.career-entry-page:has(.career-entry-form[data-entry-kind="register"])>.online-footer,
+body.career-entry-page:has(.career-entry-form[data-entry-kind="register"])>.shell-header{
+ width:96%;max-width:none;margin-inline:auto;box-sizing:border-box;
+}
+body.career-entry-page:has(.career-entry-form[data-entry-kind="register"])>.online-main{
+ padding-block:0 .6dvh;
+}
+body.career-entry-page:has(.career-entry-form[data-entry-kind="register"]) #online-content{
+ display:flex;flex-direction:column;min-width:0;max-width:none;
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"]{
+ width:100%;max-width:none;flex:1 0 auto;display:flex;flex-direction:column;
+ padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-page-heading{
+ margin-bottom:var(--entry-gap);
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"] .store-form{
+ flex:1 0 auto;display:flex;flex-direction:column;gap:var(--entry-gap);
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-layout{
+ grid-template-columns:minmax(0,63fr) minmax(0,35fr);
+ gap:2%;align-items:start;flex:1 0 auto;align-content:center;
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-fields{
+ align-content:center;gap:var(--entry-gap);
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-profile-preview{
+ width:100%;box-sizing:border-box;align-self:center;gap:clamp(5px,1.05dvh,15px);
+ padding:clamp(10px,1.8dvh,24px) 4%;
+ background:linear-gradient(145deg,#29433d,#192a35 75%);
+ border-color:#4b6c66;
+}
+body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-actions{
+ margin-top:auto;padding-top:.4dvh;
+}
+@media(min-width:761px){
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-credentials-grid[data-register="true"]{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-credentials-grid[data-register="true"]>label:first-child{grid-column:auto}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-avatar-option canvas{
+  width:min(100%,clamp(32px,8dvh,100px));height:auto;
+ }
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-avatar-preview{
+  width:min(70%,24dvh);height:auto;aspect-ratio:1;
+ }
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-section-title{margin:0}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-actions .button{min-height:clamp(36px,5.3dvh,56px)}
+}
+@media(min-width:761px) and (max-height:780px){
+ body.career-entry-page:has(.career-entry-form[data-entry-kind="register"]){--entry-gap:clamp(4px,.8dvh,7px);--entry-control:clamp(31px,4.5dvh,39px)}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-avatar-option canvas{width:min(100%,clamp(28px,6.8dvh,55px))}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-avatar-preview{width:min(65%,21dvh)}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-section-title .store-tile-icon{width:clamp(19px,3.2dvh,26px);height:clamp(19px,3.2dvh,26px)}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-page-heading h1{font-size:clamp(22px,3.8dvh,30px)}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .online-entry-steps{padding-block:5px}
+}
+@media(max-width:760px){
+ body.career-entry-page:has(.career-entry-form[data-entry-kind="register"]){--entry-gap:10px;--entry-control:44px}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-profile-preview{padding:12px;align-self:start}
+ body.career-entry-page .career-entry-form[data-entry-kind="register"] .entry-form-actions{padding-bottom:10px}
+}
