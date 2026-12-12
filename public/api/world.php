@@ -1776,13 +1776,39 @@ function kf_manager_mail_update(array &$w,string $uid,string $action,array $v): 
  unset($m);
 }
 function kf_manager_mail_public(array $m): array {
- $m['mail']=array_values(array_filter($m['mail']??[],fn($item)=>empty($item['deleted'])));return $m;
+ kf_specialty_migrate($m);$m['mail']=array_values(array_filter($m['mail']??[],fn($item)=>empty($item['deleted'])));return $m;
+}
+function kf_specialty_role(?string $role): ?string {return $role==='president'?'manager':(in_array($role,['coach','manager'],true)?$role:null);}
+function kf_specialty_migrate(array &$p,?string $current=null): bool {
+ if(isset($p['specialties']))return false;
+ $roles=[];$mark=function($r)use(&$roles){if($r=kf_specialty_role(is_string($r)?$r:null))$roles[$r]=true;};
+ $mark($current);$mark($p['contract']['profession']??null);
+ foreach(array_merge($p['history']??[],$p['employmentHistory']??[]) as $row)$mark($row['role']??$row['profession']??null);
+ foreach($p['mail']??[] as $m){$id=(string)($m['id']??'');if(str_starts_with($id,'coach-start-'))$mark('coach');if(preg_match('/^(manager-start-|paid-manager-|promotion-(?!offer-)|president-)/',$id))$mark('manager');}
+ $p['specialties']=['coach'=>['xp'=>0,'experienced'=>isset($roles['coach']),'matches'=>0,'wins'=>0],'manager'=>['xp'=>0,'experienced'=>isset($roles['manager']),'matches'=>0,'wins'=>0]];
+ $legacy=max(0,(int)($p['xp']??0));if(count($roles)===1){$p['specialties'][array_key_first($roles)]['xp']=$legacy;$legacy=0;}
+ $p['legacyCareerXP']=$legacy;$p['careerAppointments']=[];return true;
+}
+function kf_specialty_roles(array $p): array {
+ kf_specialty_migrate($p);$out=[];foreach(['coach','manager'] as $r)if(!empty($p['specialties'][$r]['experienced'])||($p['specialties'][$r]['xp']??0)>0)$out[]=$r;return $out?:['coach'];
+}
+function kf_specialty_appointment(array &$w,string $uid,string $id,string $role): void {
+ $p=&$w['managers'][$uid];kf_specialty_migrate($p);$r=kf_specialty_role($role);if(!$r)return;$p['specialties'][$r]['experienced']=true;
+ $rows=&$p['careerAppointments'];$last=array_key_last($rows);if($last!==null&&empty($rows[$last]['endDay'])&&$rows[$last]['club']===$id&&$rows[$last]['role']===$role)return;
+ if($last!==null&&!isset($rows[$last]['endDay'])){$rows[$last]['endDay']=kf_clock($w);$rows[$last]['reason']='Смена должности';}
+ $rows[]=['club'=>$id,'name'=>$w['clubs'][$id]['name'],'role'=>$role,'season'=>$w['season'],'startDay'=>kf_clock($w)];$rows=array_slice($rows,-100);
+}
+function kf_specialty_end(array &$p,int $day,string $reason): void {
+ $last=array_key_last($p['careerAppointments']??[]);if($last!==null&&!isset($p['careerAppointments'][$last]['endDay'])){$p['careerAppointments'][$last]['endDay']=$day;$p['careerAppointments'][$last]['reason']=$reason;}
+}
+function kf_specialty_award(array &$p,string $role,int $xp,?bool $win=null): void {
+ kf_specialty_migrate($p,$role);$p['xp']=(int)($p['xp']??0)+$xp;$r=kf_specialty_role($role);if(!$r){$p['legacyCareerXP']+=$xp;return;}$s=&$p['specialties'][$r];$s['experienced']=true;$s['xp']+=$xp;if($win!==null){$s['matches']++;if($win)$s['wins']++;}
 }
 function kf_manager_level(array $m): int {return 1+intdiv((int)($m['xp']??0),100);}
-function kf_manager_ensure(array &$w,string $uid): bool {if(isset($w['managers'][$uid]))return false;$w['managers'][$uid]=['xp'=>0,'wallet'=>0,'contract'=>null,'mail'=>[],'history'=>[]];$id=kf_mine($w,$uid);if($id)kf_contract($w,$uid,$id);return true;}
+function kf_manager_ensure(array &$w,string $uid): bool {if(isset($w['managers'][$uid])){$id=kf_mine($w,$uid);return kf_specialty_migrate($w['managers'][$uid],$id?kf_user_role($w,$id,$uid):null);}$w['managers'][$uid]=['xp'=>0,'wallet'=>0,'contract'=>null,'mail'=>[],'history'=>[]];kf_specialty_migrate($w['managers'][$uid]);$id=kf_mine($w,$uid);if($id)kf_contract($w,$uid,$id);return true;}
 function kf_manager_mail(array &$w,string $uid,string $key,string $title,string $text,array $extra=[]): void {foreach($w['managers'][$uid]['mail'] as $m)if($m['id']===$key)return;$w['managers'][$uid]['mail'][]=['id'=>$key,'title'=>$title,'text'=>$text,'read'=>false]+$extra;}
 function kf_target(array $w,string $id): int {$l=$w['clubs'][$id]['level'];$ids=array_keys(array_filter($w['clubs'],fn($c)=>$c['level']===$l));usort($ids,fn($a,$b)=>kf_power($w,$b)<=>kf_power($w,$a)?:strcmp($a,$b));return max(3,min(13,(int)array_search($id,$ids,true)+2));}
-function kf_contract(array &$w,string $uid,string $id,int $minimum=0,bool $cut=false): void {kf_close_job_offers($w,$uid);$m=&$w['managers'][$uid];$m['hadClub']=true;$level=kf_manager_level($m);$job=kf_employee($w,$id,$uid);$salary=$job?$job['salaryKC']*kf_economy($w)['salaryPerKC']:10+5*$level+5*(5-$w['clubs'][$id]['level']);$salary=$cut?max(5,(int)floor($salary*.8)):max($minimum,$salary);$m['contract']=['club'=>$id,'season'=>$w['season'],'target'=>$job?$job['target']:kf_target($w,$id),'salary'=>$salary,'salaryLevel'=>$level,'streak'=>0,'startRound'=>$w['round'],'profession'=>kf_user_role($w,$id,$uid),'matchTask'=>'win','cupTask'=>'advance','wins'=>0,'cupWins'=>0,'assignedTask'=>$job?kf_staff_task($w,$id,$job['role']==='coach'?'main':'manager'):null];kf_manager_mail($w,$uid,'contract-'.$w['season'].'-'.$id.'-'.count($m['history']),'Контракт с '.$w['clubs'][$id]['name'],'Задача: место не ниже '.$m['contract']['target'].'. Зарплата за матч чемпионата — '.$salary.' личных ед.');}
+function kf_contract(array &$w,string $uid,string $id,int $minimum=0,bool $cut=false): void {kf_close_job_offers($w,$uid);$m=&$w['managers'][$uid];$m['hadClub']=true;kf_specialty_appointment($w,$uid,$id,kf_user_role($w,$id,$uid));$level=kf_manager_level($m);$job=kf_employee($w,$id,$uid);$salary=$job?$job['salaryKC']*kf_economy($w)['salaryPerKC']:10+5*$level+5*(5-$w['clubs'][$id]['level']);$salary=$cut?max(5,(int)floor($salary*.8)):max($minimum,$salary);$m['contract']=['club'=>$id,'season'=>$w['season'],'target'=>$job?$job['target']:kf_target($w,$id),'salary'=>$salary,'salaryLevel'=>$level,'streak'=>0,'startRound'=>$w['round'],'profession'=>kf_user_role($w,$id,$uid),'matchTask'=>'win','cupTask'=>'advance','wins'=>0,'cupWins'=>0,'assignedTask'=>$job?kf_staff_task($w,$id,$job['role']==='coach'?'main':'manager'):null];kf_manager_mail($w,$uid,'contract-'.$w['season'].'-'.$id.'-'.count($m['history']),'Контракт с '.$w['clubs'][$id]['name'],'Задача: место не ниже '.$m['contract']['target'].'. Зарплата за матч чемпионата — '.$salary.' личных ед.');}
 function kf_had_club(array $w,string $uid): bool {
  $p=$w['managers'][$uid]??[];
  if(!empty($p['hadClub'])||!empty($p['contract'])||!empty($p['history'])||!empty($p['employmentHistory'])||isset($w['bankRestart'][$uid]))return true;
@@ -1795,11 +1821,16 @@ function kf_job_archive(array &$p): bool {
  if(isset($p['weeklyJobOffer'])){unset($p['weeklyJobOffer']);$changed=true;}return $changed;
 }
 function kf_job_wait(array &$w,string $uid): void {
- kf_manager_ensure($w,$uid);$p=&$w['managers'][$uid];$p['hadClub']=true;kf_job_archive($p);$p['nextJobDay']=max((int)($p['nextJobDay']??0),kf_clock($w)+7);
+ kf_manager_ensure($w,$uid);$p=&$w['managers'][$uid];$p['hadClub']=true;kf_specialty_end($p,kf_clock($w),'Контракт завершён');kf_job_archive($p);$p['nextJobDay']=max((int)($p['nextJobDay']??0),kf_clock($w)+7);
 }
-/* Four coaching invitations followed by one management invitation. Persist the
- * counter on delivery: reading, rejecting, reloading or accepting never rerolls it. */
-function kf_next_job_role(array $p): string {return ((int)($p['jobOfferCount']??0)+1)%5===0?'manager':'coach';}
+/* One vacancy per week. Both recorded specialties receive offers; the stronger
+ * track receives three out of four when experience differs. */
+function kf_next_job_role(array $p): string {
+ $roles=kf_specialty_roles($p);if(count($roles)===1)return $roles[0];
+ $c=(int)($p['specialties']['coach']['xp']??0);$m=(int)($p['specialties']['manager']['xp']??0);$n=(int)($p['jobOfferCount']??0);
+ if($c===$m)return $n%2?'manager':'coach';
+ return $n%4===3?($c>$m?'manager':'coach'):($c>$m?'coach':'manager');
+}
 function kf_job_reply(array &$w,string $uid,string $id,bool $accept): void {
  $offer=kf_job_offers($w,$uid)[0]??null;
  if(!$offer||$offer['club']!==$id)throw new DomainException('Предложение устарело.');
@@ -1809,7 +1840,7 @@ function kf_job_reply(array &$w,string $uid,string $id,bool $accept): void {
 function kf_job_offers(array $w,string $uid): array {
  if(kf_mine($w,$uid))return [];
  $p=$w['managers'][$uid]??[];$o=$p['weeklyJobOffer']??null;
- if(!$o||kf_clock($w)>=$o['expires'])return [];
+ if(!$o||kf_clock($w)>=$o['expires']||!in_array($o['role']??'coach',kf_specialty_roles($p),true))return [];
  $c=$w['clubs'][$o['club']]??null;
  if(!$c||$c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned'])||!in_array((int)$c['level'],kf_career_divisions($w,$uid),true))return [];
  foreach($p['mail']??[] as $m)if(($m['id']??null)===$o['mailId']&&empty($m['withdrawn'])&&empty($m['deleted']))return [$o+['role'=>'coach']];
@@ -1834,10 +1865,10 @@ function kf_close_job_offers(array &$w,string $uid): bool {
 }
 function kf_refresh_jobs(array &$w,string $uid): bool {
  if(kf_mine($w,$uid))return kf_close_job_offers($w,$uid);
- $p=&$w['managers'][$uid];$day=kf_clock($w);$changed=false;
+ $p=&$w['managers'][$uid];$day=kf_clock($w);$changed=kf_specialty_migrate($p);
  if(kf_had_club($w,$uid)&&empty($p['hadClub'])){kf_job_wait($w,$uid);return true;}
  if(!empty($p['hadClub'])&&!isset($p['nextJobDay'])){kf_job_wait($w,$uid);return true;}
- if(!isset($p['nextJobDay'])){$changed=kf_job_archive($p);$p['nextJobDay']=$day;$changed=true;}
+ if(!isset($p['nextJobDay'])){$changed=kf_job_archive($p)||$changed;$p['nextJobDay']=$day;$changed=true;}
  if(isset($p['weeklyJobOffer'])&&!kf_job_offers($w,$uid))$changed=kf_job_archive($p)||$changed;
  if($day<(int)$p['nextJobDay'])return $changed;
  foreach($w['employmentOffers']??[] as $o)if($o['uid']===$uid&&$o['status']==='pending'&&$o['expires']>$day)return $changed;
@@ -1867,7 +1898,7 @@ function kf_club_rewards(array &$w,array $event): void {if(empty($w['sharedCaree
 function kf_manager_rewards(array &$w,array $event): void {if(empty($w['sharedCareerVersion']))return;foreach($event['matches'] as $m){foreach([$m['home'],$m['away']] as $id){$uid=$w['clubs'][$id]['owner']??null;if($uid===null){if(kf_auto_club($w,$id))kf_match_income($w,$event,$m,$id);continue;}if(!in_array($id,$m['humans']??[],true))continue;
  kf_manager_ensure($w,$uid);$p=&$w['managers'][$uid];
  if(($p['lastReward']??null)===$event['id']){unset($p);continue;}
- $p['lastReward']=$event['id'];$before=kf_manager_level($p);$win=$m['winner']===$id;$draw=$m['winner']===null;$p['xp']+=($win?20:($draw?10:3));if($win){$p['careerWins'][$id]=($p['careerWins'][$id]??0)+1;if(isset($p['contract'])){if($event['type']==='league')$p['contract']['wins']=($p['contract']['wins']??0)+1;elseif($event['type']!=='playoff'){$p['contract']['cupWins']=($p['contract']['cupWins']??0)+1;$p['xp']+=10;}}}kf_career_offer($w,$uid,$id);
+ $p['lastReward']=$event['id'];$before=kf_manager_level($p);$win=$m['winner']===$id;$draw=$m['winner']===null;kf_specialty_award($p,kf_user_role($w,$id,$uid),($win?20:($draw?10:3)),$win);if($win){$p['careerWins'][$id]=($p['careerWins'][$id]??0)+1;if(isset($p['contract'])){if($event['type']==='league')$p['contract']['wins']=($p['contract']['wins']??0)+1;elseif($event['type']!=='playoff'){$p['contract']['cupWins']=($p['contract']['cupWins']??0)+1;kf_specialty_award($p,kf_user_role($w,$id,$uid),10);}}}kf_career_offer($w,$uid,$id);
  kf_level_raise($w,$id,$uid,$before);
  $eco=kf_economy($w);kf_match_income($w,$event,$m,$id);
  $league=$event['type']==='league'&&empty($event['friendly']);
@@ -1880,7 +1911,7 @@ function kf_manager_rewards(array &$w,array $event): void {if(empty($w['sharedCa
  unset($p);kf_employment_rewards($w,$id,$event,$m);
  if($league)kf_league_bonus($w,$id,$uid,$event,$win);
  }}}
-function kf_manager_season_end(array &$w,array $tables): void {if(($w['seasonReviewed']??null)===$w['season'])return;$w['seasonReviewed']=$w['season'];foreach(array_keys($w['managers']??[]) as $uid){$uid=(string)$uid;$id=kf_mine($w,$uid);if(!$id)continue;$job=kf_employee($w,$id,$uid);if($job){$rank=array_search($id,array_column($tables[$w['clubs'][$id]['level']],'id'),true)+1;$p=&$w['managers'][$uid];if($rank<=$job['target'])$p['xp']+=50;$p['history'][]=['season'=>$w['season'],'club'=>$id,'rank'=>$rank,'target'=>$job['target'],'bonus'=>0,'dismissed'=>false,'salaryCut'=>false];unset($p);if($job['endSeason']<=$w['season'])kf_employment_end($w,$id,$job['role'],'Истёк срок договора');continue;}$p=&$w['managers'][$uid];$contract=$p['contract'];if(!$contract||$contract['season']!==$w['season'])continue;$level=$w['clubs'][$id]['level'];$rank=array_search($id,array_column($tables[$level],'id'),true)+1;$diff=$contract['target']-$rank;$bonus=0;$fired=false;$cut=false;if(30-$contract['startRound']>=5){if($diff>=2){$bonus=100+20*$diff;$p['wallet']+=$bonus;$p['xp']+=50;}elseif($diff<=-5)$fired=true;elseif($diff<0)$cut=true;}if(kf_is_president($w,$id)){$fired=false;$cut=false;}$p['history'][]=['season'=>$w['season'],'club'=>$id,'rank'=>$rank,'target'=>$contract['target'],'bonus'=>$bonus,'dismissed'=>$fired,'salaryCut'=>$cut];kf_manager_mail($w,$uid,'season-'.$w['season'],'Итоги сезона','Место: '.$rank.', задача: '.$contract['target'].'. '.($fired?'Контракт расторгнут.':($cut?'Зарплата следующего сезона снижена.':('Премия — '.$bonus.' личных ед.'))));unset($p);if($fired&&!kf_is_president($w,$id))kf_release_manager($w,$uid,false);}}
+function kf_manager_season_end(array &$w,array $tables): void {if(($w['seasonReviewed']??null)===$w['season'])return;$w['seasonReviewed']=$w['season'];foreach(array_keys($w['managers']??[]) as $uid){$uid=(string)$uid;$id=kf_mine($w,$uid);if(!$id)continue;$job=kf_employee($w,$id,$uid);if($job){$rank=array_search($id,array_column($tables[$w['clubs'][$id]['level']],'id'),true)+1;$p=&$w['managers'][$uid];if($rank<=$job['target'])kf_specialty_award($p,$job['role'],50);$p['history'][]=['role'=>$job['role'],'season'=>$w['season'],'club'=>$id,'rank'=>$rank,'target'=>$job['target'],'bonus'=>0,'dismissed'=>false,'salaryCut'=>false];unset($p);if($job['endSeason']<=$w['season'])kf_employment_end($w,$id,$job['role'],'Истёк срок договора');continue;}$p=&$w['managers'][$uid];$contract=$p['contract'];if(!$contract||$contract['season']!==$w['season'])continue;$level=$w['clubs'][$id]['level'];$rank=array_search($id,array_column($tables[$level],'id'),true)+1;$diff=$contract['target']-$rank;$bonus=0;$fired=false;$cut=false;if(30-$contract['startRound']>=5){if($diff>=2){$bonus=100+20*$diff;$p['wallet']+=$bonus;kf_specialty_award($p,kf_user_role($w,$id,$uid),50);}elseif($diff<=-5)$fired=true;elseif($diff<0)$cut=true;}if(kf_is_president($w,$id)){$fired=false;$cut=false;}$p['history'][]=['role'=>kf_user_role($w,$id,$uid),'season'=>$w['season'],'club'=>$id,'rank'=>$rank,'target'=>$contract['target'],'bonus'=>$bonus,'dismissed'=>$fired,'salaryCut'=>$cut];kf_manager_mail($w,$uid,'season-'.$w['season'],'Итоги сезона','Место: '.$rank.', задача: '.$contract['target'].'. '.($fired?'Контракт расторгнут.':($cut?'Зарплата следующего сезона снижена.':('Премия — '.$bonus.' личных ед.'))));unset($p);if($fired&&!kf_is_president($w,$id))kf_release_manager($w,$uid,false);}}
 // Pay once per club, even when several staff contracts meet their targets.
 function kf_manager_next_contracts(array &$w): void {
  $plans=[];$season=$w['season'];$rate=max(1,kf_economy($w)['salaryPerKC']);
@@ -2204,7 +2235,7 @@ try {
  if($action==='release-check'){$row=kf_world_row($db,false);$snapshot=$row?json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR):kf_init('release-check');if(($snapshot['schema']??null)!==1||count($snapshot['clubs']??[])!==80)throw new RuntimeException('world_schema');$view=kf_public($snapshot,null);kf_reply(200,['ok'=>true,'protocol'=>1,'version'=>(int)($row['version']??0),'world'=>['clubs'=>$view['clubs'],'season'=>$view['season'],'round'=>$view['round']]]);}
  $db->beginTransaction();$row=kf_world_row($db);if(!$row){$new=kf_init(bin2hex(random_bytes(24)));$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
  if($method==='POST'){$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$uid]);if(!$q->fetchColumn()){$db->rollBack();kf_reply(401,['ok'=>false,'error'=>'Профиль удалён или сессия устарела.']);}}
- $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$catalogChanged=kf_apply_catalog($w);$shopChanged=kf_store_init($w);if(empty($w['contractWorkflow'])){$w['contractWorkflow']=1;$shopChanged=true;}$migration=kf_enable_shared_career($w);$migration=kf_bank_legacy($w)||$migration;$migration=kf_initial_cautions($w)||$migration;if(!isset($w['calendar'])){$w['calendar']=kf_calendar_state($w);$migration=true;}if(empty($w['youthAgeVersion'])){kf_youth_age_transition($w,false);$w['youthAgeVersion']=1;$migration=true;}$now=time();$changed=kf_tick($w,$now)||$catalogChanged||$shopChanged||$migration;$changed=kf_market_tick($w,$now)||$changed;$changed=kf_outgoing_tick($w)||$changed;$changed=kf_scout_tick($w,$now)||$changed;$changed=kf_contract_tick($w)||$changed;$changed=kf_employment_tick($w)||$changed;$changed=kf_board_tick($w)||$changed;$changed=kf_market_counter_tick($w)||$changed;if($uid!==null){$changed=kf_manager_ensure($w,$uid)||$changed;$changed=kf_refresh_jobs($w,$uid)||$changed;}
+ $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$catalogChanged=kf_apply_catalog($w);$shopChanged=kf_store_init($w);if(empty($w['contractWorkflow'])){$w['contractWorkflow']=1;$shopChanged=true;}$migration=kf_enable_shared_career($w);$migration=kf_bank_legacy($w)||$migration;$migration=kf_initial_cautions($w)||$migration;if(!isset($w['calendar'])){$w['calendar']=kf_calendar_state($w);$migration=true;}if(empty($w['youthAgeVersion'])){kf_youth_age_transition($w,false);$w['youthAgeVersion']=1;$migration=true;}foreach(array_keys($w['managers']??[]) as $candidate){$candidate=(string)$candidate;if(!isset($w['managers'][$candidate]['specialties']))$migration=kf_manager_ensure($w,$candidate)||$migration;}$now=time();$changed=kf_tick($w,$now)||$catalogChanged||$shopChanged||$migration;$changed=kf_market_tick($w,$now)||$changed;$changed=kf_outgoing_tick($w)||$changed;$changed=kf_scout_tick($w,$now)||$changed;$changed=kf_contract_tick($w)||$changed;$changed=kf_employment_tick($w)||$changed;$changed=kf_board_tick($w)||$changed;$changed=kf_market_counter_tick($w)||$changed;if($uid!==null){$changed=kf_manager_ensure($w,$uid)||$changed;$changed=kf_refresh_jobs($w,$uid)||$changed;}
  if($action==='tick')foreach(array_keys($w['managers']??[]) as $candidate){$candidate=(string)$candidate;if(!kf_mine($w,$candidate))$changed=kf_refresh_jobs($w,$candidate)||$changed;}
  $marketRejection=null;
  try{

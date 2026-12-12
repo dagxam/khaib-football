@@ -33,17 +33,17 @@ $w=kf_init('manager-lifecycle');kf_store_init($w);kf_enable_shared_career($w);kf
 $w=kf_init('job-mail-lifecycle');kf_store_init($w);kf_enable_shared_career($w);$uid='502';kf_manager_ensure($w,$uid);check(kf_refresh_jobs($w,$uid),'free agent receives job mail');$offers=kf_job_offers($w,$uid);check(count($offers)===1,'free agent has one offer');$id=$offers[0]['club'];kf_career_claim($w,$uid,$id);check(kf_job_offers($w,$uid)===[],'employed coach receives no vacancies');foreach($w['managers'][$uid]['mail'] as $m)if(str_starts_with($m['id'],'job-'))check($m['read']&&$m['withdrawn'],'old job offers archived');$count=count($w['managers'][$uid]['mail']);check(!kf_refresh_jobs($w,$uid)&&count($w['managers'][$uid]['mail'])===$count,'no repeated job mail while employed');$w['clubs'][$id]['profession']='manager';check(kf_job_offers($w,$uid)===[],'employed manager receives no vacancies');kf_release_manager($w,$uid);check(!kf_refresh_jobs($w,$uid)&&kf_job_offers($w,$uid)===[],'no immediate offer after leaving');$day=kf_clock($w);$w['calendar']['day']=$day+6;check(!kf_refresh_jobs($w,$uid),'no offer before seventh day');$w['calendar']['day']=$day+7;check(kf_refresh_jobs($w,$uid),'weekly offer on seventh day');$fresh=array_filter($w['managers'][$uid]['mail'],fn($m)=>str_starts_with($m['id'],'job-')&&!$m['read']&&empty($m['withdrawn']));check(count($fresh)===1,'one fresh offer after seven days');check(!kf_refresh_jobs($w,$uid),'no duplicates within search cycle');$host=$offers[0]['club'];$w['clubs'][$host]['owner']='503';$w['employees'][$host]['coach']=['uid'=>$uid];check(kf_job_offers($w,$uid)===[]&&kf_refresh_jobs($w,$uid),'hired employee also archives vacancies');check(!array_filter($w['managers'][$uid]['mail'],fn($m)=>str_starts_with($m['id'],'job-')&&!$m['read']),'no active vacancy letters for employee');echo "PASS vacancies only for unattached specialists and history after appointment\n";
 
 $jw=kf_init('weekly-role-contracts');kf_store_init($jw);kf_enable_shared_career($jw);$ju='1501';kf_manager_ensure($jw,$ju);
-$roles=[];for($i=0;$i<5;$i++){
- check(kf_refresh_jobs($jw,$ju),'weekly role offer created');$o=kf_job_offers($jw,$ju)[0];$roles[]=$o['role'];
- check(!kf_refresh_jobs($jw,$ju)&&kf_job_offers($jw,$ju)[0]===$o,'same role and offer on repeated polling');
- $mail=array_values(array_filter($jw['managers'][$ju]['mail'],fn($m)=>$m['id']===$o['mailId']))[0];check($mail['jobRole']===$o['role'],'role displayed in message');
- if($i===4){kf_job_reply($jw,$ju,$o['club'],true);check(kf_profession($jw,$o['club'])==='manager'&&$jw['managers'][$ju]['contract']['profession']==='manager','management contract grants manager role');kf_release_manager($jw,$ju);break;}
- kf_job_reply($jw,$ju,$o['club'],false);check(!kf_refresh_jobs($jw,$ju)&&kf_job_offers($jw,$ju)===[],'decline does not reroll');
- $jw['calendar']['day']=kf_clock($jw)+7;
-}
-check($roles===['coach','coach','coach','coach','manager'],'four coaching offers for one manager offer');
-$jw['calendar']['day']=kf_clock($jw)+7;kf_refresh_jobs($jw,$ju);$o=kf_job_offers($jw,$ju)[0];kf_job_reply($jw,$ju,$o['club'],true);
-check(kf_profession($jw,$o['club'])==='coach'&&$jw['managers'][$ju]['contract']['profession']==='coach','coaching contract grants coach role');
+check(kf_next_job_role($jw['managers'][$ju])==='coach','new profile coach only');
+check(kf_refresh_jobs($jw,$ju),'first weekly offer');$o=kf_job_offers($jw,$ju)[0];check($o['role']==='coach'&&!kf_refresh_jobs($jw,$ju),'persisted coach offer');
+kf_job_reply($jw,$ju,$o['club'],true);check(kf_profession($jw,$o['club'])==='coach'&&$jw['managers'][$ju]['contract']['profession']==='coach','coach role');
+kf_specialty_award($jw['managers'][$ju],'coach',120,true);check($jw['managers'][$ju]['specialties']['coach']['xp']===120&&$jw['managers'][$ju]['specialties']['manager']['xp']===0,'separate coach XP');
+kf_release_manager($jw,$ju);$jw['calendar']['day']=kf_clock($jw)+7;kf_refresh_jobs($jw,$ju);$o=kf_job_offers($jw,$ju)[0];check($o['role']==='coach','coach experience only');kf_job_reply($jw,$ju,$o['club'],false);
+check(!kf_refresh_jobs($jw,$ju)&&kf_job_offers($jw,$ju)===[],'decline does not reroll');
+$p=&$jw['managers'][$ju];kf_specialty_award($p,'manager',240,true);$roles=[];for($i=0;$i<4;$i++){$p['jobOfferCount']=$i;$roles[]=kf_next_job_role($p);}check($roles===['manager','manager','manager','coach'],'both roles with experience weighting');
+$p['specialties']['coach']['xp']=0;$p['specialties']['coach']['experienced']=false;$jw['calendar']['day']=kf_clock($jw)+7;kf_refresh_jobs($jw,$ju);$o=kf_job_offers($jw,$ju)[0];check($o['role']==='manager','manager only');kf_job_reply($jw,$ju,$o['club'],true);check(kf_profession($jw,$o['club'])==='manager'&&$p['contract']['profession']==='manager','manager role contract');
+$legacy=['xp'=>167,'mail'=>[['id'=>'coach-start-kf-5-01-1']]];kf_specialty_migrate($legacy);check($legacy['specialties']['coach']['xp']===167&&$legacy['legacyCareerXP']===0,'single known specialty migration');
+$legacy=['xp'=>167,'mail'=>[['id'=>'coach-start-kf-5-01-1'],['id'=>'paid-manager-kf-5-01-1']]];kf_specialty_migrate($legacy);check($legacy['legacyCareerXP']===167&&count(kf_specialty_roles($legacy))===2,'mixed legacy XP preserved without fabricated split');
+unset($p);
 echo "PASS weekly job roles, persistent offers, rejection and correct role contracts\n";
 
 

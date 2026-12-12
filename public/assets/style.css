@@ -2923,3 +2923,40 @@ button.kf-discipline-row{cursor:pointer}button.kf-discipline-row:hover{backgroun
 .match-feed-row[data-event="warning"]{border-left-color:#8fbdce}.match-feed-row[data-event="warning"]>b{color:#abdeea}
 @media(max-width:620px){.club-tactics-head .tactics-discipline-stat[data-kind="bans"]{min-width:0}.club-tactics-head .tactics-discipline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.club-tactics-head button.tactics-discipline-stat{min-width:0;padding:4px;gap:1px 3px}.club-tactics-head button.tactics-discipline-stat small{font-size:9px}}
 
+
+/* Free specialist career desk: full viewport, responsive cards, native focus and reduced motion. */
+body.kf-free-career{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 75% 0%,#203f31 0,transparent 55%),#101a16}
+body.kf-free-career .shell-header,body.kf-free-career .online-main,body.kf-free-career .online-footer{width:100%;max-width:none;box-sizing:border-box;padding-inline:clamp(16px,3vw,54px);margin-inline:auto}
+body.kf-free-career .online-main{flex:1;min-height:0;padding-block:16px 30px}
+body.kf-free-career #online-content{border:0;background:transparent;padding:0;box-shadow:none;max-width:none}
+body.kf-free-career .online-footer{margin-top:auto}
+body.kf-free-career #online-profile{background:#b6f66c;color:#102017;border:0;font-weight:800;min-height:42px}
+.kf-free-profile{display:grid;gap:22px;width:100%;min-width:0}
+.kf-profile-hero{display:grid;grid-template-columns:104px minmax(180px,1fr) minmax(0,1.35fr);align-items:center;gap:24px;padding:clamp(18px,3vw,40px);border:1px solid #64996b66;border-radius:20px;background:linear-gradient(115deg,#294b37,#152c23 65%,#203a30);box-shadow:0 12px 40px #0003}
+.kf-profile-avatar{height:104px;width:104px;display:grid;place-items:center;overflow:hidden;border:2px solid #b6f66c88;border-radius:20px;background:#10251c}
+.kf-profile-avatar :is(canvas,img,svg){width:100%;height:100%;object-fit:cover}
+.kf-profile-identity{min-width:0}.kf-profile-identity h1{font-size:clamp(23px,3vw,42px);line-height:1.15;margin:8px 0 12px;overflow-wrap:anywhere}
+.kf-profile-kicker{display:block;color:#a8e57c;font-size:11px;font-weight:800;letter-spacing:.13em}
+.kf-profile-status{display:inline-block;color:#c5f8a7;background:#8fc86b19;border:1px solid #9cde6e55;padding:6px 12px;border-radius:20px;font-size:12px}
+.kf-profile-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kf-profile-metric{display:flex;align-items:center;gap:10px;padding:15px 12px;border:1px solid #8bc28c30;background:#0d211a88;border-radius:13px;min-width:0}
+.kf-profile-metric small,.kf-profile-metric strong{display:block}.kf-profile-metric strong{font-size:clamp(15px,1.65vw,26px);color:#c3f77e;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.kf-profile-tabs,.kf-mail-filters{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:#152820;border:1px solid #456b504d;border-radius:14px}
+.kf-profile-tabs .button,.kf-mail-filters .button{display:flex;align-items:center;gap:8px;min-height:42px;border-color:transparent}.kf-profile-tabs .active,.kf-mail-filters .active{color:#c3f77e;background:#355438;border-color:#94ca7155}
+.kf-profile-panel{display:grid;gap:16px;min-width:0}.kf-profile-section-title{font-size:clamp(20px,2vw,28px);margin:0}
+.kf-specialty-grid,.kf-profile-lower{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+.kf-specialty-card,.kf-profile-card{padding:clamp(16px,2vw,26px);border:1px solid #6b94754d;border-radius:17px;background:#192e24;min-width:0}
+.kf-specialty-card{--track-accent:#a8e875;position:relative;overflow:hidden;background:linear-gradient(120deg,#263f2e,#182b22);transition:border-color .18s,transform .18s}
+.kf-specialty-card[data-role=manager]{--track-accent:#efc674;background:linear-gradient(120deg,#3b3826,#222c25);border-color:#b89a604d}
+.kf-specialty-card:hover{border-color:var(--track-accent);transform:translateY(-2px)}
+.kf-specialty-head{display:flex;align-items:center;gap:13px}.kf-specialty-head h3{margin:4px 0;font-size:clamp(20px,2vw,30px)}.kf-specialty-head p{margin:0}
+.kf-specialty-level{margin-left:auto;min-width:64px;display:grid;place-items:center;border:1px solid var(--track-accent);border-radius:14px;padding:8px 10px;color:var(--track-accent)}.kf-specialty-level strong{font-size:30px;line-height:1}.kf-specialty-level small{font-size:9px;letter-spacing:.1em}
+.kf-specialty-details{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px;flex-wrap:wrap}.kf-specialty-details strong{color:var(--track-accent);font-size:18px}
+.kf-specialty-progress{height:10px;background:#0b1c15;border-radius:10px;overflow:hidden}.kf-specialty-progress i{height:100%;display:block;background:var(--track-accent);border-radius:10px;transition:width .25s}
+.kf-specialty-status{display:block;margin:10px 0;color:var(--track-accent);font-size:12px}.kf-specialty-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.kf-specialty-stats>div{background:#0d201966;border-radius:10px;padding:10px 12px}.kf-specialty-stats strong{display:block;font-size:19px}
+.kf-profile-card h3{margin:10px 0}.kf-profile-card p{line-height:1.6}.kf-profile-wait{display:block;font-size:clamp(19px,2.4vw,32px);color:#c5f88c;margin:12px 0}.kf-profile-legacy{margin:0;color:#d4be91;font-size:13px}
+.kf-career-timeline{display:grid;gap:10px}.kf-career-record{display:flex;align-items:center;gap:14px;border-left:3px solid #9dd878;padding:12px 16px;background:#11251c;border-radius:8px}.kf-career-record>div{display:grid;gap:4px}.kf-career-record small{display:block}.kf-career-record svg,.kf-career-record img{max-width:48px;max-height:48px}
+body.kf-free-career .career-mail-shell{max-width:none;width:100%;margin:0}
+@media(max-width:1050px){.kf-profile-hero{grid-template-columns:88px 1fr}.kf-profile-avatar{width:88px;height:88px}.kf-profile-metrics{grid-column:1/-1}}
+@media(max-width:650px){.kf-specialty-grid,.kf-profile-lower{grid-template-columns:1fr}.kf-profile-hero{gap:12px;padding:16px;grid-template-columns:65px minmax(0,1fr)}.kf-profile-avatar{width:65px;height:65px;border-radius:12px}.kf-profile-metrics{gap:6px}.kf-profile-metric{padding:10px 7px;display:block}.kf-profile-metric svg{display:none}.kf-profile-metric small{font-size:10px}.kf-profile-tabs .button{flex:1 1 40%;justify-content:center}.kf-specialty-head{gap:8px}.kf-free-profile{gap:14px}}
+@media(prefers-reduced-motion:reduce){.kf-specialty-card,.kf-specialty-progress i{transition:none}.kf-specialty-card:hover{transform:none}}
