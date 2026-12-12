@@ -713,8 +713,107 @@ function sectionNotifications(key){
  return [...active.values()];
 }
 function sectionUnread(keys){return keys.reduce((n,key)=>n+sectionNotifications(key).length,0);}
-function sectionBadge(root,keys){const n=sectionUnread(keys);if(n){const badge=node('span','kf-section-unread',String(Math.min(99,n))+(n>99?'+':''));badge.setAttribute('aria-label',n+' непрочитанных');root.append(badge);}}
-function updateClubHeader(){const root=$('restored-club-header');if(!root)return;const owned=authenticated&&!!world.mine&&!embedded&&!entryPage;document.body.classList.toggle('restored-club-session',owned);document.body.classList.toggle('restored-dashboard',owned&&tab==='home');document.body.classList.toggle('restored-workspace',owned&&!!WORK_TITLES[tab]);root.hidden=!owned;if(!owned)return;const own=club(world.mine);root.replaceChildren();const identity=node('button','restored-header-club');identity.type='button';identity.title=own.name;identity.onclick=()=>navigateClub('home',false);const name=node('span','restored-header-name');name.append(node('strong','',own.name),node('small','',labels[own.level]));const rating=node('span','restored-header-rating');rating.append(node('small','','РЕЙТИНГ'),quality('strong','',dashboardRating()));identity.append(clubCrest(own),name,rating);root.append(identity);const nav=node('nav','restored-header-nav');nav.setAttribute('aria-label','Меню клуба');for(const [title,icon,links] of [['Клуб','shield-halved',[['Главная','home',false],['Основа и тактика','tactics-window'],['Тренировки','training'],['Медцентр','medical'],['Персонал','staff'],['Молодёжный состав','youth'],['Руководство клуба','leadership'],['Настройки','manager']]],['Турниры','trophy',[['Календарь и матчи','matches'],['Кубок KH','cup'],['Суперкубок','super']]],['Бизнес','landmark',[['Стадион','stadium'],['Гостиница','hotel'],['Банки','bank'],['Финансы','finance']]]]){const details=node('details','restored-nav-group'),summary=node('summary');details.classList.toggle('header-active',links.some(([,key])=>key===tab)||(title==='Клуб'&&['squad','youth'].includes(tab)));summary.append(tileIcon(icon),node('span','',title),node('small','','⌄'));const menu=node('div','restored-nav-menu');sectionBadge(summary,title==='Клуб'?['medical','training','staff','leadership','youth','manager']:title==='Турниры'?['matches']:['finance']);for(const [label,key,youth] of links){const b=dashboardAction(label,key,youth??null);if(['medical','training','staff','leadership','youth','manager','matches','finance'].includes(key))sectionBadge(b,[key]);menu.append(b);}if(title==='Турниры')for(const t of (world.extraTournaments||[]).filter(t=>t.status!=='finished'))menu.append(button(t.name,()=>{selectedTournament=t.id;navigateClub('extra');},true));details.append(summary,menu);nav.append(details);}for(const [title,key,icon] of [['Трансферы','transfers','compass'],['Скауты','scouts','globe'],['Магазин','shop','gem']]){const b=dashboardAction(title,key);b.prepend(tileIcon(icon));b.classList.toggle('header-active',tab===key||(key==='transfers'&&tab==='players'));b.setAttribute('aria-current',tab===key?'page':'false');sectionBadge(b,[key]);nav.append(b);}root.append(nav);const tools=node('div','restored-header-tools'),date=clubHeaderCalendar();const wallet=dashboardAction((world.store.wallet??0).toLocaleString('ru-RU')+' KC','shop');wallet.classList.add('restored-header-wallet');wallet.prepend(node('span','coin-mark'));const profile=node('details','restored-nav-group restored-profile'),summary=node('summary'),p=headerProfile;summary.append(managerPortrait(own),node('span','',own.managerInitials||p?.name||(world.store?.president?'Президент':'Менеджер')),node('small','','⌄'));const menu=node('div','restored-nav-menu');menu.append(dashboardAction('Профиль и контракт','manager'),dashboardAction('Архив уведомлений','inbox-history'),button('Выйти',async()=>{try{await accountAction('logout',{csrf});location.replace('/');}catch(e){gameError(e.message);}},true));profile.append(summary,menu);tools.append(date,wallet,profile);root.append(tools);if(!headerProfile&&!profileLoading){profileLoading=true;fetch('/api/account.php?action=me',{cache:'no-store',credentials:'same-origin'}).then(r=>r.json()).then(x=>{headerProfile=x.user?.career?.manager||{};if(world?.mine)updateClubHeader();}).catch(()=>{headerProfile={};}).finally(()=>{profileLoading=false;});}}
+function sectionBadge(root,keys){
+ root.classList.add('kf-notice-target');
+ const n=sectionUnread(keys);
+ if(!n)return;
+ const badge=node('span','kf-section-unread',n>99?'99+':String(n));
+ badge.setAttribute('aria-label',n+' непрочитанных');
+ root.append(badge);
+}
+function headerMenuGroup(key,profile=false){
+ const details=node('details','restored-nav-group'+(profile?' restored-profile':''));
+ const summary=node('summary'),menu=node('div','restored-nav-menu');
+ details.dataset.headerMenu=key;
+ details.setAttribute('name','kf-club-header-menu');
+ menu.addEventListener('click',event=>{if(event.target.closest('button'))details.open=false;},true);
+ details.append(summary,menu);
+ return {details,summary,menu};
+}
+function headerMenuLabel(b,label){
+ b.replaceChildren(node('span','restored-nav-label',label));
+ b.title=label;
+ return b;
+}
+function updateClubHeader(){
+ const root=$('restored-club-header');
+ if(!root)return;
+ const owned=authenticated&&!!world.mine&&!embedded&&!entryPage;
+ document.body.classList.toggle('restored-club-session',owned);
+ document.body.classList.toggle('restored-dashboard',owned&&tab==='home');
+ document.body.classList.toggle('restored-workspace',owned&&!!WORK_TITLES[tab]);
+ root.hidden=!owned;
+ if(!owned)return;
+
+ const previous=root.dataset.headerTab===tab?root.querySelector('details[open]'):null;
+ const focused=previous?[...previous.querySelectorAll('summary, button')].indexOf(document.activeElement):-1;
+ root.dataset.headerTab=tab;
+ const own=club(world.mine),identity=node('button','restored-header-club');
+ identity.type='button';identity.title=own.name;identity.onclick=()=>navigateClub('home',false);
+ const name=node('span','restored-header-name'),rating=node('span','restored-header-rating');
+ name.append(node('strong','',own.name),node('small','',labels[own.level]));
+ rating.append(node('small','','РЕЙТИНГ'),quality('strong','',dashboardRating()));
+ identity.append(clubCrest(own),name,rating);
+ const nav=node('nav','restored-header-nav');
+ nav.setAttribute('aria-label','Меню клуба');
+ const groups=[
+  ['Клуб','shield-halved',[['Главная','home',false],['Основа и тактика','tactics-window'],['Тренировки','training'],['Медцентр','medical'],['Персонал','staff'],['Молодёжный состав','youth'],['Руководство клуба','leadership'],['Настройки','manager']],['medical','training','staff','leadership','youth','manager']],
+  ['Турниры','trophy',[['Календарь и матчи','matches'],['Кубок KH','cup'],['Суперкубок','super']],['matches']],
+  ['Бизнес','landmark',[['Стадион','stadium'],['Гостиница','hotel'],['Банки','bank'],['Финансы','finance']],['finance']]
+ ];
+ for(const [title,icon,links,sections] of groups){
+  const {details,summary,menu}=headerMenuGroup(title);
+  details.classList.toggle('header-active',links.some(([,key])=>key===tab)||(title==='Клуб'&&['squad','youth'].includes(tab)));
+  summary.append(tileIcon(icon),node('span','',title),node('small','','⌄'));
+  sectionBadge(summary,sections);
+  for(const [label,key,youth] of links){
+   const b=headerMenuLabel(dashboardAction(label,key,youth??null),label);
+   if(sections.includes(key))sectionBadge(b,[key]);
+   menu.append(b);
+  }
+  if(title==='Турниры'){
+   for(const t of (world.extraTournaments||[]).filter(t=>t.status!=='finished')){
+    menu.append(headerMenuLabel(button(t.name,()=>{selectedTournament=t.id;navigateClub('extra');},true),t.name));
+   }
+  }
+  nav.append(details);
+ }
+ for(const [title,key,icon] of [['Трансферы','transfers','compass'],['Скауты','scouts','globe'],['Магазин','shop','gem']]){
+  const b=dashboardAction(title,key);
+  b.prepend(tileIcon(icon));
+  b.classList.toggle('header-active',tab===key||(key==='transfers'&&tab==='players'));
+  b.setAttribute('aria-current',tab===key?'page':'false');
+  sectionBadge(b,[key]);
+  nav.append(b);
+ }
+ const tools=node('div','restored-header-tools'),date=clubHeaderCalendar();
+ const wallet=dashboardAction((world.store.wallet??0).toLocaleString('ru-RU')+' KC','shop');
+ wallet.classList.add('restored-header-wallet');
+ wallet.prepend(node('span','coin-mark'));
+ const {details:profile,summary,menu}=headerMenuGroup('profile',true);
+ const p=headerProfile;
+ summary.append(managerPortrait(own),node('span','',own.managerInitials||p?.name||(world.store?.president?'Президент':'Менеджер')),node('small','','⌄'));
+ menu.append(
+  headerMenuLabel(dashboardAction('Профиль и контракт','manager'),'Профиль и контракт'),
+  headerMenuLabel(dashboardAction('Архив уведомлений','inbox-history'),'Архив уведомлений'),
+  button('Выйти',async()=>{try{await accountAction('logout',{csrf});location.replace('/');}catch(e){gameError(e.message);}},true)
+ );
+ tools.append(date,wallet,profile);
+ root.replaceChildren(identity,nav,tools);
+ if(previous){
+  const current=[...root.querySelectorAll('details')].find(item=>item.dataset.headerMenu===previous.dataset.headerMenu);
+  if(current){
+   current.open=true;
+   if(focused>=0)current.querySelectorAll('summary, button')[focused]?.focus({preventScroll:true});
+  }
+ }
+ if(!headerProfile&&!profileLoading){
+  profileLoading=true;
+  fetch('/api/account.php?action=me',{cache:'no-store',credentials:'same-origin'})
+   .then(r=>r.json()).then(x=>{headerProfile=x.user?.career?.manager||{};if(world?.mine)updateClubHeader();})
+   .catch(()=>{headerProfile={};}).finally(()=>{profileLoading=false;});
+ }
+}
 function guestHomeDestination(entry){
  if(entry==='login')return entryUrl('manager','login','login');
  if(['register','market','create'].includes(entry))return entryUrl('manager','market','register');

@@ -3252,7 +3252,59 @@ html:has(.shared-career-window[open]:is([data-view="inbox"],[data-view="inbox-hi
 @media(max-width:600px){.restored-team-switch>.restored-team-notices{flex:1 1 100%;justify-content:flex-end}.restored-team-switch>.restored-team-notices>.button{min-height:40px}}
 
 /* Per-section notifications, backed by the existing read/unread journal. */
-.kf-section-unread{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#a82f38;color:#fff3f3!important;font-size:10px;font-weight:850;line-height:1;flex:none}
+.kf-section-unread {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 24px;
+    block-size: 16px;
+    border-radius: 20px;
+    background: #a82f38;
+    color: #fff3f3 !important;
+    font-size: 10px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+}
+:where(.restored-header-nav,.club-staff-tabs) .kf-notice-target { position: relative; }
+.restored-header-nav > .kf-notice-target > .kf-section-unread,
+.restored-header-nav summary > .kf-section-unread,
+.club-staff-tabs .kf-section-unread {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 0;
+    block-size: 14px;
+    font-size: 9px;
+}
+.club-staff-tabs .kf-section-unread { inset-block-start: -4px; }
+.restored-club-session .restored-nav-menu {
+    box-sizing: border-box;
+    inline-size: 214px;
+    min-inline-size: 0;
+    max-inline-size: calc(100vw - 20px);
+}
+.restored-club-session .restored-nav-menu > .button {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    white-space: nowrap;
+}
+.restored-club-session .restored-nav-menu > .kf-notice-target { padding-inline-end: 39px; }
+.restored-nav-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.restored-nav-menu > .kf-notice-target > .kf-section-unread {
+    position: absolute;
+    inset-inline-end: 8px;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+}
 .kf-dismiss-staff{border-color:#a65a60!important;color:#ffc2c4!important;min-height:32px}
 .kf-dismiss-staff:hover{background:#572c32!important}
 .kf-staff-no-fire:empty{display:none}
