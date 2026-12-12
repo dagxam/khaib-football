@@ -415,7 +415,13 @@ function kf_staff_candidate(array $w,string $id,array $p,$choice=null): ?array {
 function kf_staff_profile_assign(array &$w,string $id,array $p,array $profile): void {if($p['type']==='club-manager')$w['clubs'][$id]['clubManager']['profile']=$profile;elseif(in_array($p['type'],['coach-main','coach-youth','coach-keeper'],true))$w['clubs'][$id]['coaches'][substr($p['type'],6)]['profile']=$profile;}
 function kf_career_divisions(array $w,?string $uid): array {return $uid!==null&&kf_manager_level($w['managers'][$uid]??[])>=2?[5,4,3,2,1]:[5];}
 function kf_career_division_require(array $w,string $uid,string $id): void {if(!isset($w['clubs'][$id])||!in_array((int)$w['clubs'][$id]['level'],kf_career_divisions($w,$uid),true))throw new DomainException('Начни карьеру в пятом дивизионе. Остальные доступны со 2-го уровня (100 XP).');}
-function kf_career_claim(array &$w,string $uid,string $id): void {kf_career_division_require($w,$uid,$id);kf_claim($w,$uid,$id);$w['clubs'][$id]['profession']='coach';kf_contract($w,$uid,$id);kf_manager_mail($w,$uid,'coach-start-'.$id.'-'.$w['season'],'Назначение главным тренером','Президент клуба поручил подготовку команды, тактику и результаты. Успешная работа открывает повышение до менеджера.');}
+function kf_career_claim(array &$w,string $uid,string $id,string $role='coach'): void {
+ if(!in_array($role,['coach','manager'],true))throw new DomainException('Недопустимая должность.');
+ kf_career_division_require($w,$uid,$id);kf_claim($w,$uid,$id,$role);
+ if(empty($w['managers'][$uid]['contract'])){kf_manager_ensure($w,$uid);kf_contract($w,$uid,$id);}
+ if($role==='coach')kf_manager_mail($w,$uid,'coach-start-'.$id.'-'.$w['season'],'Назначение главным тренером','Президент клуба поручил подготовку команды, тактику и результаты. Успешная работа открывает повышение до менеджера.');
+ else kf_manager_mail($w,$uid,'manager-start-'.$id.'-'.$w['season'],'Назначение менеджером клуба','Президент клуба доверил вам управление клубом, трансферами, персоналом и бюджетом.');
+}
 function kf_career_promotion(array &$w,string $uid,string $id): void {$p=&$w['managers'][$uid];if(kf_profession($w,$id)!=='coach'||empty($p['promotion'])||$p['promotion']['club']!==$id)throw new DomainException('Предложения о повышении нет.');$w['clubs'][$id]['profession']='manager';unset($p['promotion']);kf_contract($w,$uid,$id);kf_calendar_mail($w,$id,'promotion-'.$id.'-'.$w['season'],'Повышение','Ты стал менеджером клуба. Открыты трансферы, найм персонала и покупка президентства.');}
 const KF_MANAGER_PROMOTION_PRICE=1500;
 function kf_manager_promotion_validate(array $w,string $uid,string $id,mixed $price): void {
