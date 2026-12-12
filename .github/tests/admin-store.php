@@ -468,3 +468,12 @@ function kf_test_club_operations_231(): void {
 }
 kf_test_club_operations_231();
 
+
+$legacyShop=kf_init('store-migration-232');kf_store_init($legacyShop);$legacyShop['shopVersion']=5;
+$newProducts=['coach-reserve-red','coach-reserve-gold','psychologist-red','psychologist-gold'];
+foreach($newProducts as $product)unset($legacyShop['shop'][$product]);
+$legacyShop['shop']['logo-service']['price']=333;
+ck(kf_store_init($legacyShop)&&$legacyShop['shopVersion']===6,'upgrade already initialized production catalog');
+foreach($newProducts as $product)ck(isset($legacyShop['shop'][$product]),'specialist added to old catalog');
+ck(!kf_store_init($legacyShop)&&$legacyShop['shop']['logo-service']['price']===333,'catalog migration idempotent and preserves custom prices');
+echo "PASS migrate installed shop version five with preserved prices\n";

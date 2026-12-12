@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-function kf_store_init(array &$w): bool {if(($w['shopVersion']??0)>=5)return false;
+function kf_store_init(array &$w): bool {if(($w['shopVersion']??0)>=6)return false;
  // Upgrade old catalogues without restoring removed products or resetting custom prices.
  foreach(['trainPlayer'=>[60,48],'trainTeam'=>[240,160],'scoutProFee'=>[300,240],'scoutEliteFee'=>[750,600],'matchWin'=>[60,100],'matchDraw'=>[30,50],'matchLoss'=>[10,20]] as $key=>[$old,$new]){
   if(($w['economy'][$key]??null)===$old)$w['economy'][$key]=$new;
