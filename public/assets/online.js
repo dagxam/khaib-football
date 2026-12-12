@@ -95,7 +95,7 @@ function syncCareerWindow(){
  workWindow.classList.toggle('market-work-window',tab==='transfers');
  workWindow.classList.toggle('staff-work-window',['medical','scouts','staff'].includes(tab));workWindow.classList.toggle('scout-work-window',tab==='scouts');workWindow.classList.toggle('training-work-window',tab==='training');workWindow.classList.toggle('medical-work-window',tab==='medical');
 }
-function navigateClub(next,youth=null){sectionReadVisit='';if(boardSelection?.tab!==next)boardSelection=null;if(next==='players'){next='transfers';marketState.mode='world';}tab=next;if(youth!==null){dashboardYouth=youth;dashboardTableYouth=youth;dashboardResults=false;dashboardResultPage=0;}const url=new URL(location.href);url.searchParams.set('tab',next);if((['home','training'].includes(next)&&dashboardYouth)||(next==='league'&&leagueYouth))url.searchParams.set('team','youth');else url.searchParams.delete('team');for(const k of ['window','windowTeam','windowClub'])url.searchParams.delete(k);history.replaceState(null,'',url);render();if(workScroll)workScroll.scrollTop=0;else window.scrollTo(0,0);}
+function navigateClub(next,youth=null){sectionReadVisit=null;if(boardSelection?.tab!==next)boardSelection=null;if(next==='players'){next='transfers';marketState.mode='world';}tab=next;if(youth!==null){dashboardYouth=youth;dashboardTableYouth=youth;dashboardResults=false;dashboardResultPage=0;}const url=new URL(location.href);url.searchParams.set('tab',next);if((['home','training'].includes(next)&&dashboardYouth)||(next==='league'&&leagueYouth))url.searchParams.set('team','youth');else url.searchParams.delete('team');for(const k of ['window','windowTeam','windowClub'])url.searchParams.delete(k);history.replaceState(null,'',url);render();if(workScroll)workScroll.scrollTop=0;else window.scrollTo(0,0);}
 function dashboardAction(label,next,youth=null){return button(label,()=>next==='tactics-window'||next==='tactics-youth-window'?openClubTactics(next==='tactics-youth-window'):navigateClub(next,youth),true);}
 const CLUB_FORMATIONS={'4-4-2':[4,4,2],'4-3-3':[4,3,3],'4-5-1':[4,5,1],'3-5-2':[3,5,2],'3-4-3':[3,4,3],'5-3-2':[5,3,2],'5-4-1':[5,4,1],'4-2-3-1':[4,5,1]};
 const DETAIL_ROLES={'ВРТ':['ВРТ','Вратарь'],'ЛЗ':['ЗАЩ','Левый защитник'],'ЦЗ':['ЗАЩ','Центральный защитник'],'ПЗ':['ЗАЩ','Правый защитник'],'ЛФЗ':['ЗАЩ','Левый фланговый защитник'],'ПФЗ':['ЗАЩ','Правый фланговый защитник'],'ЛП':['ПЗ','Левый полузащитник'],'ЦП':['ПЗ','Центральный полузащитник'],'ПП':['ПЗ','Правый полузащитник'],'ОПЗ':['ПЗ','Опорный полузащитник'],'АПЗ':['ПЗ','Атакующий полузащитник'],'ЛВ':['НАП','Левый вингер'],'ЦН':['НАП','Центральный нападающий'],'ПВ':['НАП','Правый вингер'],'ОФ':['НАП','Оттянутый форвард']};
@@ -287,9 +287,9 @@ function graduateNotice(){
 
 const clubStaffTabs=[['medical','Медцентр'],['scouts','Скауты'],['staff','Персонал']];
 let dashboardStaffTab='medical';
-function staffTabBar(active,select){
+function staffTabBar(active,select,showBadges=false){
  const nav=node('nav','club-staff-tabs');nav.setAttribute('aria-label','Персонал клуба');
- for(const [key,label] of clubStaffTabs){const b=button(label,()=>select(key),key!==active);b.setAttribute('aria-pressed',String(key===active));sectionBadge(b,[key]);nav.append(b);}
+ for(const [key,label] of clubStaffTabs){const b=button(label,()=>select(key),key!==active);b.setAttribute('aria-pressed',String(key===active));if(showBadges)sectionBadge(b,[key]);nav.append(b);}
  return nav;
 }
 function dashboardStaff(grid,d,tab=dashboardStaffTab){
@@ -316,7 +316,7 @@ function dashboardStaff(grid,d,tab=dashboardStaffTab){
  return staff;
 }
 function staffWorkspace(){
- content.append(staffTabBar(tab,key=>navigateClub(key)));
+ content.append(staffTabBar(tab,key=>navigateClub(key),true));
  if(tab==='medical')medicalPanel();
  else if(tab==='scouts')scoutPanel();
  else{
@@ -671,7 +671,7 @@ function clubHeaderCalendar(){
  lines.append(game,local);date.append(tileIcon('football-pitch'),lines);
  return date;
 }
-const SECTION_NOTICE_LABELS={transfers:'Трансферы',scouts:'Скауты',matches:'Матчи и турниры',medical:'Медцентр',training:'Тренировки',staff:'Персонал',leadership:'Руководство клуба',finance:'Финансы',shop:'Магазин',youth:'Молодёжный состав',manager:'Профиль'};
+const SECTION_NOTICE_SECTIONS=new Set(['transfers','scouts','matches','medical','training','staff','leadership','finance','shop','youth','manager']);
 function mailSection(m){
  const id=String(m.id||'').toLowerCase(),title=String(m.title||'').toLowerCase();
  if(m.scoutMission||/^scout-(?!contract-end)/.test(id))return 'scouts';
@@ -692,7 +692,6 @@ function mailSection(m){
  if(/^assigned-task-|^promotion-|^employment-|^coach-start-|^manager-start-|^president-|^paid-manager-|^contract-/.test(id))return 'leadership';
  return 'manager';
 }
-function noticeSectionForTab(key){return ({league:'matches',cup:'matches',super:'matches',extra:'matches',matchday:'matches',bank:'finance',hotel:'finance',stadium:'finance',squad:'youth'})[key]||key;}
 function sectionNotifications(key){
  const mail=world.manager?.mail||[],active=new Map();
  const contracts=new Map((world.store?.contracts||[]).map(q=>[q.id,q]));
@@ -1753,27 +1752,39 @@ function leadershipPanel(){const data=world.store?.leadership||{},root=node('sec
  if(!rows.length)section.append(node('p','board-empty','Обращений пока нет. Откройте профиль руководителя, чтобы отправить запрос.'));root.append(section);content.append(root);
 }
 
-let sectionReadVisit='',sectionReadTimer=null;
+let sectionReadVisit=null,sectionReadTimer=null;
 function sectionReadIds(key){
- return [...new Set((world.manager?.mail||[]).filter(m=>!m.read&&!m.deleted&&!m.withdrawn&&mailSection(m)===key&&typeof m.id==='string'&&m.id).map(m=>m.id))];
+ return (world.manager?.mail||[])
+  .filter(m=>!m.read&&!m.deleted&&!m.withdrawn&&typeof m.id==='string'&&m.id&&mailSection(m)===key)
+  .map(m=>m.id);
 }
 function acknowledgeOpenSection(){
- const key=noticeSectionForTab(tab),visit=world?.mine&&authenticated&&!entryPage&&SECTION_NOTICE_LABELS[key]?world.mine+':'+tab:'';
- if(visit===sectionReadVisit)return;
- sectionReadVisit=visit;clearTimeout(sectionReadTimer);
- if(!visit)return;
- const ids=sectionReadIds(key);
- if(!ids.length)return;
- const run=async()=>{
-  if(sectionReadVisit!==visit||!world?.mine||document.hidden){if(sectionReadVisit===visit)sectionReadVisit='';return;}
+ const club=world?.mine,key=tab;
+ if(!club||!authenticated||entryPage||!SECTION_NOTICE_SECTIONS.has(key)){
+  sectionReadVisit=null;
+  clearTimeout(sectionReadTimer);
+  return;
+ }
+ if(document.hidden||sectionReadVisit?.club===club&&sectionReadVisit.key===key)return;
+ const visit={club,key},unread=new Set(sectionReadIds(key));
+ sectionReadVisit=visit;
+ clearTimeout(sectionReadTimer);
+ if(!unread.size)return;
+ async function run(){
+  if(sectionReadVisit!==visit)return;
+  if(document.hidden){sectionReadVisit=null;return;}
   if(busy){sectionReadTimer=setTimeout(run,150);return;}
-  const current=new Set(sectionReadIds(key)),batch=ids.filter(id=>current.has(id)).slice(0,500);
+  const batch=[...new Set(sectionReadIds(key).filter(id=>unread.has(id)))].slice(0,500);
   if(!batch.length)return;
   try{
-   const ok=await act('manager-read',{ids:batch},{throwError:true});
-   if(ok&&sectionReadVisit===visit&&ids.some(id=>!batch.includes(id)&&sectionReadIds(key).includes(id)))sectionReadTimer=setTimeout(run,0);
-  }catch(e){if(sectionReadVisit===visit)sectionReadVisit='';console.warn('Не удалось отметить уведомления раздела прочитанными',e);}
- };
+   if(!await act('manager-read',{ids:batch},{throwError:true}))return;
+   for(const id of batch)unread.delete(id);
+   if(sectionReadVisit===visit&&unread.size)sectionReadTimer=setTimeout(run,0);
+  }catch(e){
+   if(sectionReadVisit===visit)sectionReadVisit=null;
+   console.warn('Не удалось отметить уведомления раздела прочитанными',e);
+  }
+ }
  sectionReadTimer=setTimeout(run,0);
 }
 function careerInbox(archive=false){
@@ -2772,6 +2783,6 @@ async function act(action,data,options={}){
  }
  if(busy)return;busy=true;try{const x=await api(action,{},data);roster=null;if(x.world.mine!==world?.mine)marketCache=null;world=x.world;version=x.version;csrf=x.csrf;authenticated=x.authenticated;session=authenticated?'member':'guest';if(world.development?.tactics?.style)style=world.development.tactics.style;if(!world.mine&&world.manager?.hadClub&&['leave','bankruptcy'].includes(action)){tab='manager';history.replaceState(null,'','/online.html?tab=manager');}else if(world.mine&&['job','employment-reply'].includes(action)){tab='home';history.replaceState(null,'','/online.html?tab=home');}render();if(action==='service'&&data.type==='kit'&&world.mine){const c=club(world.mine);refreshPitchKits(c,selectedClubKit(c));}$('online-status').textContent=(world.store?.contracts||[]).some(q=>q.status==='waiting'&&q.day===world.development?.clock)?(transferContracts().length?'Переговоры начаты · Трансферы → Контракты':'Переговоры начаты · контракты в профиле'):'Изменение синхронизировано';return true;}catch(e){$('online-status').textContent=e.message;if(options.throwError)throw e;if(document.querySelector('dialog[open] .store-form[data-submitting=true]'))throw e;gameError(e.message);return false;}finally{busy=false;}}
 const onlineProfileButton=$('online-profile');
-onlineProfileButton.onclick=()=>{if(authenticated&&!world.mine&&tab==='manager'){freeMailFilter='all';navigateClub('inbox');}else navigateClub('manager');};$('online-login').onclick=e=>{e.preventDefault();entryIntent='';openAuth(false);};for(const b of $('online-tabs').children)b.onclick=()=>navigateClub(b.dataset.tab);refresh(true);setInterval(()=>{if(!document.hidden)refresh();},3000);setInterval(updateInviteCountdown,1000);setInterval(scoutCountdown,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
+onlineProfileButton.onclick=()=>{if(authenticated&&!world.mine&&tab==='manager'){freeMailFilter='all';navigateClub('inbox');}else navigateClub('manager');};$('online-login').onclick=e=>{e.preventDefault();entryIntent='';openAuth(false);};for(const b of $('online-tabs').children)b.onclick=()=>navigateClub(b.dataset.tab);refresh(true);setInterval(()=>{if(!document.hidden)refresh();},3000);setInterval(updateInviteCountdown,1000);setInterval(scoutCountdown,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){acknowledgeOpenSection();refresh(true);}});
 })();
 

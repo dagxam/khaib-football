@@ -119,7 +119,7 @@ a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriori
 
 {const toolbar=j.slice(j.indexOf('function restoredClubHome(target=content)'),j.indexOf("const grid=node('div','restored-dash-grid')",j.indexOf('function restoredClubHome(target=content)')));a.ok(toolbar.includes("node('div','restored-team-tabs')"));a.ok(toolbar.includes("node('div','restored-team-notices')"));a.ok(toolbar.includes('transferDecisionButton(notices)'));a.ok(toolbar.includes('bar.append(sw,notices)'));a.ok(!toolbar.includes("'Основной состав'"));a.ok(css.includes('.restored-team-switch>.restored-team-notices:empty'));console.log('PASS left team tabs and right-aligned unified dashboard notices');}
 
-{a.ok(j.includes('function mailSection(m)'));a.ok(j.includes('sectionBadge(b,[key])'));a.ok(j.includes('tools.append(date,wallet,profile)'));a.ok(j.includes('function openSectionNotices(key)'));a.ok(j.includes("act('staff-dismiss',{kind,slot,confirm:true})"));a.ok(css.includes('.kf-section-unread'));const router=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function noticeSectionForTab'));const classify=new Function('world',router+';return mailSection;')({store:{contracts:[]}});for(const [m,expected] of [[{id:'scout-a',scoutMission:'a'},'scouts'],[{id:'outgoing-a'},'transfers'],[{id:'injury-a'},'medical'],[{id:'friendly-a'},'matches'],[{id:'staff-dismiss-medical-a'},'medical'],[{id:'manager-finance-a'},'finance']])a.equal(classify(m),expected);console.log('PASS routed section notifications and confirmed staff dismissal controls');}
+{a.ok(j.includes('function mailSection(m)'));a.ok(j.includes('sectionBadge(b,[key])'));a.ok(j.includes('tools.append(date,wallet,profile)'));a.ok(j.includes("act('staff-dismiss',{kind,slot,confirm:true})"));a.ok(css.includes('.kf-section-unread'));const router=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function sectionNotifications('));const classify=new Function('world',router+';return mailSection;')({store:{contracts:[]}});for(const [m,expected] of [[{id:'scout-a',scoutMission:'a'},'scouts'],[{id:'outgoing-a'},'transfers'],[{id:'injury-a'},'medical'],[{id:'friendly-a'},'matches'],[{id:'staff-dismiss-medical-a'},'medical'],[{id:'manager-finance-a'},'finance']])a.equal(classify(m),expected);console.log('PASS routed section notifications and confirmed staff dismissal controls');}
 
 {a.ok(j.includes("['employment','Трудовые договоры','users']"));a.ok(j.includes('function presidentSportPanel(root)'));a.ok(j.includes("act('tactic-control',{youth,mode:'approve'"));a.ok(world.includes('kf_user_tactics($w,$id,$uid,$input)'));a.ok(css.includes('.kf-president-policy-grid'));console.log('PASS president employment desk and approval-only tactics');}
 {const profile=j.slice(j.indexOf('function freeAgentProfile('),j.indexOf('function profileStat('));a.ok(!profile.includes('Поиск нового клуба'));a.ok(!profile.includes('Входящие и предложения'));a.ok(!profile.includes('kf-profile-lower'));a.ok(!profile.includes('specialtyCards(p)'));a.ok(profile.includes('careerProfileHeader(p)'));a.ok(j.includes('careerProfileHeader(p,c)'));a.ok(j.slice(j.indexOf('function careerProfileHeader('),j.indexOf('function freeAgentProfile(')).includes('specialtyProfileButtons(p)'));a.ok(profile.includes('founderProfileButton(panel)'));a.ok(j.includes("freeMailFilter='all';navigateClub('inbox')"));a.ok(css.includes('grid-auto-rows:max-content'));a.ok(css.includes('scrollbar-color:#678c60 #142820'));a.ok(css.includes('.kf-profile-panel::-webkit-scrollbar-thumb:hover'));console.log('PASS compact free trainer overview, retained mail route and themed scrollbars');}
@@ -167,4 +167,48 @@ a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriori
 
 {a.ok(j.includes("act('xp-spend'"));a.ok(j.includes("Свободный опыт"));a.ok(world.includes("function kf_xp_spend("));a.ok(world.includes("kf_xp_available($p)"));console.log('PASS shared career XP and server-backed specialty upgrades');}
 
-{const source=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function sectionBadge('));const idsSource=j.slice(j.indexOf('function sectionReadIds('),j.indexOf('function acknowledgeOpenSection('));const state={manager:{mail:[{id:'injury-a'},{id:'injury-b',read:true},{id:'injury-c',withdrawn:true},{id:'injury-d',deleted:true},{id:'scout-a'},{id:'friendly-a'}]}};const f=new Function('world',source+idsSource+';return {sectionReadIds,noticeSectionForTab};')(state);a.deepEqual(f.sectionReadIds('medical'),['injury-a']);a.deepEqual(f.sectionReadIds('scouts'),['scout-a']);a.deepEqual(f.sectionReadIds(f.noticeSectionForTab('cup')),['friendly-a']);a.ok(!j.includes('function sectionNoticePanel('));a.ok(!j.includes('function openSectionNotices('));a.ok(j.includes("await act('manager-read',{ids:batch},{throwError:true})"));a.ok(j.includes('syncCareerWindow();acknowledgeOpenSection();'));a.ok(j.includes('if(world.mine)tournamentInvites(content)'));console.log('PASS section-specific read acknowledgement, no redundant notification dialogs and retained invitations');}
+
+{
+ const router=j.slice(j.indexOf('const SECTION_NOTICE_SECTIONS'),j.indexOf('function sectionNotifications('));
+ const readCode=j.slice(j.indexOf('let sectionReadVisit='),j.indexOf('function careerInbox('));
+ const asTimers=[],calls=[],document={hidden:false};
+ const world={mine:'club-a',manager:{mail:[
+  {id:'injury-a'},{id:'injury-b',read:true},{id:'injury-c',withdrawn:true},{id:'injury-d',deleted:true},
+  {id:'scout-a'},{id:'friendly-a'},{id:'manager-finance-a'}
+ ]}};
+ const act=async (action,{ids})=>{
+  calls.push([action,ids]);
+  for(const m of world.manager.mail)if(ids.includes(m.id))m.read=true;
+  return true;
+ };
+ const host=new Function('world','document','act','setTimeout','clearTimeout',
+  "let tab='home',authenticated=true,entryPage=false,busy=false;"+router+readCode+
+  ';return {open(key){tab=key;acknowledgeOpenSection();},acknowledgeOpenSection};'
+ )(world,document,act,f=>{asTimers.push(f);return asTimers.length-1;},i=>{asTimers[i]=null;});
+ async function flush(){for(const f of asTimers.splice(0))if(f)await f();}
+ (async()=>{
+  host.open('medical');await flush();
+  a.deepEqual(calls,[['manager-read',['injury-a']]]);
+  a.ok(!world.manager.mail.find(m=>m.id==='scout-a').read);
+  world.manager.mail.push({id:'injury-next'});
+  host.acknowledgeOpenSection();await flush();
+  a.equal(calls.length,1);
+  host.open('stadium');await flush();
+  a.ok(!world.manager.mail.find(m=>m.id==='manager-finance-a').read);
+  document.hidden=true;host.open('scouts');await flush();
+  a.equal(calls.length,1);
+  document.hidden=false;host.acknowledgeOpenSection();await flush();
+  a.deepEqual(calls.at(-1),['manager-read',['scout-a']]);
+  host.open('matches');host.open('finance');await flush();
+  a.deepEqual(calls.at(-1),['manager-read',['manager-finance-a']]);
+  a.ok(!world.manager.mail.find(m=>m.id==='friendly-a').read);
+  host.open('medical');await flush();
+  a.deepEqual(calls.at(-1),['manager-read',['injury-next']]);
+  world.mine=null;host.open('matches');await flush();
+  a.ok(!world.manager.mail.find(m=>m.id==='friendly-a').read);
+  a.ok(!j.includes('function sectionNoticePanel('));a.ok(!j.includes('function openSectionNotices('));
+  a.ok(j.includes('syncCareerWindow();acknowledgeOpenSection();'));
+  a.ok(j.includes('if(world.mine)tournamentInvites(content)'));
+  console.log('PASS section-specific read acknowledgement, no redundant dialogs and retained invitations');
+ })().catch(e=>{console.error(e);process.exitCode=1;});
+}
