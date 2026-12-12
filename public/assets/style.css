@@ -3480,3 +3480,77 @@ dialog.kf-coach-attribute-editor{width:min(72vw,920px)}
 
 /* Shared XP balance and individual skill purchases. */
 .kf-profile-xp-balance{grid-column:1/-1;display:flex;align-items:center;gap:7px;padding:4px 8px;border:1px solid #5b8254;border-radius:8px;background:#172e24;color:#c4edaa;font-size:12px}.kf-profile-xp-balance strong{margin-left:auto;color:#b6f66c;font-variant-numeric:tabular-nums}.kf-profile-xp-balance .store-tile-icon{width:20px;height:20px}.kf-xp-upgrade-actions{display:flex;gap:5px;margin-top:4px}.kf-xp-upgrade-actions .button{flex:1;min-width:0;min-height:32px;padding:4px;color:var(--role-accent);border-color:#50704f}.kf-xp-upgrade-actions .button:disabled{opacity:.42;cursor:default}.kf-role-level strong{font-size:clamp(11px,1vw,15px)}
+
+/* Career identity uses the same layout in and out of a club. */
+body .kf-career-header.kf-profile-hero {
+ --avatar-size: clamp(68px,11dvh,100px);
+ grid-template-columns: var(--avatar-size) minmax(160px,.65fr) minmax(0,1.35fr);
+ align-items: center;
+ gap: clamp(10px,1.6vw,22px);
+ padding: clamp(12px,1.6vw,22px);
+}
+.kf-career-header .kf-profile-avatar {width:var(--avatar-size);height:var(--avatar-size)}
+.kf-career-header .kf-profile-identity {display:grid;justify-items:start;gap:6px}
+.kf-career-header .kf-profile-identity h2 {margin:0;font-size:clamp(20px,2.1vw,30px);line-height:1.12;overflow-wrap:anywhere}
+.kf-career-header .kf-profile-status {padding:3px 9px}
+.kf-career-header .kf-profile-identity .kf-club-crest {width:26px;height:26px}
+.kf-career-header .kf-profile-metrics {grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px;grid-column:auto}
+body .kf-career-header .kf-profile-metric {padding:7px 9px;gap:6px}
+body .kf-career-header .kf-profile-metric strong {font-size:clamp(13px,1.5vw,20px)}
+.kf-career-header .kf-profile-role-buttons {grid-column:1/-1}
+.kf-career-header .kf-role-trigger {min-height:44px}
+dialog.kf-coach-attribute-editor {width:min(94vw,940px)}
+.kf-coach-attribute-editor .kf-attribute-rows {grid-template-columns:repeat(3,minmax(0,1fr))}
+.kf-coach-attribute-editor .kf-attribute-row {gap:6px;padding:10px}
+.kf-coach-attribute-editor .kf-specialty-dialog-body>p {margin:0}
+.kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-body {gap:8px}
+.kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-identity {grid-template-columns:52px minmax(0,1fr) auto;gap:9px;padding:7px 10px}
+.kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-meta {margin:2px 0}
+.kf-specialty-dialog-skills .kf-specialty-dialog-skill {align-items:start;padding:9px}
+.kf-specialty-dialog-skills .kf-xp-upgrade-actions>.button {min-height:30px}
+.adm-xp-fields {display:grid;grid-template-columns:minmax(0,2fr) minmax(85px,1fr);gap:10px}
+.restored-nav-group[open]>summary>.kf-section-unread {display:none}
+
+/* Scoreboard, pitch and bench share the live match workspace. */
+.kf-match-with-bench .match-arena {grid-template-columns:minmax(0,1fr) clamp(238px,25%,350px)}
+.kf-match-with-bench .match-side {border-radius:11px;background:linear-gradient(150deg,#233e2e,#15291f);padding:clamp(6px,1vw,12px)}
+.kf-match-with-bench .match-change-head {display:grid;grid-template-columns:1fr auto;min-height:max-content;padding-bottom:4px;border-bottom:1px solid #456b50}
+.kf-match-with-bench .match-change-head :is(.match-half-clock,.kf-pause-clock) {grid-column:1/-1;font-size:11px}
+.kf-match-with-bench .match-style select {min-height:30px;padding:4px 7px}
+.kf-match-with-bench .match-pager>.button {min-height:24px}
+.kf-match-with-bench .match-change-head strong {background:#0d2318;border-radius:20px;padding:2px 8px;white-space:nowrap}
+.kf-match-with-bench .match-bench {grid-template-columns:1fr}
+.kf-match-with-bench .match-bench-player.button {min-height:30px;padding:2px 7px;gap:7px}
+.kf-match-with-bench .match-bench-player.button .bench-name {font-size:11px}
+.kf-match-with-bench .match-bench-player.button .match-surname {overflow:hidden;text-overflow:ellipsis}
+.kf-match-with-bench button.match-bench-player[aria-pressed=true] {background:#334e27;border-color:#ccfb8f}
+.kf-match-with-bench .shared-live-dot[aria-pressed=true],.kf-match-with-bench .match-drop-target {outline:2px solid #d5fb96;outline-offset:3px}
+.kf-match-with-bench .match-replacement .match-player-name {background:#385120;color:#e3ffb0}
+.kf-match-with-bench .match-save-actions {display:flex;flex-wrap:wrap;gap:6px}
+.kf-match-with-bench .match-save-actions>.button {flex:1;min-height:32px;padding:4px 8px;white-space:normal}
+@media (min-width:761px) and (max-height:805px) {
+ .kf-match-with-bench .match-side {padding:7px;gap:4px}
+ .kf-match-with-bench .match-bench-player.button {min-height:27px}
+}
+.kf-match-with-bench .broadcast-title {padding-top:5px;border-top:1px solid #456b50}
+.match-bench-hint {line-height:1.25}
+@media(max-width:850px) {
+ body .kf-career-header.kf-profile-hero {grid-template-columns:var(--avatar-size) minmax(0,1fr)}
+ body .kf-career-header .kf-profile-metrics {grid-column:1/-1}
+}
+@media(max-width:760px) {
+ .kf-match-with-bench .match-arena {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(80px,1fr) auto}
+ .kf-match-with-bench .match-bench {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kf-match-with-bench .match-side {gap:4px}
+ .kf-match-with-bench .match-bench-player.button {min-height:25px;padding:2px 4px;gap:4px}
+}
+@media(max-width:680px) {
+ .kf-coach-attribute-editor .kf-attribute-rows {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kf-specialty-dialog-skills {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kf-specialty-dialog-skills .kf-specialty-dialog-skill {padding:6px;gap:4px}
+ .kf-specialty-dialog-skills .kf-specialty-dialog-skill .store-tile-icon {display:none}
+}
+@media(max-height:700px) {
+ .kf-coach-attribute-editor .kf-attribute-top small,.kf-specialty-dialog[data-view=skills] .kf-specialty-dialog-meta {display:none}
+ .kf-match-with-bench .match-bench-player.button {min-height:26px}
+}

@@ -405,6 +405,15 @@ require __DIR__.'/bank.php';
 $pxw=kf_init('admin-specialty-profile-shop');kf_store_init($pxw);kf_enable_shared_career($pxw);$pu='9601';kf_manager_ensure($pxw,$pu);$pxw['managers'][$pu]['wallet']=100000;
 kf_admin_account_action($pxw,$pu,['op'=>'person-xp','request'=>'11111111-1111-4111-8111-111111111111','coachXP'=>250,'managerXP'=>120,'expectedCoachXP'=>0,'expectedManagerXP'=>0,'reason'=>'Test']);
 ck($pxw['managers'][$pu]['xp']===370&&$pxw['managers'][$pu]['specialties']['coach']['xp']===250&&$pxw['managers'][$pu]['specialties']['manager']['xp']===120,'admin separate experience');
+$grant=['op'=>'person-xp','request'=>'22222222-2222-4222-8222-222222222222','specialty'=>'manager','grant'=>120,'skill'=>'negotiation','upgrade'=>35,'expectedSkill'=>0,'expectedCoachXP'=>250,'expectedManagerXP'=>120,'reason'=>'Award'];
+kf_admin_account_action($pxw,$pu,$grant);kf_admin_account_action($pxw,$pu,$grant);
+$px=$pxw['managers'][$pu];
+ck($px['specialties']['manager']['xp']===240&&$px['skillAttributes']['manager']['negotiation']===35&&kf_xp_available($px)===455,'atomic grant and upgrade, idempotent retry');
+$stale=array_replace($grant,['request'=>'33333333-3333-4333-8333-333333333333','expectedManagerXP'=>240,'upgrade'=>1]);
+try{kf_admin_account_action($pxw,$pu,$stale);ck(false,'stale attribute must fail');}catch(DomainException $e){}
+ck($pxw['managers'][$pu]===$px,'stale attribute rolls back the grant and the spend');
+$tiers=array_map(fn($level)=>kf_staff_characteristics('coach',$level,'fixed-coach'),range(1,4));
+foreach(kf_xp_keys('coach') as $key)ck($tiers[0][$key]<$tiers[1][$key]&&$tiers[1][$key]<$tiers[2][$key]&&$tiers[2][$key]<$tiers[3][$key],'AI coach attribute follows tier '.$key);
 $rate=kf_economy($pxw)['salaryPerKC'];$price=$pxw['shop']['manager-initials-service']['price'];$before=$pxw['managers'][$pu]['wallet'];
 kf_profile_purchase($pxw,$pu,['product'=>'manager-initials-service','expectedPrice'=>$price,'rate'=>$rate,'initials'=>'Test Manager']);
 ck($pxw['managers'][$pu]['profileInitials']==='Test Manager'&&$pxw['managers'][$pu]['wallet']===$before-$price*$rate,'personal purchase without club');

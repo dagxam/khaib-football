@@ -122,8 +122,47 @@ a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriori
 {a.ok(j.includes('function mailSection(m)'));a.ok(j.includes('sectionBadge(b,[key])'));a.ok(j.includes('tools.append(date,wallet,profile)'));a.ok(j.includes('function openSectionNotices(key)'));a.ok(j.includes("act('staff-dismiss',{kind,slot,confirm:true})"));a.ok(css.includes('.kf-section-unread'));const router=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function noticeSectionForTab'));const classify=new Function('world',router+';return mailSection;')({store:{contracts:[]}});for(const [m,expected] of [[{id:'scout-a',scoutMission:'a'},'scouts'],[{id:'outgoing-a'},'transfers'],[{id:'injury-a'},'medical'],[{id:'friendly-a'},'matches'],[{id:'staff-dismiss-medical-a'},'medical'],[{id:'manager-finance-a'},'finance']])a.equal(classify(m),expected);console.log('PASS routed section notifications and confirmed staff dismissal controls');}
 
 {a.ok(j.includes("['employment','Трудовые договоры','users']"));a.ok(j.includes('function presidentSportPanel(root)'));a.ok(j.includes("act('tactic-control',{youth,mode:'approve'"));a.ok(world.includes('kf_user_tactics($w,$id,$uid,$input)'));a.ok(css.includes('.kf-president-policy-grid'));console.log('PASS president employment desk and approval-only tactics');}
-{const profile=j.slice(j.indexOf('function freeAgentProfile('),j.indexOf('function profileStat('));a.ok(!profile.includes('Поиск нового клуба'));a.ok(!profile.includes('Входящие и предложения'));a.ok(!profile.includes('kf-profile-lower'));a.ok(!profile.includes('specialtyCards(p)'));a.ok(profile.includes('specialtyProfileButtons(p)'));a.ok(profile.includes('founderProfileButton(panel)'));a.ok(j.includes("freeMailFilter='all';navigateClub('inbox')"));a.ok(css.includes('grid-auto-rows:max-content'));a.ok(css.includes('scrollbar-color:#678c60 #142820'));a.ok(css.includes('.kf-profile-panel::-webkit-scrollbar-thumb:hover'));console.log('PASS compact free trainer overview, retained mail route and themed scrollbars');}
+{const profile=j.slice(j.indexOf('function freeAgentProfile('),j.indexOf('function profileStat('));a.ok(!profile.includes('Поиск нового клуба'));a.ok(!profile.includes('Входящие и предложения'));a.ok(!profile.includes('kf-profile-lower'));a.ok(!profile.includes('specialtyCards(p)'));a.ok(profile.includes('careerProfileHeader(p)'));a.ok(j.includes('careerProfileHeader(p,c)'));a.ok(j.slice(j.indexOf('function careerProfileHeader('),j.indexOf('function freeAgentProfile(')).includes('specialtyProfileButtons(p)'));a.ok(profile.includes('founderProfileButton(panel)'));a.ok(j.includes("freeMailFilter='all';navigateClub('inbox')"));a.ok(css.includes('grid-auto-rows:max-content'));a.ok(css.includes('scrollbar-color:#678c60 #142820'));a.ok(css.includes('.kf-profile-panel::-webkit-scrollbar-thumb:hover'));console.log('PASS compact free trainer overview, retained mail route and themed scrollbars');}
 {const source=j.slice(j.indexOf('function specialtyProfileData('),j.indexOf('function specialtyProfileButtons('));const data=new Function(source+';return specialtyProfileData;')();const p={xp:300,totalXP:400,availableXP:300,specialties:{coach:{xp:275,matches:10,wins:6},manager:{xp:25,matches:0,wins:0}},careerAppointments:[{role:'coach'},{role:'president'}]};const coach=data(p,'coach'),manager=data(p,'manager');a.equal(coach.level,4);a.equal(coach.xp,375);a.equal(coach.progress,0);a.equal(coach.remaining,100);a.equal(coach.winRate,60);a.equal(manager.level,4);a.equal(manager.winRate,null);a.equal(manager.appointments.length,1);a.equal(data({},'coach').xp,100);a.ok(j.includes('function openSpecialtyProfile(role)'));a.ok(j.includes("scoutCountryLabel(profile.country)"));a.ok(j.includes("['skills','Характеристики']"));a.ok(j.includes("['stats','Статистика']"));a.ok(j.includes("$('kf-specialty-dialog')?.open||busy"));a.ok(css.includes('.kf-profile-role-buttons'));a.ok(css.includes('dialog.kf-specialty-dialog[open]'));console.log('PASS compact role links, separate real career metrics, nationality and responsive specialty dialogs');}
-{const source=j.slice(j.indexOf('const KF_COACH_ATTRIBUTE_KEYS='),j.indexOf('function coachAttributeEditor('));const f=new Function(source+';return {coachAttributeDefaults,coachAttributeValues,redistributeCoachAttributes,KF_COACH_ATTRIBUTE_KEYS};')();let v=f.coachAttributeDefaults();a.deepEqual(Object.values(v),[17,17,17,17,16,16]);v=f.redistributeCoachAttributes(v,'tactics',100);a.equal(v.tactics,100);a.equal(Object.values(v).reduce((a,b)=>a+b,0),100);a.deepEqual(Object.values(v).slice(1),[0,0,0,0,0]);for(let i=0;i<600;i++){const k=f.KF_COACH_ATTRIBUTE_KEYS[i%6],n=(i*37)%101;v=f.redistributeCoachAttributes(v,k,n);a.equal(v[k],n);a.equal(Object.values(v).reduce((a,b)=>a+b,0),100);a.ok(Object.values(v).every(x=>Number.isInteger(x)&&x>=0&&x<=100));}a.deepEqual(f.coachAttributeValues({tactics:100}),f.coachAttributeDefaults());a.ok(j.includes("button('Изменить характеристики'"));a.ok(j.includes("avatar,coachAttributes}"));a.ok(j.includes("coachAttributeValues(profile.coachAttributes)"));a.ok(p.includes("kf_coach_attributes($profile['coachAttributes']??null)"));a.ok(css.includes('.kf-attribute-slider'));console.log('PASS fixed 100 starting XP, drag redistribution, registration persistence and profile ratings');}
+
+{
+ const source=j.slice(j.indexOf('const KF_COACH_ATTRIBUTE_KEYS='),j.indexOf('function coachAttributeEditor('));
+ const {coachAttributeDefaults,coachAttributeValues,setCoachAttribute,KF_COACH_ATTRIBUTE_KEYS}=new Function(source+';return {coachAttributeDefaults,coachAttributeValues,setCoachAttribute,KF_COACH_ATTRIBUTE_KEYS};')();
+ const defaults=coachAttributeDefaults();
+ a.deepEqual(Object.values(defaults),[17,17,17,17,16,16]);
+ a.deepEqual(setCoachAttribute(defaults,'tactics',100),defaults);
+ const freed=setCoachAttribute(defaults,'tactics',0);
+ a.deepEqual(Object.values(freed),[0,17,17,17,16,16]);
+ a.deepEqual(Object.values(setCoachAttribute(freed,'preparation',100)),[0,34,17,17,16,16]);
+ let values=defaults;
+ for(let i=0;i<600;i++){
+  const key=KF_COACH_ATTRIBUTE_KEYS[i%6],next=setCoachAttribute(values,key,(i*37)%101);
+  for(const other of KF_COACH_ATTRIBUTE_KEYS.filter(k=>k!==key))a.equal(values[other],next[other]);
+  a.ok(Object.values(next).reduce((a,b)=>a+b,0)<=100);
+  a.ok(Object.values(next).every(x=>Number.isInteger(x)&&x>=0&&x<=100));
+  values=next;
+ }
+ a.deepEqual(coachAttributeValues({tactics:100}),defaults);
+ a.ok(j.includes("button('Изменить характеристики'"));a.ok(j.includes("avatar,coachAttributes}"));
+ a.ok(j.includes("coachAttributeValues(profile.coachAttributes)"));a.ok(p.includes("kf_coach_attributes($profile['coachAttributes']??null)"));
+ a.ok(j.includes('save.disabled=free!==0'));a.ok(css.includes('.kf-attribute-slider'));
+ console.log('PASS independent attributes, exact 100-point registration budget and saved ratings');
+}
+{
+ const ref='a'.repeat(24),q={id:ref,kind:'buy',status:'ready'};
+ const report={id:'report',status:'ready',players:[{player:{id:'talent'}}]};
+ const state={manager:{mail:[
+  {id:'contract-start-'+ref,read:false},{id:'contract-ready-'+ref,read:false},
+  {id:'scout-a',scoutMission:report.id,scoutPlayer:'talent',read:false},
+  {id:'injury-a',read:true}
+ ]},store:{contracts:[q]},scoutNetwork:{missions:[report]}};
+ const source=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function sectionBadge('));
+ const unread=new Function('world',source+';return sectionUnread;')(state);
+ a.equal(unread(['transfers']),1);a.equal(unread(['scouts']),1);a.equal(unread(['medical']),0);
+ state.manager.mail[1].read=true;a.equal(unread(['transfers']),0);
+ state.manager.mail[1].read=false;q.status='signed';a.equal(unread(['transfers']),0);
+ report.players=[];a.equal(unread(['scouts']),0);
+ console.log('PASS routed badges, superseded negotiation and resolved scout report');
+}
 
 {a.ok(j.includes("act('xp-spend'"));a.ok(j.includes("Свободный опыт"));a.ok(world.includes("function kf_xp_spend("));a.ok(world.includes("kf_xp_available($p)"));console.log('PASS shared career XP and server-backed specialty upgrades');}
