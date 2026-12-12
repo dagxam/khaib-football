@@ -1296,7 +1296,7 @@ body.route-booting .route-loading{display:flex}
     gap: clamp(3px, .42vw, 9px);
     flex-wrap: nowrap;
 }
-.restored-club-session .restored-header-nav { justify-content: center; }
+.restored-club-session .restored-header-nav { justify-content: center; overflow: visible; }
 .restored-club-session .restored-header-tools { justify-content: flex-end; }
 .restored-club-session :is(.restored-header-nav, .restored-header-tools) > .button,
 .restored-club-session .restored-nav-group > summary {
