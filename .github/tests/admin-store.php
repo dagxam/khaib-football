@@ -517,3 +517,9 @@ function kf_test_transfer_decisions_and_club_identity(): void {
 }
 kf_test_transfer_decisions_and_club_identity();
 
+
+$fireWorld=kf_init('dismiss-staff-test');kf_store_init($fireWorld);kf_enable_shared_career($fireWorld);$fireClub='kf-5-01';$fireUid='9521';kf_claim($fireWorld,$fireUid,$fireClub);$fireWorld['clubs'][$fireClub]['profession']='president';$fireWorld['clubs'][$fireClub]['coaches']['youth']=['tier'=>'red','enabled'=>true];$fireWorld['clubs'][$fireClub]['psychologists']['red']=true;$fireWorld['clubs'][$fireClub]['clubManager']=['tier'=>'red','enabled'=>true];$fireWorld['medicalStaff'][$fireClub]=['masseur','surgeon'];$fireWorld['scoutStaff'][$fireClub]['basic']=true;$fireWorld['wallets'][$fireClub]=9876;
+$before=$fireWorld;try{kf_staff_dismiss($fireWorld,$fireClub,'9522',['kind'=>'coach','slot'=>'youth','confirm'=>true]);throw new RuntimeException('unauthorized staff dismissal');}catch(DomainException $e){}ck($fireWorld===$before,'other account cannot dismiss');
+foreach([['coach','youth'],['psychologist','red'],['medical','masseur'],['scout','basic'],['manager','manager']] as [$kind,$slot])kf_staff_dismiss($fireWorld,$fireClub,$fireUid,['kind'=>$kind,'slot'=>$slot,'confirm'=>true]);
+ck(!isset($fireWorld['clubs'][$fireClub]['coaches']['youth'],$fireWorld['clubs'][$fireClub]['psychologists']['red'],$fireWorld['clubs'][$fireClub]['clubManager'],$fireWorld['scoutStaff'][$fireClub]['basic'])&&$fireWorld['medicalStaff'][$fireClub]===['surgeon']&&kf_balance($fireWorld,$fireClub)===9876,'dismiss staff without refund or unrelated changes');
+echo "PASS confirmed staff dismissal and permissions\n";

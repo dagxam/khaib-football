@@ -583,6 +583,37 @@ function kf_add_keeper_products(array &$w): void {
   $w['shop'][$id]??=['id'=>$id,'type'=>'coach-keeper','tier'=>$tier,'name'=>$item['name'],'description'=>$item['description'],'price'=>$item['price'],'active'=>true,'stock'=>null];
  }
 }
+function kf_can_dismiss_staff(array $w,string $id,string $uid,string $kind,string $slot): bool {
+ if(kf_mine($w,$uid)!==$id)return false;
+ $role=kf_user_role($w,$id,$uid);
+ if($kind==='manager')return kf_owner_president($w,$id,$uid)&&$slot==='manager';
+ if($kind==='coach'&&$slot==='main')return !isset($w['employees'][$id]['coach'])&&(kf_owner_president($w,$id,$uid)||($role==='manager'&&($w['clubs'][$id]['owner']??null)===$uid));
+ if($kind==='coach'&&in_array($slot,['youth','keeper','reserve'],true)||$kind==='psychologist'&&in_array($slot,['red','gold'],true))return in_array($role,['president','manager','coach'],true);
+ if($kind==='medical'&&isset(KF_MEDICS[$slot])||$kind==='scout'&&isset(kf_scout_tiers($w)[$slot]))return in_array($role,['president','manager'],true);
+ return false;
+}
+function kf_staff_dismiss(array &$w,string $id,string $uid,array $v): void {
+ $kind=$v['kind']??null;$slot=$v['slot']??null;
+ if(!is_string($kind)||!is_string($slot)||($v['confirm']??null)!==true||!kf_can_dismiss_staff($w,$id,$uid,$kind,$slot))throw new DomainException('Нет полномочий или подтверждения увольнения.');
+ if(kf_club_live($w,$id))throw new DomainException('Сначала заверши текущий матч.');
+ $c=&$w['clubs'][$id];$label='';
+ if($kind==='manager'&&isset($c['clubManager'])){
+  unset($c['clubManager']);$label='Управляющий';
+  foreach($w['staffRequests'][$id]??[] as $key=>$q)if($q['status']==='pending')$w['staffRequests'][$id][$key]['status']='declined';
+ }elseif($kind==='coach'&&isset($c['coaches'][$slot])){
+  unset($c['coaches'][$slot]);$label=['main'=>'Главный тренер','youth'=>'Тренер U19','keeper'=>'Тренер вратарей','reserve'=>'Тренер резерва'][$slot];
+ }elseif($kind==='psychologist'&&!empty($c['psychologists'][$slot])){
+  unset($c['psychologists'][$slot]);$label='Психолог '.ucfirst($slot);
+ }elseif($kind==='medical'&&in_array($slot,$w['medicalStaff'][$id]??[],true)){
+  $w['medicalStaff'][$id]=array_values(array_diff($w['medicalStaff'][$id],[$slot]));$label=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$slot];
+ }elseif($kind==='scout'&&!empty($w['scoutStaff'][$id][$slot])){
+  unset($w['scoutStaff'][$id][$slot]);$label='Скаут '.kf_scout_tiers($w)[$slot]['name'];
+  // An expedition already paid for finishes; its reports and daily dispatch limit stay intact.
+ }else throw new DomainException('Специалист уже не работает в клубе.');
+ unset($c);
+ kf_audit($w,'staff-dismiss',$id,$label,0);
+ kf_calendar_mail($w,$id,'staff-dismiss-'.$kind.'-'.$slot.'-'.bin2hex(random_bytes(8)),'Сотрудник уволен',$label.' · Должность освобождена.');
+}
 function kf_specialist_action(array $w,string $action,array $v): bool {
  if($action==='coach-toggle')return in_array($v['team']??null,['keeper','youth','reserve'],true);
  return $action==='purchase'&&is_string($v['product']??null)&&in_array($w['shop'][$v['product']]['type']??null,['coach-keeper','coach-youth','coach-reserve','psychologist'],true);
