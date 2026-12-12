@@ -27,6 +27,7 @@ function kf_employment_invite(array &$w,string $id,string $uid,string $target,st
  $salary=kf_int($v['salaryKC']??null,1,10000);$seasons=kf_int($v['seasons']??null,1,3);$targetRank=kf_int($v['target']??null,1,16);
  if(kf_balance($w,$id)<$salary)throw new DomainException('Бюджет не покрывает даже одну зарплату.');
  foreach($w['employmentOffers']??[] as $key=>$o)if($o['status']==='pending'&&$o['expires']>kf_clock($w)&&(($o['club']===$id&&$o['role']===$role)||($o['club']===$id&&$o['uid']===$target)))throw new DomainException('Уже есть действующее предложение.');
+ if(kf_had_club($w,$target)){if(kf_clock($w)<(int)($w['managers'][$target]['nextJobDay']??0))throw new DomainException('Новое предложение специалисту доступно через семь игровых дней.');foreach($w['employmentOffers']??[] as $offer)if($offer['uid']===$target&&$offer['status']==='pending'&&$offer['expires']>kf_clock($w))throw new DomainException('У специалиста уже есть предложение.');kf_manager_ensure($w,$target);kf_job_archive($w['managers'][$target]);$w['managers'][$target]['nextJobDay']=kf_clock($w)+7;}
  $key=bin2hex(random_bytes(12));$w['employmentOffers'][$key]=['id'=>$key,'club'=>$id,'president'=>$uid,'uid'=>$target,'login'=>$login,'role'=>$role,'salaryKC'=>$salary,'seasons'=>$seasons,'target'=>$targetRank,'day'=>kf_clock($w),'expires'=>kf_clock($w)+6,'status'=>'pending'];
  kf_manager_ensure($w,$target);kf_manager_mail($w,$target,'employment-'.$key,'Предложение о работе',$w['clubs'][$id]['name'].' · '.($role==='coach'?'Главный тренер':'Менеджер').' · '.$salary.' KC за матч чемпионата. Открой профиль.');
 }
@@ -40,7 +41,7 @@ function kf_employment_reply(array &$w,string $uid,array $v): void {
  kf_contract($w,$uid,$id);$w['managers'][$uid]['contract']['assignedTask']=kf_staff_task($w,$id,$role==='coach'?'main':'manager');kf_calendar_mail($w,$id,'employment-accepted-'.$key,'Сотрудник подписал контракт',$o['login'].' · '.$o['salaryKC'].' KC за матч.');
 }
 function kf_employment_end(array &$w,string $id,string $role,string $reason): void {
- $job=$w['employees'][$id][$role]??null;if(!$job)return;$uid=$job['uid'];unset($w['employees'][$id][$role]);if(empty($w['employees'][$id]))unset($w['employees'][$id]);
+ $job=$w['employees'][$id][$role]??null;if(!$job)return;$uid=$job['uid'];kf_job_wait($w,$uid);unset($w['employees'][$id][$role]);if(empty($w['employees'][$id]))unset($w['employees'][$id]);
  foreach($w['pendingContracts'][$id]??[] as $key=>$q)if(kf_contract_active($q)&&($q['requestedBy']??null)===$uid)kf_contract_close($w,$id,$key,'cancelled');
  if(isset($w['managers'][$uid])){$w['managers'][$uid]['contract']=null;unset($w['managers'][$uid]['financialWarning'],$w['managers'][$uid]['promotion']);$w['managers'][$uid]['employmentHistory'][]=['club'=>$id,'name'=>$w['clubs'][$id]['name'],'role'=>$role,'salaryKC'=>$job['salaryKC'],'arrears'=>$job['arrears'],'reason'=>$reason,'season'=>$w['season']];$w['managers'][$uid]['employmentHistory']=array_slice($w['managers'][$uid]['employmentHistory'],-100);kf_manager_mail($w,$uid,'employment-end-'.$job['contractId'],'Трудовой контракт завершён',$reason.' · невыплачено '.$job['arrears'].' KC. Ты можешь искать новую работу.');}
  kf_calendar_mail($w,$id,'employment-ended-'.$job['contractId'],'Сотрудник покинул клуб',$job['login'].' · '.$reason);
