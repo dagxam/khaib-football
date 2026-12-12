@@ -841,23 +841,23 @@ function matchCommentary(m,data,minute,live){
  return lines.reverse().sort((x,y)=>y.minute-x.minute);
 }
 function sharedLiveBoard(m,e=null){
- const board=node('section','shared-live-board kf-match-stadium'),scoreboard=node('div','shared-live-score'),mid=node('div','shared-live-middle');
- const live=m.live,data=live||m.report||{},minute=live?.minute??(m.hg===null?0:90);
+ const board=node('section','shared-live-board kf-match-stadium kf-broadcast-v2'),scoreboard=node('div','shared-live-score'),mid=node('div','shared-live-middle');
+ const live=m.live,data=live||m.report||{},minute=live?.minute??(m.hg===null?0:90),footer=node('footer','kf-broadcast-footer');
  const phase=live?.pause?'Пауза':live?({half:'Перерыв',second:'Второй тайм',first:'Первый тайм'})[live.phase]:m.hg===null?'До матча':'Матч завершён';
  for(const [i,id] of [m.home,m.away].entries()){
   if(i)scoreboard.append(mid);
-  const c=club(id),team=node('div','shared-live-team');team.append(clubCrest(c),node('strong','',c.name));scoreboard.append(team);
+  const c=club(id),team=node('div','shared-live-team'),identity=node('div','kf-broadcast-team-name');team.dataset.side=i?'away':'home';identity.append(node('small','',i?'ГОСТИ':'ХОЗЯЕВА'),node('strong','',c.name));team.append(clubCrest(c),identity);const rating=data.strength?.[id]?.overall;if(rating!=null&&Number.isFinite(Number(rating))){const stat=node('span','kf-broadcast-rating');stat.append(node('strong','',Math.round(rating)),node('small','','СИЛА'));team.append(stat);}scoreboard.append(team);
  }
- mid.append(node('small','',phase),node('strong','',score(m)),node('span','',minute+'′'));board.append(scoreboard);
- const track=node('div','shared-live-progress'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,minute/90*100))+'%';track.append(fill);board.append(track);
+ mid.append(node('small','kf-broadcast-phase',phase),node('strong','kf-broadcast-score-value',score(m)),node('span','kf-broadcast-minute',minute+'′'));board.append(scoreboard);
+ const track=node('div','shared-live-progress'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,minute/90*100))+'%';track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-label','Время матча');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','90');track.setAttribute('aria-valuenow',String(Math.max(0,Math.min(90,minute))));board.append(track);
  const arena=node('div','match-arena'),field=node('div','match-field'),pitch=node('div','shared-live-pitch kf-animated-pitch'),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('viewBox','0 0 600 340');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
  svg.innerHTML='<g fill="none" stroke="#e0f3db" stroke-width="1.5" opacity=".8"><rect x="16" y="12" width="568" height="316"/><path d="M300 12V328 M16 90H100V250H16 M584 90H500V250H584 M16 130H45V210H16 M584 130H555V210H584 M16 148H5V192H16 M584 148H595V192H584 M100 135a42 42 0 0 1 0 70 M500 135a42 42 0 0 0 0 70"/><circle cx="300" cy="170" r="44"/><circle cx="300" cy="170" r="2" fill="#e0f3db"/><circle cx="75" cy="170" r="2" fill="#e0f3db"/><circle cx="525" cy="170" r="2" fill="#e0f3db"/></g>';
  pitch.append(svg);field.append(pitch);arena.append(field);board.append(arena);
  const draft=matchDraftFor(e,m),red=new Set((data.cards||[]).filter(c=>c.color==='red').map(c=>c.playerId)),markers=[];
  board.classList.toggle('match-editing',!!draft);
- const side=node('aside','match-side');
- if(e)arena.append(side);
+ const side=node('aside','match-side kf-broadcast-bench'),commentary=node('aside','match-side kf-broadcast-commentary');
+ if(e){arena.prepend(commentary);arena.append(side);}
  const matchPlayer=(id,pid)=>data.players?.[id]?.[pid]||(id===world.mine?world.development?.main?.find(p=>p.id===pid):null);
  const ownId=world.mine,initial=live?.initial?.[ownId]||live?.lineups?.[ownId]||[];
  const observingBench=!!(e&&live&&ownId&&live.lineups?.[ownId]);
@@ -883,7 +883,7 @@ function sharedLiveBoard(m,e=null){
    if(pause.disabled)pause.textContent='Пауза использована';
    tools.append(pause);
   }
-  if(tools.childElementCount)scoreboard.firstChild.append(tools);
+  if(tools.childElementCount)footer.append(tools);
  }
 
  function replacePlayer(index,pid){
@@ -898,10 +898,10 @@ function sharedLiveBoard(m,e=null){
   for(const [i,pid] of ids.entries()){
    if(red.has(pid))continue;
    const p=matchPlayer(id,pid),pos=positions[i]||{x:50,y:50},editable=!!draft&&id===ownId;
-   const dot=editable?button('',()=>{if(draft.chosen)replacePlayer(i,draft.chosen);else{draft.slot=draft.slot===i?null:i;redraw();}}):node('span');
+   const dot=editable?button('',()=>{if(draft.chosen)replacePlayer(i,draft.chosen);else{draft.slot=draft.slot===i?null:i;redraw();}}):button('',()=>{if(p)showGameNotice(club(id).name+' · '+playerRole(p)+' · № '+(p.number??'—')+' · Рейтинг: '+(p.rating??'—')+' · '+(dot.title.split(' · ').at(-1)||''),{title:p.name});},true);
    dot.className='shared-live-dot kf-match-player';
    const label=matchLabel(p,id,data,minute);dot.append(playerMatchToken(p,kit),label);
-   dot.title=label.title;dot.dataset.side=teamSide;
+   dot.title=label.title;dot.dataset.side=teamSide;dot.setAttribute('aria-label',label.title);
    if(editable){
     dot.setAttribute('aria-label','Заменить '+(p?.name||'игрока в позиции'));
     dot.setAttribute('aria-pressed',String(draft.slot===i));dot.classList.toggle('match-replacement',fieldLine[i]!==pid);
@@ -931,14 +931,14 @@ function sharedLiveBoard(m,e=null){
    side.append(node('small','muted match-bench-hint','Замены доступны на паузе и в перерыве.'));
   }
   const reserves=Object.values(data.players?.[ownId]||{}).filter(p=>!line.includes(p.id)&&eligible(p.id));
-  const kit=clubKit(club(ownId),ownId===m.home?'home':'away'),grid=node('div','match-bench'),pageSize=innerHeight<805?4:6;
+  const kit=clubKit(club(ownId),ownId===m.home?'home':'away'),grid=node('div','match-bench'),pageSize=draft?4:6;
   const pages=Math.max(1,Math.ceil(reserves.length/pageSize));matchBenchPage=Math.min(matchBenchPage,pages-1);
   grid.setAttribute('aria-label','Доступные запасные');
   for(const p of reserves.slice(matchBenchPage*pageSize,(matchBenchPage+1)*pageSize)){
    const tile=draft?button('',()=>{
     if(draft.slot!=null){replacePlayer(draft.slot,p.id);return;}
     draft.chosen=draft.chosen===p.id?'':p.id;redraw();
-   },true):node('div','button secondary');
+   },true):button('',()=>showGameNotice(club(ownId).name+' · '+playerRole(p)+' · № '+(p.number??'—')+' · Рейтинг: '+(p.rating??'—')+' · '+label.title.split(' · ').at(-1),{title:p.name}),true);
    tile.classList.add('match-bench-player');
    const label=matchLabel(p,ownId,data,minute,true);tile.append(playerMatchToken(p,kit),label,quality('b','',p.rating));
    tile.title=label.title;
@@ -968,11 +968,12 @@ function sharedLiveBoard(m,e=null){
   if(live.pause){save.classList.add('kf-live-resume');save.title='Применить замены и продолжить игру';}
   const actions=node('div','match-save-actions');
   if(draft.line.some((id,i)=>id!==fieldLine[i]))actions.append(button('Сбросить замены',()=>{draft.line=[...fieldLine];draft.chosen='';draft.slot=null;redraw();},true));
-  actions.append(save);side.append(styleLabel,actions);
- }else if(e){
+  actions.append(save);side.append(styleLabel);footer.append(actions);
+ }
+ if(e){
   const events=matchCommentary(m,data,minute,live);
-  side.append(node('h3','broadcast-title','Комментарии к матчу'));
-  const feed=node('div','match-feed broadcast-feed'),pageSize=observingBench?2:innerWidth<761||innerHeight<680?2:innerHeight<840?3:5,pages=Math.max(1,Math.ceil(events.length/pageSize));
+  const head=node('div','kf-broadcast-panel-head');head.append(node('h3','broadcast-title','Комментарии к матчу'),node('small','kf-broadcast-event-count',events.length+' событий'));commentary.append(head);
+  const feed=node('div','match-feed broadcast-feed'),pageSize=innerHeight<700?3:5,pages=Math.max(1,Math.ceil(events.length/pageSize));
   matchSidePage=Math.min(matchSidePage,pages-1);
   for(const g of events.slice(matchSidePage*pageSize,(matchSidePage+1)*pageSize)){
    const row=node('div','match-feed-row'),copy=node('div');
@@ -980,17 +981,19 @@ function sharedLiveBoard(m,e=null){
    row.append(node('b','',g.minute+'′'),copy);feed.append(row);
   }
   if(!events.length)feed.append(node('p','muted small','Трансляция начнётся со стартовым свистком.'));
-  side.append(feed);
-  if(pages>1){const pager=node('div','match-pager'),prev=button('‹',()=>{matchSidePage--;redraw();},true),next=button('›',()=>{matchSidePage++;redraw();},true);prev.disabled=matchSidePage===0;next.disabled=matchSidePage===pages-1;pager.append(prev,node('small','',(matchSidePage+1)+' / '+pages),next);side.append(pager);}
+  commentary.append(feed);
+  if(pages>1){const pager=node('div','match-pager'),prev=button('‹',()=>{matchSidePage--;redraw();},true),next=button('›',()=>{matchSidePage++;redraw();},true);prev.disabled=matchSidePage===0;next.disabled=matchSidePage===pages-1;prev.setAttribute('aria-label','Предыдущие комментарии');next.setAttribute('aria-label','Следующие комментарии');pager.append(prev,node('small','',(matchSidePage+1)+' / '+pages),next);commentary.append(pager);}
  }
+ if(e&&!observingBench&&!draft){side.append(node('h3','','Скамейка запасных'),node('p','muted small','Состав запасных доступен во время матча.'));}
  const strengths=data.strength||{};
  if(strengths[m.home]&&strengths[m.away]){
   const grid=node('div','kf-match-strength');
   for(const [k,label] of [['attack','Атака'],['defense','Защита'],['control','Контроль'],['keeping','Вратарь'],['overall','Игровая сила']]){
-   grid.append(node('div','kf-match-strength-row',Math.round(strengths[m.home][k])+' · '+label+' · '+Math.round(strengths[m.away][k])));
+   const a=Number(strengths[m.home][k]),b=Number(strengths[m.away][k]);if(!Number.isFinite(a)||!Number.isFinite(b))continue;const row=node('div','kf-match-strength-row'),values=node('div','kf-strength-values'),bar=node('div','kf-strength-bars'),left=node('i'),right=node('i');values.append(node('b','',Math.round(a)),node('small','',label),node('b','',Math.round(b)));left.style.width=(Math.max(0,Math.min(100,a))/2)+'%';right.style.width=(Math.max(0,Math.min(100,b))/2)+'%';bar.append(left,right);row.append(values,bar);grid.append(row);
   }
-  board.append(grid);
+  if(grid.childElementCount)footer.prepend(grid);
  }
+ if(footer.childElementCount)board.append(footer);
  return board;
 }
 function animateSharedMatch(board,live,data,markers,ball){
