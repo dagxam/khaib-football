@@ -107,3 +107,5 @@ a.ok(j.includes("['Турниры','trophy',[['Кубок KH','cup'],['Супе�
  a.ok(j.includes("if(world.development&&!embedded){restoredClubHome();return;}"));
  console.log('PASS guest home redirect and preserved club dashboard');
 }
+
+a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriority(m)'));a.ok(css.includes('data-priority=high'));a.ok(world.includes("'profile-purchase'"));console.log('PASS profile store and mail priorities');

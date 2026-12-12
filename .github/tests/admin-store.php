@@ -388,3 +388,11 @@ require __DIR__.'/squad-transfer.php';
 require __DIR__.'/auto-clubs.php';
 require __DIR__.'/scout-region-fees.php';
 require __DIR__.'/bank.php';
+
+$pxw=kf_init('admin-specialty-profile-shop');kf_store_init($pxw);kf_enable_shared_career($pxw);$pu='9601';kf_manager_ensure($pxw,$pu);$pxw['managers'][$pu]['wallet']=100000;
+kf_admin_account_action($pxw,$pu,['op'=>'person-xp','request'=>'11111111-1111-4111-8111-111111111111','coachXP'=>250,'managerXP'=>120,'expectedCoachXP'=>0,'expectedManagerXP'=>0,'reason'=>'Test']);
+ck($pxw['managers'][$pu]['xp']===370&&$pxw['managers'][$pu]['specialties']['coach']['xp']===250&&$pxw['managers'][$pu]['specialties']['manager']['xp']===120,'admin separate experience');
+$rate=kf_economy($pxw)['salaryPerKC'];$price=$pxw['shop']['manager-initials-service']['price'];$before=$pxw['managers'][$pu]['wallet'];
+kf_profile_purchase($pxw,$pu,['product'=>'manager-initials-service','expectedPrice'=>$price,'rate'=>$rate,'initials'=>'Test Manager']);
+ck($pxw['managers'][$pu]['profileInitials']==='Test Manager'&&$pxw['managers'][$pu]['wallet']===$before-$price*$rate,'personal purchase without club');
+echo "PASS admin specialty XP and personal profile purchase\n";

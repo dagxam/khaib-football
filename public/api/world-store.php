@@ -781,7 +781,7 @@ function kf_admin_account_action(array &$w,string $uid,array $v): void {
  if(!is_string($request)||!preg_match('/^[a-f0-9-]{36}$/D',$request))throw new DomainException('Повтори действие из профиля.');
  if(isset($w['adminAccountActions'][$request]))return;
  $id=kf_mine($w,$uid);$role=$id?kf_user_role($w,$id,$uid):'free';
- if($op!=='person-money'&&(!$id||($v['club']??null)!==$id||($v['role']??null)!==$role))throw new DomainException('Клуб или должность изменились. Обнови данные.');
+ if(!in_array($op,['person-money','person-xp'],true)&&(!$id||($v['club']??null)!==$id||($v['role']??null)!==$role))throw new DomainException('Клуб или должность изменились. Обнови данные.');
  $trial=$w;kf_manager_ensure($trial,$uid);$message='';$amount=0;
  if($op==='person-money'){
   $amount=kf_int($v['amount']??null,1,10000000);$rate=kf_economy($trial)['salaryPerKC'];
@@ -789,6 +789,15 @@ function kf_admin_account_action(array &$w,string $uid,array $v): void {
   if($wallet>1000000000-$amount*$rate)throw new DomainException('Достигнут лимит личного кошелька.');
   $trial['managers'][$uid]['wallet']=$wallet+$amount*$rate;
   $message=$amount.' KC в личном кошельке.';
+ }elseif($op==='person-xp'){
+  $p=&$trial['managers'][$uid];$coach=kf_int($v['coachXP']??null,0,10000000);$manager=kf_int($v['managerXP']??null,0,10000000);$reason=kf_text($v['reason']??null,400);
+  if(($v['expectedCoachXP']??null)!==$p['specialties']['coach']['xp']||($v['expectedManagerXP']??null)!==$p['specialties']['manager']['xp'])throw new DomainException('Опыт изменился. Обнови данные.');
+  $old=$p['specialties']['coach']['xp']+$p['specialties']['manager']['xp'];
+  $p['specialties']['coach']['xp']=$coach;$p['specialties']['manager']['xp']=$manager;
+  foreach(['coach','manager'] as $r)if($p['specialties'][$r]['xp']>0)$p['specialties'][$r]['experienced']=true;
+  $p['xp']=max(0,(int)$p['xp']-$old+$coach+$manager);
+  if(!kf_mine($trial,$uid)&&isset($p['weeklyJobOffer'])&&!kf_job_offers($trial,$uid))kf_job_archive($p);
+  $message='Опыт тренера: '.$coach.' XP · опыт менеджера: '.$manager.' XP. Причина: '.$reason;unset($p);
  }elseif($op==='person-fire'){
   if(($v['confirm']??null)!==true||kf_club_live($trial,$id))throw new DomainException('Подтверди увольнение после завершения матча.');
   $job=kf_employee($trial,$id,$uid);
@@ -810,7 +819,7 @@ function kf_admin_account_action(array &$w,string $uid,array $v): void {
   kf_market_external_sign($trial,$id,['player'=>$player],true);
   $message=kf_market_player($trial,$id,$player)['name'].' · подарок доставлен в состав клуба «'.$trial['clubs'][$id]['name'].'».';
  }else throw new DomainException('Неизвестное действие.');
- kf_manager_mail($trial,$uid,'admin-account-'.$request,$op==='person-fire'?'Решение администрации':'Подарок от администрации',$message);
+ kf_manager_mail($trial,$uid,'admin-account-'.$request,$op==='person-fire'?'Решение администрации':($op==='person-xp'?'Изменение опыта администрацией':'Подарок от администрации'),$message);
  kf_audit($trial,$op,$id??'','Аккаунт '.$uid.' · '.$message,$amount);
  $trial['adminAccountActions'][$request]=true;
  $trial['adminAccountActions']=array_slice($trial['adminAccountActions'],-1000,null,true);
@@ -938,6 +947,18 @@ function kf_economy_change(array &$w,array $v): void {$e=kf_economy($w);if(array
  }
  if(isset($v['trainingPrices'])){$prices=[];foreach(kf_training_catalog($w) as $key=>$course)$prices[$key]=kf_int($v['trainingPrices'][$key]??null,1,100000);$e['trainingPrices']=$prices;}
  $w['economy']=$e;kf_audit($w,'admin-economy','','Настройки игровой экономики');}
+function kf_profile_purchase(array &$w,string $uid,array $v): void {
+ if(kf_mine($w,$uid))throw new DomainException('Личный магазин доступен свободному специалисту.');
+ $id=$v['product']??null;$item=is_string($id)?($w['shop'][$id]??null):null;
+ if(!$item||empty($item['active'])||!in_array($item['type'],['avatar','initials'],true)||($item['stock']!==null&&$item['stock']<1))throw new DomainException('Личная услуга недоступна.');
+ $rate=kf_economy($w)['salaryPerKC'];if(($v['expectedPrice']??null)!==$item['price']||($v['rate']??null)!==$rate)throw new DomainException('Цена изменилась. Обнови магазин.');
+ $p=&$w['managers'][$uid];$cost=$item['price']*$rate;if(($p['wallet']??0)<$cost)throw new DomainException('Недостаточно личных средств.');
+ $type=$item['type'];$value=$type==='avatar'?kf_logo($v['image']??null):kf_text($v['initials']??null,96);$key=$type==='avatar'?'profileAvatar':'profileInitials';
+ if(($p[$key]??null)===$value)throw new DomainException('Данные не изменились.');
+ $p[$key]=$value;$p['wallet']-=$cost;if($item['stock']!==null)$w['shop'][$id]['stock']--;
+ kf_audit($w,'profile-purchase','','Аккаунт '.$uid.' · '.$item['name'],-$item['price']);
+ kf_manager_mail($w,$uid,'profile-purchase-'.bin2hex(random_bytes(12)),'Личная покупка',$item['name'].' · списано '.$cost.' личных ед.');
+}
 function kf_salary_exchange(array &$w,string $uid,array $v): void {$id=kf_mine($w,$uid);if(!$id)throw new DomainException('Сначала возглавь клуб.');$rate=kf_economy($w)['salaryPerKC'];if(($v['rate']??null)!==$rate)throw new DomainException('Курс изменился.');$kc=kf_int($v['kc']??null,1,1000000);$cost=$kc*$rate;$p=&$w['managers'][$uid];if(($p['wallet']??0)<$cost)throw new DomainException('Недостаточно личных средств.');if(kf_balance($w,$id)+$kc>100000000)throw new DomainException('Лимит баланса клуба.');$p['wallet']-=$cost;$w['wallets'][$id]=kf_balance($w,$id)+$kc;kf_audit($w,'salary-exchange',$id,'Обмен зарплаты: '.$cost.' ед.',$kc);}
 function kf_extra_create(array &$w,array $v): void {if(count(array_filter($w['extraTournaments']??[],fn($t)=>$t['status']!=='finished'))>=8)throw new DomainException('Лимит восьми незавершённых турниров.');$type=$v['format']??'';if(!in_array($type,['league','cup'],true))throw new DomainException('Выбери формат турнира.');$limit=kf_int($v['limit']??null,4,16);if($limit%2)throw new DomainException('Число участников должно быть чётным.');$name=kf_text($v['name']??null,120);$prizes=[];foreach([0,1,2] as $i)$prizes[]=kf_int($v['prizes'][$i]??null,0,100000);if($prizes[1]>$prizes[0]||$prizes[2]>$prizes[1]||($type==='cup'&&$prizes[2]!==0))throw new DomainException('Проверь распределение призов (для кубка — первое и второе место).');$entry=kf_int($v['entryFee']??0,0,100000);$participation=kf_int($v['participation']??0,0,100000);$win=kf_int($v['winReward']??0,0,100000);$id='extra-'.bin2hex(random_bytes(8));$w['extraTournaments'][$id]=['id'=>$id,'name'=>$name,'format'=>$type,'limit'=>$limit,'prizes'=>$prizes,'entryFee'=>$entry,'participation'=>$participation,'winReward'=>$win,'paid'=>[],'participants'=>[],'invitations'=>[],'status'=>'open','stages'=>[],'champion'=>null,'ranking'=>[],'season'=>$w['season']];kf_audit($w,'admin-tournament','',$name);}
 function kf_extra_join(array &$w,string $uid,string $id): void {$club=kf_mine($w,$uid);$t=&$w['extraTournaments'][$id];if(!$club||!is_array($t)||$t['status']!=='open')throw new DomainException('Регистрация закрыта.');if(in_array($club,$t['participants'],true)||count($t['participants'])>=$t['limit'])throw new DomainException('Клуб уже зарегистрирован или нет мест.');if(isset($t['invitations'])&&($t['invitations'][$club]??'')!=='pending')throw new DomainException('Требуется действующее приглашение администратора.');$fee=$t['entryFee']??0;if($fee){kf_spend($w,$club,$fee,'Взнос · '.$t['name']);$t['paid'][$club]=$fee;}if(isset($t['invitations']))$t['invitations'][$club]='accepted';$t['participants'][]=$club;kf_audit($w,'tournament-join',$club,$t['name']);}
