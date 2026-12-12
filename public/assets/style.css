@@ -2986,3 +2986,92 @@ dialog.career-mail-dialog[data-priority]{width:min(720px,calc(100vw - 28px));max
 .kf-personal-mail-window .career-mail-shell{margin:0 auto}
 .kf-free-career .career-work-backdrop{width:100%;min-width:0}
 @media(max-width:650px){.online-world .shared-career-window.kf-personal-mail-window{width:calc(100vw - 16px);height:calc(100dvh - 16px);border-radius:12px}.kf-personal-mail-window .shared-work-head{padding:10px 12px}.kf-personal-mail-window .shared-work-head>.store-tile-icon{width:32px;height:32px}.kf-personal-mail-window .shared-work-body{padding:10px}}
+
+/* Fit the personal career desk into the actual browser viewport, not a fixed
+   desktop resolution. The page never scrolls; long content stays accessible
+   inside the active panel, including at high browser zoom. */
+html:has(body.kf-free-career){height:100%;overflow:hidden}
+body.kf-free-career{
+ --kf-desk-gap:clamp(7px,1.35dvh,18px);
+ --kf-desk-pad:clamp(10px,2.1dvh,27px);
+ height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+}
+body.kf-free-career>.shell-header{
+ margin:0;padding-block:clamp(5px,1.1dvh,13px);
+ min-height:0;align-self:stretch;
+}
+body.kf-free-career>.shell-header .brand img{width:clamp(30px,5.2dvh,44px);height:clamp(30px,5.2dvh,44px)}
+body.kf-free-career>.shell-header #online-profile{min-height:clamp(32px,5dvh,42px);padding-block:5px}
+body.kf-free-career>.online-main{
+ display:flex;flex-direction:column;min-height:0;height:100%;margin:0;
+ padding-block:var(--kf-desk-gap);overflow:hidden;
+}
+body.kf-free-career>.online-footer{
+ margin:0;min-height:0;padding-block:clamp(3px,.75dvh,9px);font-size:11px;line-height:1.3;
+}
+body.kf-free-career>.online-main>#online-content,
+body.kf-free-career>.online-main>.career-work-backdrop{
+ flex:1 1 0;min-height:0;height:100%;min-width:0;width:100%;margin:0;overflow:auto;overscroll-behavior:contain;
+}
+body.kf-free-career .kf-free-profile{
+ height:100%;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:var(--kf-desk-gap);
+}
+body.kf-free-career .kf-profile-hero{
+ --avatar-size:clamp(52px,11dvh,104px);
+ grid-template-columns:var(--avatar-size) minmax(0,1fr) minmax(0,1.35fr);
+ gap:clamp(9px,1.8dvh,24px);padding:var(--kf-desk-pad);
+}
+body.kf-free-career .kf-profile-avatar{height:var(--avatar-size);width:var(--avatar-size);border-radius:clamp(10px,2dvh,20px)}
+body.kf-free-career .kf-profile-identity h1{font-size:clamp(20px,min(3vw,4.6dvh),42px);margin:3px 0 5px}
+body.kf-free-career .kf-profile-identity p{margin:4px 0 0}
+body.kf-free-career .kf-profile-status{padding:3px 9px}
+body.kf-free-career .kf-profile-metrics{gap:clamp(5px,1dvh,12px)}
+body.kf-free-career .kf-profile-metric{padding:clamp(6px,1.4dvh,15px) clamp(6px,1.1vw,12px)}
+body.kf-free-career .kf-profile-metric strong{font-size:clamp(14px,min(2vw,3.2dvh),26px)}
+body.kf-free-career .kf-profile-tabs{padding:clamp(4px,.7dvh,8px);gap:clamp(4px,.8dvh,8px)}
+body.kf-free-career .kf-profile-tabs .button{min-height:clamp(32px,5dvh,42px);padding:4px clamp(8px,1vw,16px);gap:7px}
+body.kf-free-career .kf-profile-panel{min-height:0;overflow:auto;overscroll-behavior:contain;gap:var(--kf-desk-gap);align-content:start;scrollbar-width:thin}
+body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel{grid-template-rows:auto minmax(min-content,1.12fr) auto minmax(min-content,1fr)}
+body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel:not(:has(.kf-profile-legacy)){grid-template-rows:auto minmax(min-content,1.12fr) minmax(min-content,1fr)}
+body.kf-free-career .kf-profile-section-title{font-size:clamp(17px,2.7dvh,28px);line-height:1.2}
+body.kf-free-career .kf-specialty-grid,body.kf-free-career .kf-profile-lower{gap:var(--kf-desk-gap);min-height:0}
+body.kf-free-career .kf-specialty-card,body.kf-free-career .kf-profile-card{padding:var(--kf-desk-pad);border-radius:clamp(10px,1.8dvh,17px)}
+body.kf-free-career .kf-specialty-card{display:flex;flex-direction:column;justify-content:center;overflow:visible}
+body.kf-free-career .kf-specialty-card:hover{transform:none}
+body.kf-free-career .kf-specialty-head{gap:clamp(7px,1.4dvh,13px)}
+body.kf-free-career .kf-specialty-head h3{font-size:clamp(18px,3.2dvh,30px);margin:2px 0;line-height:1.2}
+body.kf-free-career .kf-specialty-level{min-width:clamp(48px,7dvh,64px);padding:clamp(4px,.9dvh,8px)}
+body.kf-free-career .kf-specialty-level strong{font-size:clamp(22px,3.5dvh,30px)}
+body.kf-free-career .kf-specialty-details{margin:clamp(5px,1.5dvh,20px) 0 5px}
+body.kf-free-career .kf-specialty-progress{height:clamp(5px,1dvh,10px);flex:none}
+body.kf-free-career .kf-specialty-status{margin:clamp(4px,.9dvh,10px) 0}
+body.kf-free-career .kf-specialty-stats{gap:var(--kf-desk-gap)}
+body.kf-free-career .kf-specialty-stats>div{padding:clamp(4px,1dvh,10px) 10px}
+body.kf-free-career .kf-specialty-stats strong{font-size:clamp(15px,2.4dvh,19px);line-height:1.2}
+body.kf-free-career .kf-profile-card h3{margin:clamp(3px,.8dvh,10px) 0;font-size:clamp(16px,2.4dvh,23px);line-height:1.25}
+body.kf-free-career .kf-profile-card p{margin:clamp(3px,.7dvh,10px) 0;line-height:1.4}
+body.kf-free-career .kf-profile-wait{font-size:clamp(18px,3.2dvh,32px);line-height:1.2;margin:clamp(4px,1dvh,12px) 0}
+body.kf-free-career .kf-profile-card .button{min-height:34px;padding:5px 12px}
+body.kf-free-career .kf-personal-shop{gap:var(--kf-desk-gap)}
+body.kf-free-career .kf-personal-shop .kf-profile-card{gap:var(--kf-desk-gap)}
+@media(max-width:850px){
+ body.kf-free-career .kf-profile-hero{grid-template-columns:var(--avatar-size) minmax(0,1fr);gap:8px}
+ body.kf-free-career .kf-profile-metrics{grid-column:1/-1}
+}
+@media(min-width:851px){
+ body.kf-free-career .kf-profile-metrics{grid-column:auto}
+}
+@media(max-width:650px){
+ body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel,
+ body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel:not(:has(.kf-profile-legacy)){grid-template-rows:auto auto auto auto}
+ body.kf-free-career .kf-profile-tabs .button{flex:1 1 40%;min-height:34px}
+ body.kf-free-career .kf-profile-metric{display:block}
+ body.kf-free-career .kf-profile-metric .store-tile-icon{display:none}
+}
+@media(max-height:460px){
+ /* On landscape phones/large accessibility zoom the whole inner profile can
+    scroll instead of clipping the hero or leaving the panel zero height. */
+ body.kf-free-career .kf-free-profile{height:auto;min-height:100%;grid-template-rows:auto auto auto}
+ body.kf-free-career .kf-profile-panel{overflow:visible}
+}
