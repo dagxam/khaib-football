@@ -7,13 +7,13 @@ $w=kf_init('kit-service');kf_store_init($w);$id=array_key_first($w['clubs']);kf_
 try{kf_apply_service($w,$id,$design);throw new RuntimeException('unpaid kit');}catch(DomainException $e){}
 $b=kf_balance($w,$id);kf_deliver($w,$id,'kit-classic');ck(kf_classic_uses($w['inventory'][$id])===1,'kit token');$before=$w;try{kf_apply_service($w,$id,array_replace($design,['away'=>['primary'=>'invalid','secondary'=>'#112233','pattern'=>'sash']]));throw new RuntimeException('invalid kit');}catch(DomainException $e){}ck($w===$before,'invalid design does not consume');kf_apply_service($w,$id,$design);ck(kf_classic_uses($w['inventory'][$id])===0&&$w['clubs'][$id]['kits']['away']===$design['away'],'both kits saved and consumed');try{kf_apply_service($w,$id,$design);throw new RuntimeException('second unpaid kit');}catch(DomainException $e){}kf_deliver($w,$id,'kit-classic');ck(kf_classic_uses($w['inventory'][$id])===1&&kf_balance($w,$id)===$b-300,'repeat classic purchase');ck(kf_classic_uses(['kits'=>['kit-classic'=>[]]])===1,'legacy purchased kit entitlement');echo "PASS Classic home and away designs, validation, consumption and repeat purchase\n";
 
-$w=kf_init('president-test');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'801',$id);ck(!kf_is_president($w,$id),'claim manager');$w['wallets'][$id]=10000;$before=$w;try{kf_deliver($w,$id,'club-manager-red');throw new RuntimeException('manager hired staff');}catch(DomainException $e){}ck($w===$before,'unauthorized hire unchanged');kf_become_president($w,$id,['price'=>kf_president_price($w)]);ck(kf_is_president($w,$id)&&kf_balance($w,$id)===8000,'president purchase');kf_deliver($w,$id,'club-manager-platinum');ck($w['clubs'][$id]['clubManager']['enabled']===true,'staff hired');kf_staff_prepare($w,$id,false,'kf-5-02','test');ck(count($w['tactics'][$id]['lineup']??[])===11,'staff prepares lineup');$before=$w;kf_staff_prepare($w,$id,false,'kf-5-02','test');ck($w===$before,'staff once per key');kf_staff_toggle($w,$id,['enabled'=>false]);$before=$w;kf_staff_prepare($w,$id,false,null,'test2');ck($w===$before,'disabled staff does nothing');kf_found_shared($w,'802',['club'=>'kf-5-02','name'=>'Президент Тест','city'=>'Тест','color'=>'#123456']);ck(kf_is_president($w,'kf-5-02'),'founder is president');kf_release_manager($w,'801',false);ck(!kf_is_president($w,$id)&&!isset($w['clubs'][$id]['clubManager']),'release clears presidency');echo "PASS president ownership, paid promotion, staff authorization and automation\n";
+$w=kf_init('president-test');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'801',$id);ck(!kf_is_president($w,$id),'claim manager');$w['wallets'][$id]=10000;$before=$w;try{kf_deliver($w,$id,'club-manager-red');throw new RuntimeException('manager hired staff');}catch(DomainException $e){}ck($w===$before,'unauthorized hire unchanged');kf_become_president($w,$id,['price'=>kf_president_price($w)]);ck(kf_is_president($w,$id)&&kf_balance($w,$id)===8000,'president purchase');kf_deliver($w,$id,'club-manager-platinum');ck($w['clubs'][$id]['clubManager']['enabled']===true,'staff hired');kf_staff_prepare($w,$id,false,'kf-5-02','test');ck(empty($w['tactics'][$id]['lineup']),'manager does not pick tactics without a coaching appointment');$before=$w;kf_staff_prepare($w,$id,false,'kf-5-02','test');ck($w===$before,'staff once per key');kf_staff_toggle($w,$id,['enabled'=>false]);$before=$w;kf_staff_prepare($w,$id,false,null,'test2');ck($w===$before,'disabled staff does nothing');kf_found_shared($w,'802',['club'=>'kf-5-02','name'=>'Президент Тест','city'=>'Тест','color'=>'#123456']);ck(kf_is_president($w,'kf-5-02'),'founder is president');kf_release_manager($w,'801',false);ck(!kf_is_president($w,$id)&&!isset($w['clubs'][$id]['clubManager']),'release clears presidency');echo "PASS president ownership, paid promotion, staff authorization and automation\n";
 
 $w=kf_init('staff-approval-test');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'901',$id);$w['wallets'][$id]=10000;kf_become_president($w,$id,['price'=>kf_president_price($w)]);kf_deliver($w,$id,'club-manager-platinum');$before=kf_balance($w,$id);$price=kf_training_catalog($w)['team-session']['price'];kf_staff_request_add($w,$id,'training',['scope'=>'team','skill'=>'session','youth'=>false],'Тренировка',$price,'Тест');$q=array_key_first($w['staffRequests'][$id]);ck(kf_balance($w,$id)===$before,'proposal no charge');kf_staff_request_reply($w,$id,['id'=>$q,'accept'=>true]);ck($w['staffRequests'][$id][$q]['status']==='approved'&&kf_balance($w,$id)===$before-$price,'approved training charged exactly once');try{kf_staff_request_reply($w,$id,['id'=>$q,'accept'=>true]);throw new RuntimeException('duplicate approval');}catch(DomainException $e){}ck(kf_balance($w,$id)===$before-$price,'duplicate no charge');$p=array_values(array_filter(kf_roster($w,$id),fn($p)=>kf_can_sell(kf_roster($w,$id),$p)&&!kf_injured($w,$id,$p['id'])))[0];$price=kf_human_listing_price($w,['player'=>$p,'mode'=>'sale','term'=>10]);kf_staff_request_add($w,$id,'sell',['player'=>$p['id']],$p['name'],$price,'Тест');$q=array_key_last($w['staffRequests'][$id]);kf_staff_request_reply($w,$id,['id'=>$q,'accept'=>false]);ck(empty($w['outgoingListings'])&&$w['staffRequests'][$id][$q]['status']==='declined','decline does not list');ck(kf_store_public($w,'other')['staffRequests']===[],'private approvals');echo "PASS staff approvals, consent, single charge and privacy\n";
 
 kf_staff_request_add($w,$id,'buy',['player'=>'not-available','mode'=>'world'],'Тест покупки',100,'Тест');$q=array_key_last($w['staffRequests'][$id]);$w['staffRequests'][$id][$q]['expires']=kf_clock($w);$w['clubs'][$id]['clubManager']['enabled']=false;kf_staff_request_tick($w);ck($w['staffRequests'][$id][$q]['status']==='expired','expired status persisted');echo "PASS staff request expiration\\n";
 
-$w=kf_init('coaching-test');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'701',$id);$w['wallets'][$id]=15000;ck(!kf_sport_staff($w,$id,false),'manual without coach');kf_deliver($w,$id,'coach-main-red');ck(kf_sport_staff($w,$id,false)['source']==='coach','manager can hire coach');kf_deliver($w,$id,'coach-main-platinum');kf_deliver($w,$id,'coach-youth-green');ck(kf_sport_staff($w,$id,true)['source']==='coach','separate youth coach');try{kf_staff_task_set($w,$id,['role'=>'main','task'=>'attack']);throw new RuntimeException('manager assigned president task');}catch(DomainException $e){}kf_become_president($w,$id,['price'=>kf_president_price($w)]);kf_deliver($w,$id,'club-manager-red');kf_staff_task_set($w,$id,['role'=>'main','task'=>'defense']);kf_staff_task_set($w,$id,['role'=>'manager','task'=>'budget']);kf_staff_prepare($w,$id,false,'kf-5-02','coach-test');ck($w['tactics'][$id]['style']==='defense'&&count($w['tactics'][$id]['lineup'])===11,'coach follows task');ck(isset($w['clubs'][$id]['coaches']['main']['report'])&&!isset($w['clubs'][$id]['clubManager']['report']),'coach takes priority');kf_coach_toggle($w,$id,['team'=>'main','enabled'=>false]);ck(!kf_sport_staff($w,$id,false),'disabled coach manual');unset($w['clubs'][$id]['coaches']['main']);ck(kf_sport_staff($w,$id,false)['source']==='manager','manager fallback');$price=$w['shop']['coach-main-red']['price'];kf_staff_request_add($w,$id,'hire-main',['product'=>'coach-main-red'],'Тренер',$price,'Тест');$key=array_key_last($w['staffRequests'][$id]);$balance=kf_balance($w,$id);kf_staff_request_reply($w,$id,['id'=>$key,'accept'=>true]);ck($w['staffRequests'][$id][$key]['status']==='approved'&&kf_balance($w,$id)===$balance-$price,'approved coach hire');echo "PASS coaches, owner permissions, delegation, tasks and approved hiring\n";
+$w=kf_init('coaching-test');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'701',$id);$w['wallets'][$id]=15000;ck(!kf_sport_staff($w,$id,false),'manual without coach');kf_deliver($w,$id,'coach-main-red');ck(kf_sport_staff($w,$id,false)['source']==='coach','manager can hire coach');kf_deliver($w,$id,'coach-main-platinum');kf_deliver($w,$id,'coach-youth-green');ck(kf_sport_staff($w,$id,true)['source']==='coach','separate youth coach');try{kf_staff_task_set($w,$id,['role'=>'main','task'=>'attack']);throw new RuntimeException('manager assigned president task');}catch(DomainException $e){}kf_become_president($w,$id,['price'=>kf_president_price($w)]);kf_deliver($w,$id,'club-manager-red');kf_staff_task_set($w,$id,['role'=>'main','task'=>'defense']);kf_staff_task_set($w,$id,['role'=>'manager','task'=>'budget']);kf_staff_prepare($w,$id,false,'kf-5-02','coach-test');ck($w['tactics'][$id]['style']==='defense'&&count($w['tactics'][$id]['lineup'])===11,'coach follows task');ck(isset($w['clubs'][$id]['coaches']['main']['report'])&&!isset($w['clubs'][$id]['clubManager']['report']),'coach takes priority');kf_coach_toggle($w,$id,['team'=>'main','enabled'=>false]);ck(!kf_sport_staff($w,$id,false),'disabled coach manual');unset($w['clubs'][$id]['coaches']['main']);ck(!kf_sport_staff($w,$id,false),'no manager fallback to automatic coaching');$price=$w['shop']['coach-main-red']['price'];kf_staff_request_add($w,$id,'hire-main',['product'=>'coach-main-red'],'Тренер',$price,'Тест');$key=array_key_last($w['staffRequests'][$id]);$balance=kf_balance($w,$id);kf_staff_request_reply($w,$id,['id'=>$key,'accept'=>true]);ck($w['staffRequests'][$id][$key]['status']==='approved'&&kf_balance($w,$id)===$balance-$price,'approved coach hire');echo "PASS coaches, owner permissions, delegation, tasks and approved hiring\n";
 
 $session=['uid'=>'42','csrf'=>str_repeat('a',64)];ck(kf_member_session_valid($session,1000)&&$session['issuedAt']===1000,'legacy session adopts issue time');ck(kf_member_session_valid($session,1000+604799),'session valid until expiry');ck(!kf_member_session_valid($session,1000+604800)&&$session===[],'expired session cleared');$session=['uid'=>'42','csrf'=>'invalid'];ck(!kf_member_session_valid($session,1000)&&$session===[],'malformed session rejected');
 $w=kf_init('approval-security');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';$b='kf-5-02';kf_claim($w,'901',$a);kf_claim($w,'902',$b);foreach([$a,$b] as $id){$w['wallets'][$id]=10000;kf_become_president($w,$id,['price'=>kf_president_price($w)]);}
@@ -163,13 +163,13 @@ for($i=0;$i<5;$i++){
 $high=kf_stadium_attendance($winning,$id,kf_rows($winning,5));$low=kf_stadium_attendance($losing,$id,kf_rows($losing,5));
 ck($high['attendance']===7000&&$high['income']>$low['income'],'winning table leader fills the stadium');
 
-$p=kf_star_catalog($w)[0];$base=$p['price'];$before=kf_balance($w,$id);$counter=null;
+$stars=kf_star_catalog($w);$p=current(array_filter($stars,fn($p)=>kf_rand($w['seed'].'|'.$id.'|'.$p['id'].'|extra-terms',100)<min(80,max(12,26+kf_player_interest($w,$id,$p)['gap']))));$base=$p['price'];$before=kf_balance($w,$id);$counter=null;
 for($i=0;$i<2;$i++){
  try{kf_market_consider($w,$id,$p,null,$base,$base);throw new RuntimeException('low bid accepted');}
  catch(KFMarketRefusal $e){$counter=kf_market_record_refusal($w,$e);}
  ck(($i===0)===($counter===null)&&kf_balance($w,$id)===$before,'counter arrives after the second refusal without charge');
 }
-try{kf_market_consider($w,$id,$p,null,$base*3,$base);throw new RuntimeException('counter bypass');}catch(DomainException $e){}
+try{kf_market_consider($w,$id,$p,null,$counter['price'],$base);throw new RuntimeException('counter bypass');}catch(DomainException $e){}
 ck(kf_market_public($w,$uid)['counters'][$p['id']]['condition']===$counter,'fixed terms survive market refresh');
 ck(!$counter['met'],'counter begins with an achievable unmet condition');
 if($counter['kind']==='medical')kf_medical($w,$id,['mode'=>'hire','staff'=>$counter['target']]);
@@ -409,3 +409,62 @@ $rate=kf_economy($pxw)['salaryPerKC'];$price=$pxw['shop']['manager-initials-serv
 kf_profile_purchase($pxw,$pu,['product'=>'manager-initials-service','expectedPrice'=>$price,'rate'=>$rate,'initials'=>'Test Manager']);
 ck($pxw['managers'][$pu]['profileInitials']==='Test Manager'&&$pxw['managers'][$pu]['wallet']===$before-$price*$rate,'personal purchase without club');
 echo "PASS admin specialty XP and personal profile purchase\n";
+
+
+function kf_test_club_operations_231(): void {
+ $need=static function(bool $value,string $label){if(!$value)throw new RuntimeException('Club operations: '.$label);};
+ $reject=static function(callable $fn)use($need){try{$fn();}catch(DomainException $e){return;}$need(false,'rejected action accepted');};
+ $w=kf_init('club-operations-231');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';$b='kf-5-02';$uid='602';
+ kf_claim($w,$uid,$a);$w['clubs'][$a]['president']=true;$w['wallets'][$a]=20000;
+ $ps=kf_roster($w,$a);$y=kf_youth_roster($w,$a);
+ $added=$ps[10];$added['id']='test-reserve';$added['rating']=30;$added['potential']=80;$added['skills']['passing']=30;
+ $added['position']='ПЗ';$added['age']=20;$added['aggression']=65;$w['extraPlayers'][$a][]=$added;
+ $w['inventory'][$a]=['logos'=>1,'kits'=>[],'services'=>['rename'=>1]];
+ $main=kf_roster($w,$a);
+ kf_crest_change($w,$a,['mode'=>'standard','color'=>'#237348']);
+ kf_apply_service($w,$a,['type'=>'rename','name'=>'Тест Резерв']);
+ $need(kf_roster($w,$a)===$main&&kf_youth_roster($w,$a)===$y,'rename and crest keep complete rosters');
+ $reject(fn()=>kf_squad_move($w,$a,['player'=>'test-reserve'],true));
+ $need(array_column(kf_reserve_players($w,$a),'id')===['test-reserve'],'overflow reserve');
+ kf_deliver($w,$a,'coach-reserve-red');
+ kf_staff_prepare($w,$a,false,$b,'match-prep');kf_staff_prepare($w,$a,false,$b,'match-prep');
+ $need(kf_market_player($w,$a,'test-reserve')['skills']['passing']===31,'reserve trained exactly once');
+ kf_deliver($w,$a,'psychologist-red');kf_deliver($w,$a,'psychologist-gold');
+ $need(kf_market_player($w,$a,'test-reserve')['aggression']===61,'combined psychology applied at hire');
+ $w['calendar']=kf_calendar_state($w);$w['calendar']['day']=3;
+ kf_staff_prepare($w,$a,false,$b,'next-prep');kf_staff_prepare($w,$a,false,$b,'next-prep');
+ $need(kf_market_player($w,$a,'test-reserve')['aggression']===57,'combined psychology once per match day');
+ $reject(fn()=>kf_deliver($w,$a,'psychologist-red'));
+ kf_deliver($w,$a,'club-manager-gold');$before=$w;
+ kf_staff_request_tick($w);$need($w===$before,'manager waits for assignment');
+ kf_manager_assignment($w,$a,$uid,['task'=>'finance']);
+ $need(count($w['managers'][$uid]['mail'])===count($before['managers'][$uid]['mail'])+1,'finance sent to mail');
+ $cash=kf_balance($w,$a);
+ kf_manager_assignment($w,$a,$uid,['task'=>'recruit','position'=>'НАП','minimum'=>35,'budget'=>min(10000,$cash)]);
+ $offer=kf_store_public($w,$uid)['staffRequests'][0];
+ $need($offer['profile']['position']==='НАП'&&$offer['profile']['rating']>=35&&kf_balance($w,$a)===$cash,'candidate filtered, no spending');
+ $need(kf_store_public($w,'outsider')['staffRequests']===[],'candidate private to president');
+ $candidate=['id'=>'test-prospect','name'=>'Юный игрок'];
+ $w['scoutMissions'][$uid]['test-report']=['club'=>$a,'status'=>'ready','players'=>[['player'=>$candidate,'signed'=>false,'price'=>100,'terms'=>['state'=>'waiting','replyDay'=>4]]]];
+ kf_scout_decline($w,$uid,$a,['mission'=>'test-report','player'=>'test-prospect']);
+ $need($w['scoutMissions'][$uid]['test-report']['players'][0]['terms']['state']==='declined','scout candidate declined');
+ unset($w['scoutMissions']);
+ $forward=array_values(array_filter(kf_roster($w,$a),fn($p)=>$p['position']==='НАП'&&!in_array($p['id'],kf_live_line($w,$a),true)))[0];
+ kf_playing_time_stamp($w,$a,$forward['id'],'rotation');
+ $w['competitiveGames'][$a]=0;$need(in_array($forward['id'],kf_live_line($w,$a),true),'promised rotation starts scheduled turn');
+ $w['competitiveGames'][$a]=1;$need(!in_array($forward['id'],kf_live_line($w,$a),true),'rotation alternate turn');
+ $strong=kf_lineup_rating($w,$a);$w['cardBans'][$forward['id']]='red';$w['competitiveGames'][$a]=0;
+ $need(!in_array($forward['id'],kf_live_line($w,$a),true)&&$strong>0,'promise never overrides suspension');
+ kf_start($w,['type'=>'league','label'=>'Проверка','pairs'=>[[$a,$b]],'byes'=>[]],1000);
+ $w['event']['scheduled']=true;kf_scheduled_ready($w,1000);
+ $fast=$live=$w;$event=$w['event']['id'];
+ kf_ready($fast,$uid,$event,'balanced',1001,'quick');
+ kf_ready($live,$uid,$event,'balanced',1001,'normal');kf_live_tick($live,1072);
+ $q=$fast['event']['matches'][0];$l=$live['event']['matches'][0];
+ $need([$q['hg'],$q['ag'],$q['report']['goals'],$q['report']['cards']]===[$l['hg'],$l['ag'],$l['report']['goals'],$l['report']['cards']],'quick and live determinism');
+ $multi=$w;$multi['event']['matches'][0]['humans']=[$a,$b];
+ $reject(fn()=>kf_ready($multi,$uid,$event,'balanced',1001,'quick'));
+ echo "PASS roster identity, strict U19 age, reserve, psychology, instructions, scouting decline, playing time and quick simulation\n";
+}
+kf_test_club_operations_231();
+

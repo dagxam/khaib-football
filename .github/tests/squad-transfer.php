@@ -6,7 +6,7 @@ function kf_test_squad_move(): void {
  $check=static function(bool $v,string $why){if(!$v)throw new RuntimeException('Squad move: '.$why);};
  $w=kf_init('academy-roundtrip');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';$uid='7126';kf_claim($w,$uid,$id);
  $w['clubs'][$id]['profession']='coach';
- $ps=kf_youth_roster($w,$id);$p=$ps[0];$p['age']=20;$pid=$p['id'];$p['scoutContract']=['seasons'=>3,'untilSeason'=>$w['season']+3];
+ $ps=kf_youth_roster($w,$id);$p=$ps[0];$p['age']=19;$pid=$p['id'];$p['scoutContract']=['seasons'=>3,'untilSeason'=>$w['season']+3];
  $ps[0]=$p;kf_save_roster($w,$id,$ps,true);
  $line=array_column(array_map(fn($i)=>$ps[$i],[0,3,4,5,6,11,12,13,14,19,20]),'id');
  $w['youthTactics'][$id]=['formation'=>'4-4-2','lineup'=>$line,'style'=>'defense'];
@@ -25,7 +25,7 @@ function kf_test_squad_move(): void {
   throw new RuntimeException('Expected blocked move');
  };
  $expect($w,$pid,false);$expect($w,'foreign-player');
- $copy=$w;$copy['rosterOverrides'][$id][23]['age']=21;$expect($copy,$pid);
+ $copy=$w;$copy['rosterOverrides'][$id][23]['age']=20;$expect($copy,$pid);
  $copy=$w;$copy['playerLoans'][$pid]=['from'=>'kf-5-02','to'=>$id];$expect($copy,$pid);
  $copy=$w;$copy['outgoingListings'][]=['status'=>'open','player'=>$p];$expect($copy,$pid);
  $copy=$w;$copy['event']=['matches'=>[['hg'=>null,'live'=>[],'home'=>$id,'away'=>'kf-5-02']]];$expect($copy,$pid);

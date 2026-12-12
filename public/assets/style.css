@@ -3115,3 +3115,47 @@ body.kf-free-career .kf-personal-shop .kf-profile-card{gap:var(--kf-desk-gap)}
 html:has(#shared-career-window[open][data-view="manager"]){overflow:hidden;scrollbar-gutter:auto}
 .shared-career-window[data-view="manager"] .manager-console.career-profile .manager-hero{padding:clamp(10px,1vw,18px)}
 .shared-career-window[data-view="manager"] .manager-console.career-profile .manager-identity{align-content:center}
+
+/* Full-window correspondence */
+.online-world dialog#store-dialog.career-mail-dialog[data-priority]{
+ box-sizing:border-box;width:min(95vw,1720px);height:91dvh;max-width:calc(100vw - 20px);
+ max-height:calc(100dvh - 20px);padding:0;overflow:hidden;
+}
+.online-world dialog.career-mail-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.career-mail-dialog .career-mail-letter{display:flex;flex-direction:column;align-items:flex-start;overflow:auto;overscroll-behavior:contain}
+.career-mail-dialog .career-mail-fulltext{width:100%;max-width:94ch;font-size:clamp(14px,1.05vw,19px)}
+.career-mail-dialog .career-mail-dialog-footer{padding:10px clamp(12px,2.1vw,30px)}
+.kf-mail-actions{display:grid;gap:8px;align-self:stretch;border-top:1px solid #405f4c;padding-top:14px}
+.kf-clear-mail{white-space:nowrap;align-self:center}
+.kf-fixture-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+.kf-playing-time{display:flex!important;align-items:center;gap:9px;padding:8px 10px;border:1px solid #687c4d;border-radius:8px;color:#dcf4bb;background:#253922}
+.kf-playing-time input[type=checkbox]{width:18px;height:18px;accent-color:#b6f66c;flex:none}
+.kf-approval-profile{background:#1b332a;border:1px solid #456c51;border-radius:10px;padding:9px 11px}
+.kf-approval-profile>summary{display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none}
+.kf-approval-profile>summary>span:nth-child(2){display:grid;gap:3px;flex:1}
+.kf-approval-profile[open] .kf-approval-chevron{transform:rotate(90deg)}
+.kf-approval-profile .market-online-skills{margin-top:10px}
+.kf-assignment-header,.kf-reserve-row{display:flex;align-items:center;gap:9px}
+.kf-assignment-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kf-reserve-row{padding:7px;background:#22392d;border-radius:6px}
+.kf-reserve-row>b{margin-left:auto}
+.online-world dialog#store-dialog.kf-crest-wide{width:min(94vw,1450px)!important;max-width:95vw;max-height:92dvh}
+.kf-crest-wide .store-form{gap:9px}
+.kf-crest-wide .manager-crest-editor{grid-template-columns:minmax(180px,23%) minmax(0,1fr);align-items:start}
+.kf-crest-wide .manager-crest-preview{position:static;min-height:180px;padding:10px}
+.kf-crest-wide .kf-crest-area[hidden],.kf-crest-wide [hidden]{display:none!important}
+.kf-segmented{display:flex;gap:5px;padding:4px;background:#152b23;border:1px solid #3e604d;border-radius:9px}
+.kf-segmented>button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-width:0}
+.kf-segmented>button[aria-pressed=true]{background:#b6f66c;color:#152219;border-color:#b6f66c}
+.kf-crest-wide .creator-shape-options,.kf-crest-wide .creator-pattern-options{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}
+.kf-crest-wide .creator-option{min-height:47px}
+.kf-crest-wide .creator-option .kf-generated-crest{width:32px;height:32px}
+@media(max-width:680px){
+ .kf-crest-wide .manager-crest-editor{grid-template-columns:1fr}
+ .kf-crest-wide .manager-crest-preview{min-height:84px}
+ .kf-assignment-fields{grid-template-columns:1fr}
+ .online-world dialog#store-dialog.career-mail-dialog[data-priority]{width:calc(100vw - 16px);height:calc(100dvh - 16px)}
+}
+
+.kf-crest-wide .creator-color .creator-swatch{aspect-ratio:auto;height:clamp(22px,3.8dvh,36px)}
+.kf-crest-wide .creator-color-head input[type=color]{width:46px;min-height:30px}

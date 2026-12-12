@@ -49,7 +49,7 @@ function kf_test_auto_clubs(): void {
  }
  $check($high>$count*.57&&$low>0&&$draws>0&&$yellow>$red&&$red>0,'stronger team usually wins, upsets and cards remain');
  echo "PASS 400 two-half fixtures with alternating venues, 70 vs 55: $high wins, $draws draws, $low losses; $yellow yellow, $red red\n";
- $copy=$w;$copy['wallets'][$b]=20000;$p=kf_roster($copy,$a)[6];$pid=$p['id'];$quote=kf_transfer_quote($p,$copy);
+ $copy=$w;$copy['wallets'][$b]=20000;$p=current(array_filter(kf_roster($copy,$a),function($p)use($copy,$a,$b){$i=kf_player_interest($copy,$b,$p,$a);return $i['factor']>114&&kf_can_sell(kf_roster($copy,$a),$p)&&kf_rand($copy['seed'].'|'.$b.'|'.$p['id'].'|extra-terms',100)<min(80,max(12,26+$i['gap']));}));$check(is_array($p),'a player willing to negotiate terms');$pid=$p['id'];$quote=kf_transfer_quote($p,$copy);
  $offer=['seller'=>$a,'player'=>$pid,'price'=>(int)ceil($quote*.8),'day'=>kf_clock($copy),'season'=>$copy['season'],'tries'=>0,'due'=>kf_clock($copy)];
  $before=kf_balance($copy,$b);kf_auto_bid($copy,$b,$offer);
  $check(kf_balance($copy,$b)===$before&&kf_auto_progress($copy,$b)['refusals']===1,'refusal does not debit funds');
