@@ -114,3 +114,5 @@ a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriori
 
 {a.ok(j.includes('root.dataset.section=freeProfileSection'));a.ok(css.includes('height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden'));a.ok(css.includes('grid-template-rows:auto minmax(0,1fr) auto'));a.ok(css.includes('.kf-profile-panel{min-height:0;overflow:auto'));a.ok(css.includes('@media(max-height:460px)'));console.log('PASS viewport-fitted free career profile with accessible inner overflow');}
 
+
+{const mine=j.slice(j.indexOf('function myTransfersPanel()'),j.indexOf("document.addEventListener('pointerdown'",j.indexOf('function myTransfersPanel()')));a.ok(mine.includes("filter(l=>l.status==='open')"));a.ok(mine.includes('myTransferLoanDetails(l)'));a.ok(mine.includes('marketViewSwitch(grid)'));a.ok(css.includes('.my-active-transfer-card'));console.log('PASS unified outgoing transfer cards and current loans');}

@@ -3227,3 +3227,14 @@ html:has(.shared-career-window[open]:is([data-view="inbox"],[data-view="inbox-hi
  .kf-deals-head h2{font-size:16px}
 }
 
+
+/* My transfers share the compact market layout, with live rental status. */
+.market-page-view .my-active-transfer-grid .my-active-transfer-card{min-width:0;align-content:start}
+.my-active-transfer-card .market-human-source{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px}
+.my-active-transfer-card .my-transfer-type{font-size:10px;white-space:normal;line-height:1.2}
+.my-active-transfer-card .market-human-details{display:grid;gap:5px;min-width:0}
+.my-active-transfer-card .market-human-details>.button{min-height:28px;padding:4px 8px;font-size:11px}
+.my-active-transfer-card .my-loan-remaining{font-size:13px;color:#a8d7ff}
+.my-active-transfer-card .market-human-foot>.button{font-size:11px;white-space:normal;min-height:32px;padding:5px 8px}
+.my-active-transfer-card[data-status=loan]{border-color:#6b95b6}
+.my-active-transfer-grid .market-human-source .online-club{min-width:0}
