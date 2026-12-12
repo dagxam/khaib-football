@@ -2411,6 +2411,7 @@ function extraPanel(){content.append(tournamentHero('Турниры','Кубки
  for(const e of [...t.stages].reverse()){const d=node('details','tournament-result');d.append(node('summary','',e.label));for(const m of e.matches)d.append(match(m));box.append(d);}content.append(box);}
 function careerAllowedLevels(){return world?.careerDivisions||[5];}
 
+const staffRank={red:1,silver:2,green:2,gold:3,platinum:4},staffTierLabels={red:'RED',silver:'SILVER',green:'GREEN',gold:'GOLD',platinum:'PLATINUM'};
 function presidentBoardApprovals(root){
  const pending=(world.store.leadership?.requests||[]).filter(q=>q.canReply);
  if(!pending.length)return;
