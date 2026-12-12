@@ -987,7 +987,12 @@ function kf_contract_request(array &$w,string $id,string $action,array $v,bool $
  if($kind==='buy'&&($approved||$action==='accepted-transfer'||($player!==null&&!empty($w['marketNegotiations'][$id][$player]['acceptedDay'])))){
   $q['approved']=$approved;$q['status']='ready';$q['due']=$day;$q['expires']=$day+6;
  }
- if($action==='accepted-transfer')$w['transferOffers'][$d['id']]['status']='contract';if(in_array($action,['human-listing-buy','outgoing-sale'],true))$w['outgoingListings'][$d['id']]['status']='contract';
+ if($action==='accepted-transfer'){
+  $offer=&$w['transferOffers'][$d['id']];$offer['status']='contract';
+  kf_club_read_mail($w,$offer['seller'],fn($m)=>$m['id']==='transfer-'.$d['id']);
+  unset($offer);
+ }
+ if(in_array($action,['human-listing-buy','outgoing-sale'],true))$w['outgoingListings'][$d['id']]['status']='contract';
  $items=$w['pendingContracts'][$id]??[];$items[$ref]=$q;foreach($items as $old=>$row)if(count($items)>60&&!kf_contract_active($row))unset($items[$old]);$w['pendingContracts'][$id]=$items;
  if($q['status']==='ready'){kf_calendar_mail($w,$id,'contract-ready-'.$ref,'Контракт готов к подписанию',$name.' · Трансферы → Контракты. До подписания KC не списываются.');return $ref;}
  kf_calendar_mail($w,$id,'contract-start-'.$ref,'Переговоры начаты',$name.' · подписание в игровой день '.$due.'. До подписания KC не списываются.');return $ref;
@@ -999,7 +1004,7 @@ function kf_contract_close(array &$w,string $id,string $key,string $status,?stri
  if($status==='signed')return;$d=$q['data'];if($q['action']==='accepted-transfer'&&($w['transferOffers'][$d['id']]['status']??null)==='contract')$w['transferOffers'][$d['id']]['status']='closed';
  if(in_array($q['action'],['outgoing-sale','human-listing-buy'],true)&&($w['outgoingListings'][$d['id']]['status']??null)==='contract'){$l=$w['outgoingListings'][$d['id']];$w['outgoingListings'][$d['id']]['status']=$q['action']==='human-listing-buy'&&$l['dueDay']>kf_clock($w)&&($w['clubs'][$l['seller']]['owner']??null)!==null?'open':'cancelled';}
 }
-function kf_contract_tick(array &$w): bool {$changed=false;$day=kf_clock($w);foreach($w['pendingContracts']??[] as $id=>$items)foreach($items as $key=>$q){if(!kf_contract_active($q))continue;if(($w['clubs'][$id]['owner']??null)!==$q['owner']||$q['expires']<=$day){kf_contract_close($w,$id,$key,'expired');$changed=true;continue;}if($q['status']==='waiting'&&$day>=$q['due']){$w['pendingContracts'][$id][$key]['status']='ready';kf_calendar_mail($w,$id,'contract-ready-'.$key,'Контракт готов к подписанию',$q['name'].' · открой раздел контрактов.');$changed=true;}}return $changed;}
+function kf_contract_tick(array &$w): bool {$changed=false;$day=kf_clock($w);foreach($w['pendingContracts']??[] as $id=>$items)foreach($items as $key=>$q){if(!kf_contract_active($q))continue;if(($w['clubs'][$id]['owner']??null)!==$q['owner']||$q['expires']<=$day){kf_contract_close($w,$id,$key,'expired');$changed=true;continue;}if($q['status']==='waiting'&&$day>=$q['due']){$w['pendingContracts'][$id][$key]['status']='ready';kf_club_read_mail($w,$id,fn($m)=>in_array($m['id'],['contract-start-'.$key,'employee-proposal-'.$key],true));kf_calendar_mail($w,$id,'contract-ready-'.$key,'Контракт готов к подписанию',$q['name'].' · открой раздел контрактов.');$changed=true;}}return $changed;}
 function kf_contract_sign(array &$w,string $id,array $v): void {
  $key=$v['id']??null;$accept=$v['accept']??null;if(!is_string($key)||!is_bool($accept))throw new DomainException('Некорректное решение.');$q=$w['pendingContracts'][$id][$key]??null;if(!$q||!kf_contract_active($q)||$q['owner']!==($w['clubs'][$id]['owner']??null)||$q['expires']<=kf_clock($w))throw new DomainException('Контракт недоступен.');
  if(!$accept){kf_contract_close($w,$id,$key,'declined');return;}if($q['status']!=='ready'||kf_clock($w)<$q['due'])throw new DomainException('Переговоры ещё не завершены.');if(kf_club_live($w,$id))throw new DomainException('Сначала заверши матч.');
