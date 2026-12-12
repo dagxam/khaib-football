@@ -116,3 +116,5 @@ a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriori
 
 
 {const mine=j.slice(j.indexOf('function myTransfersPanel()'),j.indexOf("document.addEventListener('pointerdown'",j.indexOf('function myTransfersPanel()')));a.ok(mine.includes("filter(l=>l.status==='open')"));a.ok(mine.includes('myTransferLoanDetails(l)'));a.ok(mine.includes('marketViewSwitch(grid)'));a.ok(css.includes('.my-active-transfer-card'));console.log('PASS unified outgoing transfer cards and current loans');}
+
+{const toolbar=j.slice(j.indexOf('function restoredClubHome(target=content)'),j.indexOf("const grid=node('div','restored-dash-grid')",j.indexOf('function restoredClubHome(target=content)')));a.ok(toolbar.includes("node('div','restored-team-tabs')"));a.ok(toolbar.includes("node('div','restored-team-notices')"));a.ok(toolbar.includes('transferDecisionButton(notices)'));a.ok(toolbar.includes('bar.append(sw,notices)'));a.ok(!toolbar.includes("'Основной состав'"));a.ok(css.includes('.restored-team-switch>.restored-team-notices:empty'));console.log('PASS left team tabs and right-aligned unified dashboard notices');}

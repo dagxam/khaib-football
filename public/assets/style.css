@@ -3238,3 +3238,16 @@ html:has(.shared-career-window[open]:is([data-view="inbox"],[data-view="inbox-hi
 .my-active-transfer-card .market-human-foot>.button{font-size:11px;white-space:normal;min-height:32px;padding:5px 8px}
 .my-active-transfer-card[data-status=loan]{border-color:#6b95b6}
 .my-active-transfer-grid .market-human-source .online-club{min-width:0}
+
+/* Dashboard toolbar: team selection on the left, all actionable notices on the right. */
+.restored-team-switch{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-width:0}
+.restored-team-switch>.restored-team-tabs{display:flex;align-items:center;justify-content:flex-start;flex:0 0 auto;gap:6px;max-width:100%;flex-wrap:wrap}
+.restored-team-switch>.restored-team-notices{display:flex;align-items:center;justify-content:flex-end;flex:1 1 auto;gap:6px;min-width:0;margin-inline-start:auto;flex-wrap:wrap}
+.restored-team-switch>.restored-team-notices:empty{display:none}
+.restored-team-switch>.restored-team-notices>.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:clamp(34px,4.6dvh,48px);border:1px solid #658955;border-radius:8px;background:#233a2b;white-space:normal;text-align:left}
+.restored-team-notices>.button>.store-tile-icon{flex:0 0 auto}
+.restored-team-notices>.button>span{min-width:0}
+.restored-team-notices>.button>b{flex:none}
+.restored-team-notices>.youth-graduate-notice{border-color:#658955!important;color:#edf5e9!important}
+.restored-team-notices>.youth-graduate-notice:hover,.restored-team-notices>.button:hover{background:#324e34;border-color:#b6f66c!important}
+@media(max-width:600px){.restored-team-switch>.restored-team-notices{flex:1 1 100%;justify-content:flex-end}.restored-team-switch>.restored-team-notices>.button{min-height:40px}}
