@@ -3373,3 +3373,19 @@ dialog.entry-citizenship-dialog{box-sizing:border-box;width:min(76vw,850px);max-
 .entry-citizenship-count{margin:0;color:#a8c0c3;font-size:12px}
 @media(max-width:900px){.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){dialog.entry-citizenship-dialog{width:96vw;max-height:90dvh}.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.career-entry-page .entry-citizenship-trigger{font-size:16px}.entry-citizenship-body .scout-country{min-height:44px}}
+
+
+/* Complete citizenship catalogue: compact paginated flag cards. */
+.entry-citizenship-dialog .entry-country-more{grid-column:1/-1;min-height:44px;background:linear-gradient(120deg,#304b42,#263a4b);border-color:#698b78;display:flex;justify-content:flex-start;gap:12px;padding:8px 12px}
+.entry-citizenship-dialog .entry-country-more>.scout-country-text{flex:1}
+.entry-citizenship-dialog .entry-country-more>span:last-child{color:#b6f66c;font-size:20px}
+.entry-citizenship-tools,.entry-citizenship-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.entry-citizenship-tools>.button,.entry-citizenship-pager>.button{min-height:34px;padding:5px 12px;white-space:nowrap;font-size:12px}
+.entry-citizenship-tools .entry-citizenship-count{margin-left:auto}
+.entry-citizenship-pager{border-top:1px solid #405b58;padding-top:8px}
+.entry-citizenship-pager>span{font-size:12px;color:#c7d9d4;font-variant-numeric:tabular-nums}
+.entry-citizenship-pager>.button:disabled{opacity:.35;cursor:default}
+.entry-citizenship-body .scout-country-text strong{font-size:clamp(11px,1vw,15px)}
+.entry-citizenship-body .scout-country-text small{color:#9fb9bc}
+@media(min-width:901px){.entry-citizenship-body .scout-country-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:700px){.entry-citizenship-body .scout-country{min-height:40px;padding:5px 7px}.entry-citizenship-body{gap:7px}.entry-citizenship-dialog-head{padding-block:9px}}
