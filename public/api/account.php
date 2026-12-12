@@ -29,7 +29,7 @@ function account(PDO $db): array {
  if(empty($_SESSION['uid']))fail(401,'Войди в игру.');
  $q=$db->prepare('SELECT id,login,career_json,revision FROM kf_accounts WHERE id=?');$q->execute([$_SESSION['uid']]);$a=$q->fetch();if(!$a)fail(401,'Войди в игру.');return $a;
 }
-function userData(array $a): array {$career=json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR);if(is_array($career['manager']??null)){$career['manager']['coachAttributes']=kf_coach_attributes($career['manager']['coachAttributes']??null);}return ['id'=>(string)$a['id'],'login'=>$a['login'],'revision'=>(int)$a['revision'],'career'=>$career];}
+function userData(array $a): array {$career=json_decode($a['career_json'],true,512,JSON_THROW_ON_ERROR);if(is_array($career['manager']??null)){$career['manager']['coachAttributes']=kf_coach_initial($career['manager']['coachAttributes']??null);}return ['id'=>(string)$a['id'],'login'=>$a['login'],'revision'=>(int)$a['revision'],'career'=>$career];}
 function establish(string $id): void {if(!session_regenerate_id(true))fail(503,'Не удалось создать защищённую сессию.');$_SESSION=['uid'=>$id,'csrf'=>bin2hex(random_bytes(32)),'issuedAt'=>time()];}
 $action=$_GET['action']??'health';
 if($action==='health'&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'){

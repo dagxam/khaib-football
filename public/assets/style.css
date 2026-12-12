@@ -3477,3 +3477,6 @@ dialog.kf-coach-attribute-editor{width:min(72vw,920px)}
 .kf-attribute-rating .kf-specialty-progress{height:7px}
 .kf-specialty-dialog-skill>div{flex:1}
 @media(max-width:650px){dialog.kf-coach-attribute-editor{width:95vw}.kf-attribute-rows{grid-template-columns:1fr}.kf-attribute-actions>.button{flex:1}}
+
+/* Shared XP balance and individual skill purchases. */
+.kf-profile-xp-balance{grid-column:1/-1;display:flex;align-items:center;gap:7px;padding:4px 8px;border:1px solid #5b8254;border-radius:8px;background:#172e24;color:#c4edaa;font-size:12px}.kf-profile-xp-balance strong{margin-left:auto;color:#b6f66c;font-variant-numeric:tabular-nums}.kf-profile-xp-balance .store-tile-icon{width:20px;height:20px}.kf-xp-upgrade-actions{display:flex;gap:5px;margin-top:4px}.kf-xp-upgrade-actions .button{flex:1;min-width:0;min-height:32px;padding:4px;color:var(--role-accent);border-color:#50704f}.kf-xp-upgrade-actions .button:disabled{opacity:.42;cursor:default}.kf-role-level strong{font-size:clamp(11px,1vw,15px)}

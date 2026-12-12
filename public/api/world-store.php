@@ -717,6 +717,7 @@ function kf_sport_goal_finish(array &$w,array $tables,array $moves): void {
   $index=array_search($id,array_column($tables[$g['level']],'id'),true);$rank=$index===false?16:$index+1;$next=$moves[$id]??$g['level'];$wins=$index===false?0:(int)($tables[$g['level']][$index]['w']??0);
   $ok=match($g['goal']){'promotion'=>$next<$g['level'],'title'=>$rank===1,'top3'=>$rank<=3,'top8'=>$rank<=8,'survival'=>$next<=$g['level'],'cup'=>(end($w['cup'])['champion']??null)===$id,'wins'=>$wins>=15,default=>false};
   $w['sportGoals'][$id]['status']=$ok?'achieved':'missed';$w['sportGoals'][$id]['rank']=$rank;$w['sportGoals'][$id]['nextLevel']=$next;$w['sportGoals'][$id]['wins']=$wins;
+  if($ok){$coach=$w['employees'][$id]['coach']['uid']??null;$owner=$w['clubs'][$id]['owner']??null;if($coach===null&&$owner!==null&&kf_user_role($w,$id,$owner)==='coach')$coach=$owner;if($coach!==null){kf_manager_ensure($w,$coach);kf_specialty_award($w['managers'][$coach],'coach',50);}}
   kf_calendar_mail($w,$id,'sport-goal-end-'.$w['season'].'-'.$id,'Итоги задачи тренеру',kf_sport_goals()[$g['goal']].' · место '.$rank.' · '.($ok?'Цель выполнена':'Цель не выполнена'));
  }
 }
