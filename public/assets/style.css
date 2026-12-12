@@ -3455,3 +3455,25 @@ dialog.kf-specialty-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1
 @media(max-width:850px){dialog.kf-specialty-dialog{width:94vw}.kf-specialty-dialog-grid,.kf-specialty-dialog-skills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kf-specialty-dialog-identity{grid-template-columns:64px minmax(0,1fr)}.kf-specialty-dialog-identity>.kf-specialty-dialog-metric{grid-column:1/-1}.kf-specialty-dialog-grid,.kf-specialty-dialog-skills{grid-template-columns:1fr}.kf-role-trigger .kf-role-arrow{display:none}.kf-role-trigger .store-tile-icon{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){dialog.kf-specialty-dialog[open]{animation:none}}
+
+/* Balanced coach attributes: registration editor and read-only career ratings. */
+dialog.kf-coach-attribute-editor{width:min(72vw,920px)}
+.kf-attribute-budget{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid #63895b;border-radius:10px;background:#1a3026}
+.kf-attribute-budget strong{color:#b6f66c;font-size:clamp(20px,3dvh,28px);font-variant-numeric:tabular-nums}
+.kf-attribute-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kf-attribute-row{min-width:0;display:grid;gap:10px;padding:clamp(9px,1.5dvh,16px);background:#172e24;border:1px solid #45604d;border-radius:10px}
+.kf-attribute-top{display:flex;align-items:center;gap:8px;min-width:0}
+.kf-attribute-top>div{flex:1;min-width:0;display:grid;gap:4px}
+.kf-attribute-top>strong{font-variant-numeric:tabular-nums;color:#b6f66c;font-size:clamp(18px,2.7dvh,25px)}
+.kf-attribute-top .store-tile-icon{flex:none;color:#b6f66c}
+.kf-attribute-slider{appearance:none;-webkit-appearance:none;display:block;width:100%;height:12px;margin:6px 0;background:linear-gradient(to right,#b6f66c 0 var(--attribute-fill,50%),#0e2018 var(--attribute-fill,50%) 100%);border-radius:8px;cursor:pointer;touch-action:pan-y}
+.kf-attribute-slider::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:#c9ff91;border:2px solid #41613c;box-shadow:0 2px 6px #0006}
+.kf-attribute-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#c9ff91;border:2px solid #41613c}
+.kf-attribute-slider:focus-visible{outline:2px solid #d5ffb2;outline-offset:5px}
+.kf-attribute-actions{display:flex;gap:10px;justify-content:flex-end}
+.kf-attribute-actions>.button{min-height:40px;padding-inline:20px}
+.kf-attribute-rating{display:grid;gap:5px;margin-top:5px;--track-accent:#b6f66c}
+.kf-attribute-rating>strong{color:#b6f66c;font-size:14px;font-variant-numeric:tabular-nums}
+.kf-attribute-rating .kf-specialty-progress{height:7px}
+.kf-specialty-dialog-skill>div{flex:1}
+@media(max-width:650px){dialog.kf-coach-attribute-editor{width:95vw}.kf-attribute-rows{grid-template-columns:1fr}.kf-attribute-actions>.button{flex:1}}

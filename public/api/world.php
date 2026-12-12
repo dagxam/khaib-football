@@ -1892,6 +1892,14 @@ function kf_manager_mail_public(array $m): array {
  kf_specialty_migrate($m);$m['mail']=array_values(array_filter($m['mail']??[],fn($item)=>empty($item['deleted'])));return $m;
 }
 function kf_specialty_role(?string $role): ?string {return $role==='president'?'manager':(in_array($role,['coach','manager'],true)?$role:null);}
+function kf_coach_attributes($input=null): array {
+ $keys=['tactics','preparation','motivation','youth','discipline','analysis'];
+ if($input===null)return array_fill_keys($keys,50);
+ if(!is_array($input)||count($input)!==count($keys))throw new DomainException('Укажи шесть характеристик тренера.');
+ $out=[];foreach($keys as $key){$value=$input[$key]??null;if(!is_int($value)||$value<0||$value>100)throw new DomainException('Характеристики тренера: целые числа от 0 до 100.');$out[$key]=$value;}
+ if(array_sum($out)!==300)throw new DomainException('Общая сумма характеристик тренера должна быть 300.');
+ return $out;
+}
 function kf_specialty_migrate(array &$p,?string $current=null): bool {
  if(isset($p['specialties']))return false;
  $roles=[];$mark=function($r)use(&$roles){if($r=kf_specialty_role(is_string($r)?$r:null))$roles[$r]=true;};
