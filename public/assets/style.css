@@ -3527,8 +3527,8 @@ dialog.kf-coach-attribute-editor{width:min(72vw,920px)}
 
 /* Career identity uses the same layout in and out of a club. */
 body .kf-career-header.kf-profile-hero {
- --avatar-size: clamp(68px,11dvh,100px);
- grid-template-columns: var(--avatar-size) minmax(160px,.65fr) minmax(0,1.35fr);
+ --avatar-size: clamp(64px,9dvh,92px);
+ grid-template-columns: var(--avatar-size) minmax(155px,.62fr) minmax(0,1.38fr);
  align-items: center;
  gap: clamp(10px,1.6vw,22px);
  padding: clamp(12px,1.6vw,22px);
@@ -3538,10 +3538,16 @@ body .kf-career-header.kf-profile-hero {
 .kf-career-header .kf-profile-identity h2 {margin:0;font-size:clamp(20px,2.1vw,30px);line-height:1.12;overflow-wrap:anywhere}
 .kf-career-header .kf-profile-status {padding:3px 9px}
 .kf-career-header .kf-profile-identity .kf-club-crest {width:26px;height:26px}
-.kf-career-header .kf-profile-metrics {grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px;grid-column:auto}
-body .kf-career-header .kf-profile-metric {padding:7px 9px;gap:6px}
-body .kf-career-header .kf-profile-metric strong {font-size:clamp(13px,1.5vw,20px)}
-.kf-career-header .kf-profile-role-buttons {grid-column:1/-1}
+.kf-career-header-data {display:grid;min-width:0;gap:8px}
+.kf-career-header .kf-profile-metrics {grid-template-columns:repeat(var(--profile-stat-count,3),minmax(0,1fr));gap:8px;grid-column:auto}
+body .kf-career-header .kf-profile-metric {padding:9px clamp(7px,1vw,14px);gap:8px;align-items:center}
+.kf-career-header .kf-profile-metric .store-tile-icon {flex:none}
+.kf-career-header .kf-profile-metric small {color:#b4cdb9;font-size:clamp(10px,.8vw,13px);line-height:1.14}
+body .kf-career-header .kf-profile-metric strong {font-size:clamp(15px,1.45vw,23px);line-height:1.2;margin-top:4px;overflow-wrap:normal;white-space:nowrap}
+.kf-career-header .kf-profile-role-buttons {grid-column:auto}
+.restored-header-wallet .header-salary-label {font-size:11px;color:#c5d5c8}
+.restored-header-wallet strong {font-variant-numeric:tabular-nums}
+.finance-mail {margin-top:16px}
 .kf-career-header .kf-role-trigger {min-height:44px}
 dialog.kf-coach-attribute-editor {width:min(94vw,940px)}
 .kf-coach-attribute-editor .kf-attribute-rows {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -3580,7 +3586,12 @@ dialog.kf-coach-attribute-editor {width:min(94vw,940px)}
 .match-bench-hint {line-height:1.25}
 @media(max-width:850px) {
  body .kf-career-header.kf-profile-hero {grid-template-columns:var(--avatar-size) minmax(0,1fr)}
- body .kf-career-header .kf-profile-metrics {grid-column:1/-1}
+ body .kf-career-header .kf-career-header-data {grid-column:1/-1}
+}
+@media(max-width:600px) {
+ body .kf-career-header .kf-profile-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .kf-career-header .kf-profile-metric {padding:7px 8px}
+ .restored-header-wallet .header-salary-label {display:none}
 }
 @media(max-width:760px) {
  .kf-match-with-bench .match-arena {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(80px,1fr) auto}

@@ -117,7 +117,9 @@ function kf_match_staff(array $w,string $id): array {
  $experience=$coach!==null?kf_manager_level($w['managers'][$coach]??[]):$clubLevel;
  $technical=$staff['level']??min(4,1+intdiv($experience-1,3));
  $planning=$manager!==null?kf_manager_level($w['managers'][$manager]??[]):$clubLevel;
- $coachSkills=$staff['staff']['profile']['skills']??(!$youth?($w['managers'][$coach]['skillAttributes']['coach']??[]):[]);
+ $profile=$w['managers'][$coach]??null;
+ if($profile!==null&&!$staff)kf_xp_init($profile);
+ $coachSkills=$staff['staff']['profile']['skills']??($profile['skillAttributes']['coach']??[]);
  $managerStaff=$w['clubs'][$id]['clubManager']??[];
  $managerSkills=!empty($managerStaff['enabled'])?($managerStaff['profile']['skills']??[]):[];
  if(isset($w['employees'][$id]['manager'])||($owner!==null&&in_array(kf_profession($w,$id),['manager','president'],true)&&!$managerSkills)){
@@ -126,7 +128,7 @@ function kf_match_staff(array $w,string $id): array {
  $skillBonus=(
   ($coachSkills['tactics']??0)+($coachSkills['preparation']??0)+($coachSkills['motivation']??0)+($coachSkills['analysis']??0)
  )*.000025+(($managerSkills['personnel']??0)+($managerSkills['transfers']??0))*.000015;
- return [$clubLevel,$technical,$planning,$skillBonus];
+ return [$clubLevel,$technical,$planning,$skillBonus,$coachSkills];
 }
 function kf_team_attributes(array $w,string $id): array {
  static $cache=[];
@@ -890,6 +892,7 @@ function kf_training(array &$w,string $id,array $v,int $coachLevel=0): void {
  $price=$catalog[$course]['price'];$inv=kf_training_inventory($w,$id);$stock=(int)($inv[$course]??0);$teamKey=$youth?'youth':'main';$free=$scope==='team'&&($v['payment']??'')==='free'&&kf_free_sessions($w,$id,$teamKey)>0;
  if($mode==='buy'){$quantity=kf_int($v['quantity']??1,1,100);if($stock+$quantity>100)throw new DomainException('Лимит 100 занятий одного вида.');if(($v['expectedPrice']??null)!==$price)throw new DomainException('Цена изменилась. Обнови окно.');kf_spend($w,$id,$price*$quantity,'Покупка тренировки · '.$course.' × '.$quantity);$inv[$course]=$stock+$quantity;$w['inventory'][$id]['training']=$inv;return;}
  if(kf_club_live($w,$id))throw new DomainException('Сначала заверши текущий матч.');
+ if($scope==='team'&&($v['payment']??null)==='free'&&!$free)throw new DomainException('Бесплатные занятия для этой команды закончились.');
  if(($player===null)!==($scope==='team')||(!$free&&(($v['payment']??null)!=='inventory'||$stock<1)))throw new DomainException('Сначала купи занятие в магазине.');
  $ps=$youth?kf_youth_roster($w,$id):kf_roster($w,$id);$key=$youth?'youth':'main';$stamp=kf_clock($w);
  $report=['course'=>$course,'clock'=>$stamp,'recovered'=>[],'injured'=>null,'improved'=>null];
@@ -2176,12 +2179,45 @@ function kf_duel_control(?array $player): float {
  $s=$player['skills'];
  return .48*$s['passing']+.32*$s['dribbling']+.20*$s['stamina'];
 }
+function kf_duel_units(array $line): array {
+ $sums=['attack'=>0,'control'=>0,'defense'=>0,'keeping'=>0];$counts=$sums;
+ $emergency=0;
+ foreach($line as $p){
+  $s=$p['skills'];
+  [$unit,$value]=match($p['position']){
+   'ВРТ'=>['keeping',.88*$s['keeping']+.07*$s['defense']+.05*$s['passing']],
+   'ЗАЩ'=>['defense',.63*$s['defense']+.19*$s['pace']+.10*$s['stamina']+.08*$s['passing']],
+   'ПЗ'=>['control',.39*$s['passing']+.26*$s['dribbling']+.16*$s['stamina']+.08*$s['pace']+.07*$s['defense']+.04*$s['attack']],
+   'НАП'=>['attack',.61*$s['attack']+.21*$s['dribbling']+.12*$s['pace']+.06*$s['stamina']]
+  };
+  $sums[$unit]+=$value;$counts[$unit]++;
+  $emergency=max($emergency,$s['keeping']);
+ }
+ foreach($sums as $key=>$sum)$sums[$key]=$sum/max(1,$counts[$key]);
+ if(!$counts['keeping'])$sums['keeping']=min(35,$emergency);
+ return $sums;
+}
+function kf_duel_coaching(array $skills,bool $youth): array {
+ $tactics=$skills['tactics']??0;$analysis=$skills['analysis']??0;
+ $preparation=$skills['preparation']??0;$discipline=$skills['discipline']??0;
+ $motivation=$skills['motivation']??0;
+ $effect=[
+  'build'=>.45*$tactics+.35*$analysis+.20*$preparation,
+  'block'=>.45*$discipline+.35*$tactics+.20*$analysis,
+  'finish'=>.50*$motivation+.35*$preparation+.15*$analysis
+ ];
+ if($youth)foreach($effect as &$value)$value=.85*$value+.15*($skills['youth']??0);
+ unset($value);
+ return $effect;
+}
 function kf_half_goals(array $w,array $event,array $match,int $start,array $sent,array $dismissed): array {
  $clubs=[$match['home'],$match['away']];
- $lines=$strength=[];
+ $lines=$strength=$coaching=[];
  foreach($clubs as $id){
   $lines[$id]=kf_duel_line($w,$id);
   $strength[$id]=kf_team_attributes($w,$id);
+  [, , , , $skills]=kf_match_staff($w,$id);
+  $coaching[$id]=kf_duel_coaching($skills,($w['simulationTeam']??'main')==='youth');
  }
  $goals=[];
  foreach($clubs as $i=>$id){
@@ -2198,8 +2234,10 @@ function kf_half_goals(array $w,array $event,array $match,int $start,array $sent
    $team=array_filter($lines[$id],$active);$rivals=array_filter($lines[$other],$active);
    $mid=kf_duel_midfielder($team,$key.'build');$press=kf_duel_midfielder($rivals,$key.'press');
    $numbers=(count($team)-count($rivals))*.026;
-   $support=($strength[$id]['control']-$strength[$other]['control'])*.002;
-   $entry=.62+(kf_duel_control($mid)-kf_duel_control($press))*.005+$support+$numbers+($i===0?.025:0);
+   $ours=kf_duel_units($team);$theirs=kf_duel_units($rivals);
+   $support=($ours['control']-$theirs['control'])*.003+($strength[$id]['control']-$strength[$other]['control'])*.001;
+   $entry=.62+(kf_duel_control($mid)-kf_duel_control($press))*.0035+$support+$numbers+($i===0?.025:0);
+   $entry+=($coaching[$id]['build']-$coaching[$other]['build'])*.0008;
    if(!kf_duel_chance($key.'entry',$entry*$tactics))continue;
    $shooter=kf_scorer($w,array_filter($team,fn($p)=>$p['position']!=='ВРТ'),$key.'shooter',true);
    if(!$shooter)continue;
@@ -2208,16 +2246,12 @@ function kf_half_goals(array $w,array $event,array $match,int $start,array $sent
    $skills=$shooter['skills'];
    $dribble=.48*$skills['dribbling']+.32*$skills['pace']+.20*$skills['attack'];
    $mark=$marker ? .75*$marker['skills']['defense']+.25*$marker['skills']['pace'] : 0;
-   $shot=.56+($dribble-$mark)*.0065+$numbers;
+   $attackEdge=.68*($dribble-$mark)+.32*($ours['attack']-$theirs['defense']);
+   $shot=.56+$attackEdge*.0065+$numbers+($coaching[$id]['build']-$coaching[$other]['block'])*.0008;
    if(!kf_duel_chance($key.'shot',$shot))continue;
-   $keeper=null;$emergency=null;
-   foreach($rivals as $player){
-    if($player['position']==='ВРТ'){$keeper=$player;break;}
-    if(!$emergency||$player['skills']['keeping']>$emergency['skills']['keeping'])$emergency=$player;
-   }
-   $keeping=$keeper?$keeper['skills']['keeping']:min(35,$emergency['skills']['keeping']??0);
-   $finishing=.86*$skills['attack']+.14*$skills['dribbling'];
-   $conversion=.20+($finishing-$keeping)*.0042;
+   $finishing=.78*(.86*$skills['attack']+.14*$skills['dribbling'])+.22*$ours['attack'];
+   $resistance=.90*$theirs['keeping']+.10*$theirs['defense'];
+   $conversion=.20+($finishing-$resistance)*.0047+($coaching[$id]['finish']-$coaching[$other]['block'])*.00045;
    if(!kf_duel_chance($key.'finish',min(.70,$conversion)))continue;
    $goals[]=['minute'=>$minute,'side'=>$i===0?'home':'away','player'=>$shooter['name'],'playerId'=>$shooter['id'],'country'=>$shooter['country']??null,'club'=>$id];
   }
