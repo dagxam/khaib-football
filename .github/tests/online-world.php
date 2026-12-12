@@ -278,7 +278,20 @@ $bid=kf_board_request($pw,$club,$manager,['to'=>'president','kind'=>'shop','acti
 $before=kf_balance($pw,$club);$pw['shop']['kit-classic']['price']++;
 kf_board_reply($pw,$club,$president,['id'=>$bid,'accept'=>true]);
 check($pw['boardRequests'][$club][$bid]['status']==='failed'&&kf_balance($pw,$club)===$before,'stale quote rejected without charge');
-echo "PASS timed store purchase, market loan, president approval and changed price\n";
+$pw['wallets'][$club]=0;
+$coachView=kf_store_public($pw,$coach);check($coachView['wallet']===null&&$coachView['finance']===null&&$coachView['employment']['job']['salaryKC']===20,'coach gets salary but no club budget');
+check(kf_store_public($pw,$manager)['wallet']===0&&kf_store_public($pw,$president)['wallet']===0,'manager and president get real budget');
+$quote=['product'=>'kit-classic','expectedPrice'=>$pw['shop']['kit-classic']['price']];
+try{kf_employee_guard($pw,$club,$coach,'purchase',$quote);throw new RuntimeException('coach direct purchase');}catch(DomainException $e){}
+$bid=kf_board_request($pw,$club,$coach,['to'=>'president','kind'=>'shop','action'=>'purchase','selection'=>$quote]);
+check(kf_balance($pw,$club)===0&&$pw['boardRequests'][$club][$bid]['status']==='pending'&&str_contains($pw['boardRequests'][$club][$bid]['detail'],$quote['expectedPrice'].' KC'),'coach can request beyond budget without spending or false price');
+try{kf_board_reply($pw,$club,$coach,['id'=>$bid,'accept'=>true]);throw new RuntimeException('coach self approval');}catch(DomainException $e){}
+kf_board_reply($pw,$club,$president,['id'=>$bid,'accept'=>true]);check(kf_balance($pw,$club)===0&&$pw['boardRequests'][$club][$bid]['status']==='failed','actual funds still checked on approval');
+$pw['calendar']['day']=kf_clock($pw)+3;
+$bid=kf_board_request($pw,$club,$coach,['to'=>'president','kind'=>'shop','action'=>'purchase','selection'=>$quote]);
+$pw['wallets'][$club]=$quote['expectedPrice'];
+kf_board_reply($pw,$club,$president,['id'=>$bid,'accept'=>true]);check(kf_balance($pw,$club)===0&&$pw['boardRequests'][$club][$bid]['status']==='approved','approval uses actual available funds');
+echo "PASS timed store purchase, market loan, president approval, changed price and private coach budget\n";
 
 $rw=kf_init('scheduled-ready-test');kf_store_init($rw);kf_enable_shared_career($rw);$pair=kf_next($rw)['pairs'][0];[$ra,$rb]=$pair;kf_claim($rw,'981',$ra);kf_claim($rw,'982',$rb);kf_start($rw,kf_next($rw),1000);$rw['event']['scheduled']=true;$rw['event']['deadline']=1120;kf_scheduled_ready($rw,1000);$eid=$rw['event']['id'];check($rw['event']['matches'][0]['readyDeadline']===1120,'fixed two-minute deadline');check(!isset($rw['event']['matches'][0]['live']),'no kickoff before readiness');kf_ready($rw,'981',$eid,'attack',1005,'normal');check(!isset($rw['event']['matches'][0]['live']),'wait second human');kf_ready($rw,'982',$eid,'balanced',1006,'normal');check($rw['event']['matches'][0]['live']['start']===1006,'both ready start immediately');$slots=kf_lineup_slots($rw,$ra);check(count(array_filter($slots['players']))===11,'eleven available starters');$sum=0;foreach($slots['players'] as $i=>$p)$sum+=kf_position_rating($p,$slots['roles'][$i]);check(kf_lineup_rating($rw,$ra)===(int)round($sum/11),'starting XI rating equals slot ratings');$over=kf_club_overview($rw,$ra);check($over['rating']===kf_lineup_rating($rw,$ra),'club overview rating consistent');$before=kf_team_attributes($rw,$ra)['overall'];foreach($slots['players'] as $p)$rw['fatigue'][$p['id']]=100;check(kf_team_attributes($rw,$ra)['overall']<$before,'fatigue reduces actual strength');echo "PASS two-person scheduled kickoff and consistent lineup rating\n";
 
