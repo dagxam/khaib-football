@@ -3704,3 +3704,144 @@ dialog.kf-coach-attribute-editor {width:min(94vw,940px)}
  #shared-career-window[data-view="matchday"] .kf-broadcast-v2 .kf-match-strength{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.kf-broadcast-v2 *{transition:none!important}}
+
+/* Mobile installation and the usable screen around notches and system controls. */
+html:not(.kf-can-install) [data-kf-install] {display:none!important}
+.kf-landing-install {justify-self:start;min-height:44px}
+.kf-install-dialog {
+ width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 26px);
+ box-sizing:border-box;padding:0;border:1px solid #536e54;border-radius:17px;
+ color:#f2f6ec;background:#1a3026;box-shadow:0 12px 50px #0009
+}
+.kf-install-dialog::backdrop {background:#0b1811c9}
+.kf-install-dialog section {display:grid;gap:14px;padding:20px}
+.kf-install-dialog h2 {margin:0;font-size:clamp(20px,5vw,25px)}
+.kf-install-dialog ol {display:grid;gap:8px;margin:0;padding-inline-start:24px;color:#cadccb;line-height:1.45}
+.kf-install-dialog .button {justify-self:end;min-height:44px}
+.market-filter-menu {max-width:min(320px,88vw,var(--market-menu-width,320px));transform:translateX(var(--market-shift,0px))}
+.market-filter-menu[data-above] {top:auto;bottom:calc(100% + 5px)}
+.market-filter-options {max-height:min(var(--market-space,310px),40dvh,310px)}
+[data-filter=club] .market-filter-options {max-height:min(max(46px,calc(var(--market-space,310px) - 42px)),40dvh,310px)}
+
+@media(min-width:761px) and (max-width:1100px){
+ .restored-dashboard .restored-dash-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:"next tactics" "stand stand" "scorers youth" "medical discipline";
+ }
+ .restored-dashboard .restored-tactics .restored-pitch {aspect-ratio:1.45}
+}
+@media(max-width:740px){
+ .restored-club-session > .shell-header {
+  grid-template-columns:auto minmax(0,1fr) auto;gap:5px 8px;align-items:center;
+  padding: max(7px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
+ }
+ .restored-club-session > .shell-header > .brand {grid-area:1/1;min-width:0}
+ .restored-club-session > .shell-header > .brand img {width:34px;height:34px}
+ .restored-club-session .restored-header-club {justify-self:start;width:100%;min-width:0}
+ .restored-club-session .restored-header-tools {display:contents}
+ .restored-club-session .restored-header-date {grid-area:2/1/auto/3;min-height:40px;padding-inline:0;gap:5px}
+ .restored-club-session .restored-header-tools > .restored-header-wallet {grid-area:2/3;justify-self:end;min-height:40px}
+ .restored-club-session .restored-profile {grid-area:1/3;justify-self:end}
+ .restored-club-session .restored-profile > summary {min-height:42px}
+ .restored-club-session .restored-header-nav {
+  grid-area:3/1/auto/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  width:100%;gap:3px;align-items:stretch
+ }
+ .restored-club-session .restored-header-nav :is(summary,.restored-nav-group,.button) {min-width:0}
+ .restored-club-session .restored-header-nav > .button,
+ .restored-club-session .restored-header-nav summary {
+  justify-content:center;min-height:42px;width:100%;padding-inline:3px;font-size:12px
+ }
+ .restored-club-session .restored-header-nav .store-tile-icon {display:none}
+ .restored-club-session .restored-nav-menu > .button {min-height:42px}
+ .restored-club-session .restored-header-nav details:nth-of-type(3) .restored-nav-menu {left:auto;right:0}
+ .restored-club-session .restored-header-nav .kf-section-unread {inset-block-start:1px;inset-inline-end:1px}
+ .restored-club-session .restored-header-club .kf-club-crest {width:30px;height:30px}
+ .restored-club-session .restored-header-rating {padding:0 3px}
+ .restored-club-session .restored-header-name strong {font-size:13px}
+}
+@media(max-width:560px){
+ .restored-club-session > .shell-header > .brand > span {display:none}
+ .restored-club-session .restored-header-nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .restored-club-session .restored-header-nav > .button,
+ .restored-club-session .restored-header-nav summary {min-height:40px}
+ .restored-club-session .restored-header-nav .store-tile-icon {display:inline-flex;width:14px;height:14px}
+ .restored-club-session .restored-header-date .header-day-status {gap:3px}
+ .restored-club-session .restored-profile > summary .restored-profile-name {display:none}
+ .restored-club-session .restored-profile > summary {padding-inline:4px}
+ .restored-club-session .restored-header-wallet .coin-mark {width:18px;height:18px}
+ .restored-club-session .restored-header-wallet {max-width:44vw}
+ .restored-club-session .restored-header-wallet .header-salary-label {display:none}
+ .online-world .restored-pitch .restored-shirt {width:clamp(23px,6.9vw,31px);height:clamp(20px,6vw,27px)}
+ .online-world .restored-pitch-rating {font-size:10px;padding:1px 3px}
+ .online-world .restored-pitch-role {font-size:8px}
+ .restored-team-switch>.restored-team-tabs {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .restored-team-switch>.restored-team-tabs>.button {width:100%;min-height:42px;padding-inline:4px}
+}
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){
+ .restored-club-session .shared-career-window .shared-work-head,.online-world .club-tactics-head {
+  padding-block-start:max(8px,env(safe-area-inset-top));
+  padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))
+ }
+ .restored-club-session .shared-career-window .shared-work-body {
+  padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));
+  padding-block-end:max(12px,env(safe-area-inset-bottom));
+  overscroll-behavior:contain
+ }
+ .online-world .club-tactics-footer {padding-block-end:max(8px,env(safe-area-inset-bottom))}
+ .career-entry-page .shell-header,.career-cinematic .shell-header {padding-block-start:max(7px,env(safe-area-inset-top))}
+ .career-entry-page footer,.career-cinematic footer,.online-world .online-footer {padding-block-end:max(10px,env(safe-area-inset-bottom))}
+ .update {bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));max-width:calc(100vw - 20px)}
+}
+@media(pointer:coarse){
+ .restored-club-session > .shell-header {
+  padding-block-start:max(7px,env(safe-area-inset-top));
+  padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+ }
+ .restored-club-session .online-main {
+  padding-inline:max(2%,env(safe-area-inset-left)) max(2%,env(safe-area-inset-right));
+ }
+ .online-world :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select),
+ .career-entry-page :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) {font-size:max(16px,1em)}
+ .market-filter-options>.market-filter-option,.kf-broadcast-v2 .match-bench-player.button {min-height:44px}
+}
+
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){
+ .market-filter-choice[open] .market-filter-menu {
+  position:fixed;inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  width:auto;max-width:none;transform:none;
+ }
+ .market-filter-choice[open] .market-filter-options {max-height:min(46dvh,310px)}
+ .kf-broadcast-v2 > .kf-match-controls .kf-live-pause {min-height:44px;width:100%;margin:0}
+ .kf-broadcast-v2 .match-side {max-height:none;overflow:visible}
+ .kf-broadcast-v2 .match-save-actions > .button {min-height:44px}
+}
+@media(max-width:560px){
+ .club-tactics-dialog .club-tactics-head {
+  display:grid;grid-template-columns:34px minmax(0,1fr) 44px;
+  grid-template-areas:"crest name close" "kits kits kits" "discipline discipline discipline";
+  gap:6px;align-items:center;
+  padding:max(7px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 7px max(8px,env(safe-area-inset-left))
+ }
+ .club-tactics-dialog .club-tactics-head>.kf-club-crest {grid-area:crest}
+ .club-tactics-dialog .club-tactics-heading {grid-area:name;min-width:0}
+ .club-tactics-dialog .club-tactics-heading>small {display:none}
+ .club-tactics-dialog .club-tactics-heading>h2 {font-size:clamp(15px,4.3vw,20px)}
+ .club-tactics-dialog .club-tactics-head>.tactics-close {grid-area:close;min-height:44px;min-width:44px;padding:3px}
+ .club-tactics-dialog .tactics-close-label {display:none}
+ .club-tactics-dialog .tactics-close-symbol {font-size:24px;line-height:1}
+ .club-tactics-dialog .kit-switcher {grid-area:kits;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
+ .club-tactics-dialog .kit-switcher > .button {min-height:39px;justify-content:center}
+ .club-tactics-dialog .club-tactics-head .tactics-discipline {grid-area:discipline}
+ .club-tactics-dialog .club-tactics-footer .button {min-height:43px}
+ .kf-broadcast-v2 .match-field .match-player-name {
+  display:grid;justify-items:center;width:max-content;max-width:clamp(25px,8.5vw,39px);
+  font-size:clamp(6px,1.8vw,8px);padding:1px 2px
+ }
+ .kf-broadcast-v2 .match-field .match-player-name .match-position,
+ .kf-broadcast-v2.match-editing .match-field .match-player-name .match-surname {display:none}
+ .kf-broadcast-v2.match-editing .match-field .match-player-name .match-position {display:inline}
+ .kf-broadcast-v2 .match-field .match-player-name .match-surname {max-width:100%}
+ .kf-broadcast-v2 .match-field .match-shirt {width:clamp(13px,4.9vw,21px)}
+ .kf-broadcast-v2 .kf-broadcast-team-name small {font-size:8px}
+}

@@ -183,6 +183,13 @@ def main():
         upload(ftp,'assets/scout-flags-license.txt',flag_license)
         verify('assets/scout-flags-license.txt',flag_license)
         print('PASS local scouting flag sprite')
+        # Mobile installation assets use stable URLs and are public on the same origin.
+        ensure_dir(ftp, 'assets/app-icons')
+        for path in ('app-manifest.json','game-worker.js','assets/app-icons/icon-192.png',
+                     'assets/app-icons/icon-512.png','assets/app-icons/maskable-512.png'):
+            data = (ROOT/path).read_bytes()
+            sync_asset(ftp,path,data)
+            verify(path,data)
         # Immutable assets first, then HTML. Never recursively delete hosting files.
         for name in ('logo.svg','khaib-logo-2026.png','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
             data = (ROOT/'assets'/name).read_bytes()

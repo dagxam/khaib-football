@@ -21,9 +21,9 @@ const observer=new MutationObserver(()=>{if(!box.hidden||box.parentNode!==docume
 function note(text){const p=box.querySelector('p');if(p)p.textContent=text;}
 function show(v){pending=v;box.hidden=false;placeBanner();btn.disabled=false;btn.textContent=originalButton;note('Новая версия '+displayVersion(v)+' доступна. Нажми «Обновить». Сохранённые данные не удаляются.');}
 function target(v){const u=new URL(location.href);u.searchParams.delete('v');u.searchParams.delete('release');u.searchParams.set('_refresh',Date.now().toString());if(valid(v))u.searchParams.set('release',v);return u;}
-async function get(u){const res=await fetch(u,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('http');return res;}
-async function manifest(){const data=await (await get('/version.json?t='+Date.now())).json();if(!valid(data.version))throw Error('manifest');manifestRelease={version:data.version,release:data.release};return data.version;}
-async function pageVersion(v){const u=target(v),res=await get(u),doc=new DOMParser().parseFromString(await res.text(),'text/html'),build=doc.querySelector('meta[name="khaib-build"]')?.content;if(!valid(build))throw Error('page');return {build,u};}
+async function get(u){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{const res=await fetch(u,{cache:'no-store',credentials:'same-origin',signal:controller.signal});if(!res.ok)throw Error('http');return await res.text();}finally{clearTimeout(timeout);}}
+async function manifest(){const data=JSON.parse(await get('/version.json?t='+Date.now()));if(!valid(data.version))throw Error('manifest');manifestRelease={version:data.version,release:data.release};return data.version;}
+async function pageVersion(v){const u=target(v),res=await get(u),doc=new DOMParser().parseFromString(res,'text/html'),build=doc.querySelector('meta[name="khaib-build"]')?.content;if(!valid(build))throw Error('page');return {build,u};}
 async function check(force=false){
  if(busy||checking||(!force&&Date.now()-lastCheck<3000))return;
  checking=true;lastCheck=Date.now();
@@ -185,4 +185,81 @@ check(true);setInterval(check,15000);window.addEventListener('focus',()=>check(t
         event.stopImmediatePropagation();
         showLogin(url, link);
     }, true);
+})();
+
+// Installation uses the same published pages and account as the website.
+(function(){
+ if(!document.querySelector('link[rel="manifest"]')?.href||window.chrome?.webview)return;
+ const display=matchMedia('(display-mode: standalone)');
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const android=/Android/.test(navigator.userAgent);
+ let promptEvent=null,help=null;
+ const installed=()=>display.matches||navigator.standalone===true;
+ function sync(){
+  document.documentElement.classList.toggle('kf-can-install',!installed()&&(apple||android||!!promptEvent));
+ }
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  promptEvent=event;
+  sync();
+ });
+ window.addEventListener('appinstalled',()=>{
+  promptEvent=null;
+  document.documentElement.classList.remove('kf-can-install');
+  help?.close();
+ });
+ display.addEventListener?.('change',sync);
+ window.addEventListener('pageshow',sync);
+ sync();
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/game-worker.js',{updateViaCache:'none'}).catch(()=>{});
+ }
+ function instructions(trigger){
+  if(help?.open)return;
+  help=document.createElement('dialog');
+  help.className='kf-install-dialog';
+  help.setAttribute('aria-labelledby','kf-install-title');
+  const body=document.createElement('section'),title=document.createElement('h2'),steps=document.createElement('ol');
+  title.id='kf-install-title';
+  title.textContent='Установить KHAIB FOOTBALL';
+  const lines=apple?[
+   'Открой игру в Safari.',
+   'Нажми «Поделиться» и выбери «На экран Домой».',
+   'Если показана настройка «Открывать как веб-приложение», включи её и нажми «Добавить».'
+  ]:[
+   'Открой меню Chrome ⋮.',
+   'Выбери «Установить приложение» или «Добавить на главный экран».',
+   'Подтверди установку и запусти игру с главного экрана.'
+  ];
+  for(const line of lines){
+   const item=document.createElement('li');
+   item.textContent=line;
+   steps.append(item);
+  }
+  const done=document.createElement('button');
+  done.type='button';
+  done.className='button';
+  done.textContent='Закрыть';
+  done.addEventListener('click',()=>help.close());
+  body.append(title,steps,done);
+  help.append(body);
+  help.addEventListener('close',()=>{
+   help.remove();
+   help=null;
+   if(trigger.isConnected)(trigger.closest('details')?.querySelector('summary')||trigger).focus();
+  },{once:true});
+  document.body.append(help);
+  help.showModal();
+ }
+ document.addEventListener('click',async event=>{
+  const trigger=event.target.closest?.('[data-kf-install]');
+  if(!trigger||installed())return;
+  if(promptEvent){
+   const pending=promptEvent;
+   promptEvent=null;
+   try{await pending.prompt();return;}catch{}
+  }
+  instructions(trigger);
+ });
 })();

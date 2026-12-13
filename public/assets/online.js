@@ -20,7 +20,20 @@ function goEntry(kind,mode='market',auth='register'){location.assign(entryUrl(ki
 function entryReturn(){location.assign('/');}
 function startEntryPage(){labels=world.store?.divisionNames||labels;clearFoundDraft();if(entryPage==='create'&&authenticated&&world.store?.canFound){openFoundClub();return;}if(world.mine){location.replace('/online.html?tab=home');return;}if(authenticated){location.replace('/online.html?tab=manager');return;}if(entryPage==='create'||entryPage==='catalog'){location.replace(entryUrl('manager','market'));return;}entryIntent=params.get('mode')==='login'?'':'market';openAuth(params.get('auth')!=='login'&&params.get('mode')!=='login');}
 if(!entryPage&&!embedded){const legacy=params.get('entry');if(legacy==='create'){location.replace(entryUrl('create'));return;}if(legacy==='market'||legacy==='register'){location.replace(entryUrl('manager','market'));return;}if(legacy==='login'){location.replace(entryUrl('manager','login','login'));return;}}
-async function accountAction(action,data){const r=await fetch('/api/account.php?action='+encodeURIComponent(action),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(window.chrome?.webview?{'X-Khaib-Desktop':'1'}:{})},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||'Ошибка аккаунта');return x;}
+async function onlineJson(url,options={},wait=12000){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),wait);
+ try{
+  const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,signal:controller.signal});
+  return {ok:response.ok,data:await response.json()};
+ }finally{clearTimeout(timeout);}
+}
+async function accountAction(action,data){
+ const result=await onlineJson('/api/account.php?action='+encodeURIComponent(action),{
+  method:'POST',headers:{'Content-Type':'application/json',...(window.chrome?.webview?{'X-Khaib-Desktop':'1'}:{})},body:JSON.stringify(data)
+ });
+ if(!result.ok||!result.data.ok)throw Error(result.data.error||'Ошибка аккаунта');
+ return result.data;
+}
 function entrySteps(f,mode,step){const bar=node('div','entry-stepper online-entry-steps');for(const [i,label] of (mode==='create'?['Создание клуба','Президент']:['Тренер','Личный профиль']).entries()){if(i)bar.append(node('i'));const part=node('span',i+1===step?'current':i+1<step?'done':'');part.append(node('b','',i+1<step?'✓':'0'+(i+1)),node('span','',label));bar.append(part);}f.append(bar);}
 function entrySection(parent,title,icon){const h=node('div','entry-section-title');h.append(tileIcon(icon),node('strong','',title));parent.append(h);}
 function entrySelect(parent,title,options,value){const l=node('label','',title),s=node('select');for(const [v,t] of options){const o=node('option','',t);o.value=v;s.append(o);}s.value=value;l.append(s);parent.append(l);return s;}
@@ -120,7 +133,7 @@ function showClubTactics(youth,focusId=null){
  let formation=clubTacticFormation(cfg,ps),chosen=clubTacticBest(ps,injuries,formation,cfg.lineup||[]),playStyle=cfg.style||'balanced',press=cfg.press||'normal',tempo=cfg.tempo||'normal',selected=-1,query='',filter='all',rosterPage=0,rosterCapacity=12,mobileView='field',rosterObserver=null,saving=false,dragging=null;
  // Keep the exact saved positional order when it is still valid.
  if(cfg.lineup?.length===11&&cfg.lineup.every(id=>byId.has(id)&&!byId.get(id).ban&&!injuries[id]))chosen=cfg.lineup.slice();
- const dialog=node('dialog','club-tactics-dialog');dialog.id='store-dialog';dialog.setAttribute('aria-label','Основа и тактика');const head=node('header','club-tactics-head'),heading=node('div','club-tactics-heading'),close=button('Закрыть ×',()=>dialog.close(),true);heading.append(node('small','','УПРАВЛЕНИЕ КОМАНДОЙ'),node('h2','',youth?'Основа и тактика U19':'Основа и тактика'),node('p','',own.name));let kitSide=selectedClubKit(own);head.append(clubCrest(own),heading,tacticDiscipline(youth,p=>{inspectPlayer(p);openTacticPlayerMenu(p);}),kitSwitcher(own,side=>{kitSide=side;drawMain();drawPlayers();}),close);
+ const dialog=node('dialog','club-tactics-dialog');dialog.id='store-dialog';dialog.setAttribute('aria-label','Основа и тактика');const head=node('header','club-tactics-head'),heading=node('div','club-tactics-heading'),close=button('Закрыть ×',()=>dialog.close(),true);close.classList.add('tactics-close');close.setAttribute('aria-label','Закрыть тактику');close.replaceChildren(node('span','tactics-close-label','Закрыть '),node('span','tactics-close-symbol','×'));heading.append(node('small','','УПРАВЛЕНИЕ КОМАНДОЙ'),node('h2','',youth?'Основа и тактика U19':'Основа и тактика'),node('p','',own.name));let kitSide=selectedClubKit(own);head.append(clubCrest(own),heading,tacticDiscipline(youth,p=>{inspectPlayer(p);openTacticPlayerMenu(p);}),kitSwitcher(own,side=>{kitSide=side;drawMain();drawPlayers();}),close);
  const body=node('div','club-tactics-body'),settings=node('aside','club-tactics-settings'),main=node('section','club-tactics-main'),players=node('aside','club-tactics-players'),footer=node('footer','club-tactics-footer'),notice=node('p','club-tactics-notice'),save=button('Сохранить тактику',submit),reset=button('Автоподбор состава',()=>{chosen=clubTacticBest(ps,injuries,formation);selected=-1;draw();},true);notice.setAttribute('role','status');if(world.store?.president)notice.textContent='После сохранения состав и тактика закрепляются за президентом.';else if(world.store?.sportControl?.policies?.[youth?'youth':'main']?.locked){save.textContent='Предложить президенту';notice.textContent='Сохранённые президентом настройки изменятся только после его согласия.';}footer.append(notice,reset,save);body.append(settings,main,players);const compactNav=node('nav','club-tactics-compact-nav');compactNav.setAttribute('aria-label','Разделы тактики');function switchCompactView(view){mobileView=view;dialog.dataset.compactView=view;compactNav.replaceChildren();for(const [v,label] of [['settings','Настройки'],['field','Поле'],['players','Запасные']]){const b=button(label,()=>switchCompactView(v),view!==v);b.setAttribute('aria-pressed',String(view===v));compactNav.append(b);}}switchCompactView(mobileView);dialog.append(head,compactNav,body,footer);
  function setNotice(t){notice.textContent=t;}
  function assign(id,index){const p=byId.get(id),roles=clubTacticSlots(formation);if(!p||p.ban||injuries[id]||index<0||index>=11)return;const old=chosen.indexOf(id);if(old>=0){[chosen[old],chosen[index]]=[chosen[index],chosen[old]];}else chosen[index]=id;selected=-1;inspected=p.id;filter='all';query='';rosterPage=0;switchCompactView('field');draw();setNotice('Замена выполнена · '+p.name+' · рейтинг на позиции '+positionRating(p,roles[index])+'. Не забудь сохранить.');}
@@ -821,10 +834,15 @@ function updateClubHeader(){
  }else wallet.prepend(node('span','coin-mark'));
  const {details:profile,summary,menu}=headerMenuGroup('profile',true);
  const p=headerProfile;
- summary.append(managerPortrait(own),node('span','',own.managerInitials||p?.name||(world.store?.president?'Президент':'Менеджер')),node('small','','⌄'));
+ summary.setAttribute('aria-label','Профиль и настройки');
+ summary.append(managerPortrait(own),node('span','restored-profile-name',own.managerInitials||p?.name||(world.store?.president?'Президент':'Менеджер')),node('small','','⌄'));
+
+ const install=headerMenuLabel(button('Установить игру',()=>{},true),'Установить игру');
+ install.setAttribute('data-kf-install','');
  menu.append(
   headerMenuLabel(dashboardAction('Профиль и контракт','manager'),'Профиль и контракт'),
   headerMenuLabel(dashboardAction('Архив уведомлений','inbox-history'),'Архив уведомлений'),
+  install,
   button('Выйти',async()=>{try{await accountAction('logout',{csrf});location.replace('/');}catch(e){gameError(e.message);}},true)
  );
  tools.append(date,wallet,profile);
@@ -851,7 +869,13 @@ function guestHomeDestination(entry){
 function homePanel(){if(!authenticated){location.replace(guestHomeDestination(params.get('entry')));return;}if(!world.mine){managerPanel();return;}if(world.development&&!embedded){restoredClubHome();return;}const own=club(world.mine),p=world.manager,row=node('div','shared-job');row.append(badge(own),node('strong','',clubMoneyText()+' · '+clubMoneyLabel().toLowerCase()),node('span','muted small','Уровень клуба '+(own.clubLevel||1)+' · менеджер '+world.managerLevel));content.append(row);const shortcuts=node('div','shared-home-actions colorful-home-actions');for(const [label,key,icon,desc] of [['Состав','squad','shield-halved','Игроки и тактика'],['Молодёжка U19','youth','seedling','Развитие талантов'],['Медцентр','medical','bolt','Восстановление'],['Трансферы','transfers','compass','Усиление команды'],['Календарь','matches','futbol','Расписание матчей'],['Менеджер','manager','chess-knight','Контракт и сообщения'],['Доп. турниры','extra','trophy','Кубки и призовые'],['Магазин','shop','gem','Товары и KC']]){const b=node('button','colorful-home-action');b.type='button';b.dataset.action=key;b.append(tileIcon(icon),node('strong','',label),node('small','',desc));b.onclick=()=>{tab=key;render();};shortcuts.append(b);}content.append(shortcuts);if(p?.contract)content.append(node('p','muted small','Задача сезона: топ-'+p.contract.target+' · зарплата '+p.contract.salary+' ед. за тур'));table();}
 
 const fmt=t=>new Date(t*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-async function api(action,query={},data=null){const q=new URLSearchParams({action,...query});const response=await fetch('/api/world.php?'+q,{cache:'no-store',credentials:'same-origin',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{}),signal:AbortSignal.timeout(12000)});const j=await response.json();if(!response.ok||!j.ok){const error=Error(j.error||'Ошибка сервера');error.counterOffer=j.counterOffer;throw error;}return j;}
+async function api(action,query={},data=null){
+ const q=new URLSearchParams({action,...query});
+ const options=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{};
+ const {ok,data:j}=await onlineJson('/api/world.php?'+q,options);
+ if(!ok||!j.ok){const error=Error(j.error||'Ошибка сервера');error.counterOffer=j.counterOffer;throw error;}
+ return j;
+}
 const CREST_SHAPES=[['shield','Щит','M9 17 Q72 3 135 17 L132 77 Q126 116 72 140 Q18 116 12 77Z'],['round','Круг','M72 5 A67 67 0 1 1 71.99 5Z'],['diamond','Ромб','M72 4 L140 72 72 140 4 72Z'],['hex','Грань','M72 4 L132 37 132 106 72 140 12 106 12 37Z'],['classic','Классика','M10 8 Q72 22 134 8 L132 85 Q120 119 72 140 Q24 119 12 85Z'],['oval','Овал','M72 4 A58 68 0 1 1 71.99 4Z'],['square','Квадрат','M24 8 H120 Q136 8 136 24 V120 Q136 136 120 136 H24 Q8 136 8 120 V24 Q8 8 24 8Z'],['pennant','Вымпел','M9 8 H135 L122 93 72 140 22 93Z'],['diamond-dynamo','Ромб Динамо','M72 5 L117 72 L72 139 L27 72Z'],['diamond-spartak','Ромб Спартак','M72 33 L140 72 L72 111 L4 72Z']];
 const CREST_PATTERNS=[['plain','Сплошной'],['stripe','Полосы'],['diagonal','Диагональ'],['split','Половины'],['hoops','Горизонталь'],['quarters','Четверти'],['chevron','Шеврон'],['center','Центр'],['check','Шахматы'],['sash','Лента'],['border','Кант'],['rays','Лучи']];
 const CREST_SYMBOLS=[['futbol','Мяч'],['mountain','Горы'],['dragon','Дракон'],['crown','Корона'],['bolt','Молния'],['fire','Огонь'],['star','Звезда'],['horse-head','Конь'],['anchor','Якорь'],['tree','Дерево'],['tower-observation','Башня'],['horse','Лошадь'],['cat','Кот'],['dog','Пёс'],['crow','Ворон'],['dove','Голубь'],['fish','Рыба'],['frog','Лягушка'],['hippo','Бегемот'],['otter','Выдра'],['spider','Паук'],['paw','Лапа'],['feather','Перо'],['chess-rook','Крепость'],['chess-knight','Рыцарь'],['archway','Арка'],['landmark','Храм'],['shield-halved','Щит'],['leaf','Лист'],['seedling','Росток'],['clover','Клевер'],['sun','Солнце'],['moon','Луна'],['snowflake','Снежинка'],['compass','Компас'],['gem','Алмаз'],['bullseye','Мишень'],['trophy','Кубок'],['water','Волны'],["car","Автомобиль"],["motorcycle","Мотоцикл"],["truck","Грузовик"],["bus","Автобус"],["car-side","Спорткар"],["bicycle","Велосипед"],["train","Поезд"],["plane","Самолёт"],["helicopter","Вертолёт"],["ship","Корабль"],["rocket","Ракета"],["tractor","Трактор"],["building","Здание"],["city","Город"],["bridge","Мост"],["church","Храм"],["mosque","Мечеть"],["monument","Монумент"],["tower-broadcast","Радиобашня"],["kiwi-bird","Птица киви"],["shrimp","Креветка"],["worm","Червь"],["basketball","Баскетбол"],["medal","Медаль"],["flag","Флаг"],["volleyball","Волейбол"],["baseball","Бейсбол"],["dumbbell","Гантель"],["person-running","Бег"],["snowman","Снеговик"],["cloud","Облако"],["umbrella","Зонт"],["wind","Ветер"],["volcano","Вулкан"],["globe","Глобус"],["yin-yang","Инь-ян"],["crosshairs","Прицел"],["lightbulb","Лампа"],["hourglass-half","Песочные часы"],["key","Ключ"],["hand-fist","Кулак"],["infinity","Бесконечность"],["heart","Сердце"],["skull","Череп"],['letters','Буквенная эмблема'],["shirt","Форма"],["football-pitch","Поле"],["football-goal","Ворота"],["football-boot","Бутса"],["football-whistle","Свисток"],["football-corner","Угловой флаг"],["football-cards","Карточки"],["football-glove","Перчатка"]];
@@ -981,6 +1005,7 @@ function sharedLiveBoard(m,e=null){
  svg.setAttribute('viewBox','0 0 600 340');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
  svg.innerHTML='<g fill="none" stroke="#e0f3db" stroke-width="1.5" opacity=".8"><rect x="16" y="12" width="568" height="316"/><path d="M300 12V328 M16 90H100V250H16 M584 90H500V250H584 M16 130H45V210H16 M584 130H555V210H584 M16 148H5V192H16 M584 148H595V192H584 M100 135a42 42 0 0 1 0 70 M500 135a42 42 0 0 0 0 70"/><circle cx="300" cy="170" r="44"/><circle cx="300" cy="170" r="2" fill="#e0f3db"/><circle cx="75" cy="170" r="2" fill="#e0f3db"/><circle cx="525" cy="170" r="2" fill="#e0f3db"/></g>';
  pitch.append(svg);field.append(pitch);arena.append(field);board.append(arena);
+ const compact=matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)').matches;
  const draft=matchDraftFor(e,m),red=new Set((data.cards||[]).filter(c=>c.color==='red').map(c=>c.playerId)),markers=[];
  board.classList.toggle('match-editing',!!draft);
  const side=node('aside','match-side kf-broadcast-bench'),commentary=node('aside','match-side kf-broadcast-commentary');
@@ -1010,7 +1035,10 @@ function sharedLiveBoard(m,e=null){
    if(pause.disabled)pause.textContent='Пауза использована';
    tools.append(pause);
   }
-  if(tools.childElementCount)footer.append(tools);
+  if(tools.childElementCount){
+   if(compact)board.insertBefore(tools,arena);
+   else footer.append(tools);
+  }
  }
 
  function replacePlayer(index,pid){
@@ -1095,7 +1123,9 @@ function sharedLiveBoard(m,e=null){
   if(live.pause){save.classList.add('kf-live-resume');save.title='Применить замены и продолжить игру';}
   const actions=node('div','match-save-actions');
   if(draft.line.some((id,i)=>id!==fieldLine[i]))actions.append(button('Сбросить замены',()=>{draft.line=[...fieldLine];draft.chosen='';draft.slot=null;redraw();},true));
-  actions.append(save);side.append(styleLabel);footer.append(actions);
+  actions.append(save);side.append(styleLabel);
+  if(compact)side.append(actions);
+  else footer.append(actions);
  }
  if(e){
   const events=matchCommentary(m,data,minute,live);
@@ -1357,8 +1387,10 @@ function applyStoreService(type){if(clubStyleLabels[type]){if(!canUseClubStyle(t
 const paymentLabels={creating:'Создаётся',pending:'Ожидает оплаты',canceled:'Отменён',test_ok:'Тест успешно завершён',credited:'KC начислены',paid_review:'Требует проверки'};
 let payStatus=null,payBusy=false,payError='',returnOrder=/^[a-f0-9]{32}$/.test(params.get('order')||'')?params.get('order'):null;
 async function paymentApi(action,data=null){
- const r=await fetch('/api/payments.php?action='+encodeURIComponent(action),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000),...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{})});
- const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||'Платёжный сервис недоступен');return x;
+ const options=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{};
+ const {ok,data:x}=await onlineJson('/api/payments.php?action='+encodeURIComponent(action),options,25000);
+ if(!ok||!x.ok)throw Error(x.error||'Платёжный сервис недоступен');
+ return x;
 }
 async function paymentLoad(){
  if(payBusy||!authenticated)return;
@@ -1455,7 +1487,7 @@ function drawPayments(root){
  else if(!enabled&&payStatus)root.append(node('p','kc-pay-note','Приём платежей временно отключён.'));
  else if(enabled)root.append(node('p','muted small',test?'Тестовый режим. Денежных списаний и зачисления KC нет.':'Разовая покупка за рубли. KC можно потратить на команду, стадион и гостиницу. Вывод KC недоступен.'));
  if(!enabled&&!payBusy&&(payStatus||payError))root.append(button('Обновить статус',paymentLoad,true));
- if(payStatus?.orders.length){
+ if(payStatus?.orders?.length){
   root.append(node('h3','','История покупок'));
   for(const o of payStatus.orders){
    const row=node('div','shared-job kc-purchase-row');
@@ -2608,12 +2640,33 @@ function myTransfersPanel(){
  if(!rows.length&&!loans.length)grid.append(marketEmpty('Нет активных объявлений и аренд'));
 }
 document.addEventListener('pointerdown',e=>{for(const root of content.querySelectorAll('.market-filter-choice[open]'))if(!root.contains(e.target))root.open=false;});
+window.addEventListener('resize',()=>{
+ const choice=content.querySelector('.market-filter-choice[open]');
+ if(choice)fitMarketMenu(choice);
+});
 function marketFilterArt(key,value){
  const v=String(value);
  if(key==='role'&&v){const pitch=node('span','market-filter-pitch');pitch.dataset.role=v.startsWith('detail:')?DETAIL_ROLES[v.slice(7)]?.[0]||v:v;pitch.setAttribute('aria-hidden','true');pitch.append(node('i'),node('b'));return pitch;}
  if(key==='tier'&&v){const chip=quality('span','market-filter-rating',({red:35,green:55,silver:75,gold:90})[v]);chip.textContent=({red:'0–39',green:'40–64',silver:'65–84',gold:'85+'})[v];return chip;}
  if(key==='club'&&v&&club(v))return clubCrest(club(v));
  const mark=node('span','market-filter-symbol',v?(key==='level'?['','I','II','III','IV','V'][Number(v)]:key==='sort'?({rating:'↧',potential:'↗',young:'◷',cheap:'↓',expensive:'↑'})[v]:key==='term'?'◷':key==='management'?({sell:'▤',offers:'✉',loans:'◷',auction:'◆',exchange:'⇄',stars:'★',scout:'◎',history:'≡'})[v]||'≡':'·'):'≡');mark.setAttribute('aria-hidden','true');return mark;
+}
+function fitMarketMenu(root){
+ const menu=root.querySelector('.market-filter-menu');
+ const viewport=root.closest('.shared-work-body')?.getBoundingClientRect();
+ const left=Math.max(0,viewport?.left||0)+8;
+ const right=Math.min(innerWidth,viewport?.right||innerWidth)-8;
+ const top=Math.max(0,viewport?.top||0);
+ const bottom=Math.min(innerHeight,viewport?.bottom||innerHeight);
+ const anchor=root.getBoundingClientRect(),below=bottom-anchor.bottom,above=anchor.top-top;
+ const openAbove=below<190&&above>below;
+ menu.toggleAttribute('data-above',openAbove);
+ menu.style.setProperty('--market-space',Math.max(66,(openAbove?above:below)-22)+'px');
+ menu.style.setProperty('--market-menu-width',Math.max(140,right-left)+'px');
+ menu.style.removeProperty('--market-shift');
+ const box=menu.getBoundingClientRect();
+ const shift=Math.min(0,right-box.right)+Math.max(0,left-box.left);
+ menu.style.setProperty('--market-shift',shift+'px');
 }
 function marketVisualFilter(label,key,options,current,onChange){
  const root=node('details','market-filter-choice');root.dataset.filter=key;const trigger=node('summary','market-filter-trigger'),value=node('span','market-filter-value'),caret=node('span','market-filter-caret','⌄');caret.setAttribute('aria-hidden','true');
@@ -2623,7 +2676,7 @@ function marketVisualFilter(label,key,options,current,onChange){
  function paint(query=''){list.replaceChildren();const q=query.toLowerCase().replaceAll('ё','е').trim();for(const [v,name,sub] of entries){if(q&&!String(name).toLowerCase().replaceAll('ё','е').includes(q))continue;const opt=button('',()=>{active=String(v);root.open=false;renderValue();paint();onChange(v);if(root.isConnected)trigger.focus();},true);opt.classList.add('market-filter-option');opt.setAttribute('aria-pressed',String(active===String(v)));const desc=node('span','market-filter-option-text');desc.append(node('strong','',name));if(sub)desc.append(node('small','',sub));opt.append(marketFilterArt(key,v),desc,node('span','market-filter-check',active===String(v)?'✓':''));list.append(opt);}if(!list.children.length)list.append(node('p','muted small','Ничего не найдено'));}
  let search=null;if(key==='club'){search=node('input','market-filter-club-search');search.type='search';search.placeholder='Найти клуб';search.setAttribute('aria-label','Найти клуб');search.oninput=()=>paint(search.value);menu.append(search);}
  menu.append(list);root.append(trigger,menu);renderValue();paint();
- root.addEventListener('toggle',()=>{if(!root.open)return;for(const other of content.querySelectorAll('.market-filter-choice[open]'))if(other!==root)other.open=false;if(search){search.value='';paint();search.focus();}const box=menu.getBoundingClientRect();menu.classList.toggle('align-right',box.right>window.innerWidth-8);});
+ root.addEventListener('toggle',()=>{if(!root.open)return;for(const other of content.querySelectorAll('.market-filter-choice[open]'))if(other!==root)other.open=false;if(search){search.value='';paint();if(!matchMedia('(pointer:coarse)').matches)search.focus({preventScroll:true});}fitMarketMenu(root);});
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.open){e.preventDefault();root.open=false;trigger.focus();}});
  root.addEventListener('focusout',e=>{if(e.relatedTarget&&!root.contains(e.relatedTarget))root.open=false;});
  root.setSelection=(v,newOptions)=>{if(newOptions)entries=newOptions;active=String(v);renderValue();paint();};return root;
