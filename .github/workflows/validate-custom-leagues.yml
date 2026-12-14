@@ -8,15 +8,69 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - name: Validate custom league implementation
+      - name: Validate public source and all regression suites
         run: |
+          node --check public/assets/app.js
+          node --check public/assets/update.js
+          node .github/tests/update-release.cjs
+          node --check public/game-worker.js
+          node .github/tests/mobile-app.cjs
+          node .github/tests/crest-fees.cjs
+          node .github/tests/regions.cjs
+          node .github/tests/economy.cjs
+          node .github/tests/ownership.cjs
+          node .github/tests/squad.cjs
+          node .github/tests/squad-management.cjs
+          node .github/tests/real-standings.cjs
+          node .github/tests/club-crests.cjs
+          node .github/tests/sport.cjs
+          node .github/tests/slot-dialog.cjs
+          node .github/tests/crest-patterns.cjs
+          node .github/tests/player-directory.cjs
+          node .github/tests/world-prospects.cjs
+          php .github/tests/world-prospects.php
+          node .github/tests/transfer-market.cjs
+          node .github/tests/manager.cjs
+          node .github/tests/local-entry.cjs
+          php -l public/api/db-bootstrap.php
           node --check public/assets/admin.js
           node --check public/assets/online.js
+          php -l public/api/account.php
           php -l public/api/world.php
           php -l public/api/world-store.php
           php -l public/api/admin.php
-          php .github/tests/online-world.php
+          php -l public/api/payment-lib.php
+          php -l public/api/payments.php
+          php .github/tests/db-bootstrap.php
+          php .github/tests/payment.php
+          php .github/tests/admin-store.php
           node .github/tests/admin-interface.cjs
+          php .github/tests/online-world.php
+          php .github/tests/calendar-sync.php
+          node .github/tests/unified-entry.cjs
+          node .github/tests/cloud-entry.cjs
+          node .github/tests/entry-design.cjs
+          node .github/tests/sport-expansion.cjs
+          node .github/tests/competitions.cjs
+          node .github/tests/compact-market.cjs
+          node .github/tests/home-treasury.cjs
+          node .github/tests/club-workspace.cjs
+          node .github/tests/club-workspace-ui.cjs
+          node .github/tests/match-training.cjs
+          node .github/tests/live-match.cjs
+          node .github/tests/interactive-match.cjs
+          node .github/tests/interactive-match-ui.cjs
+          node .github/tests/visual-rosters.cjs
+          node .github/tests/market-legends.cjs
+          node .github/tests/club-dashboard.cjs
+          node .github/tests/route-layout.cjs
+          node .github/tests/club-windows.cjs
+          node .github/tests/store-tabs.cjs
+          node .github/tests/tactic-drag.cjs
+          node .github/tests/numeric-tactics.cjs
+          node .github/tests/tactic-rating-display.cjs
+          node .github/tests/game-calendar.cjs
+          node .github/tests/match-visual.cjs
