@@ -478,7 +478,7 @@ function kf_specialty_level(array $profile,string $role): int {
 function kf_career_start_divisions(array $w): array {
  $values=$w['coachStartDivisions']??[5];$out=[];
  if(is_array($values))foreach($values as $value){$level=is_int($value)?$value:(is_string($value)&&ctype_digit($value)?(int)$value:0);if($level>=1&&$level<=5)$out[]=$level;}
- $out=array_values(array_unique($out));sort($out);return $out?:[5];
+ $out=array_values(array_unique($out));sort($out);return array_key_exists('coachStartDivisions',$w)?$out:($out?:[5]);
 }
 function kf_career_start_leagues(array $w): array {
  $values=$w['coachStartLeagues']??[];$out=[];
