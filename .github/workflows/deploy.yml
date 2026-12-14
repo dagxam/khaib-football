@@ -98,6 +98,7 @@ jobs:
           node --check public/assets/admin.js
           node .github/tests/admin-interface.cjs
           php .github/tests/online-world.php
+          php .github/tests/calendar-sync.php
           node --check public/assets/online.js
           node .github/tests/unified-entry.cjs
           node .github/tests/cloud-entry.cjs

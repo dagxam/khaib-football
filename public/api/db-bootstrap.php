@@ -56,6 +56,12 @@ function kf_world_row(PDO $db,bool $lock=true): array|false {
  if($size===0||strlen($row['world_json'])!==$size)throw new RuntimeException('incomplete_world_read');
  return $row;
 }
+function kf_world_snapshot(PDO $db): array|false {
+ try{return kf_world_row($db,false);}
+ catch(RuntimeException $e){if($e->getMessage()!=='incomplete_world_read')throw $e;}
+ // A concurrent writer may replace the revision during the fallback chunked read.
+ return kf_world_row($db,false);
+}
 function kf_world_payload(array $w): string {
  $data=json_encode($w,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
  if(strlen($data)>16777215)throw new RuntimeException('world_capacity');

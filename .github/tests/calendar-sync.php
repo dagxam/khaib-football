@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+define('KF_WORLD_TEST',true);
+require __DIR__.'/../../public/api/world.php';
+
+function verify_sync(bool $condition,string $message): void {
+ if(!$condition)throw new RuntimeException($message);
+}
+$w=kf_init('calendar-live-takeover');
+kf_store_init($w);kf_enable_shared_career($w);
+$old='4101';$new='4102';$club='kf-5-01';
+kf_claim($w,$old,$club,'coach');
+$w['managers'][$old]['wallet']=850;
+kf_manager_mail($w,$old,'old-private','Старая почта','Только прежнему тренеру');
+$players=kf_roster($w,$club);
+$players[0]['skills']['keeping']+=3;
+kf_save_roster($w,$club,$players);
+kf_release_manager($w,$old,false);
+kf_manager_ensure($w,$new);
+kf_refresh_jobs($w,$new,1010);
+$w['calendar']['day']=1;kf_refresh_jobs($w,$new,1020);
+$offer=$w['managers'][$new]['weeklyJobOffer'];
+// Use the original vacancy identity even when the clock advances days in a batch.
+$offer['club']=$club;$w['managers'][$new]['weeklyJobOffer']=$offer;
+$w['calendar']['day']=33;$w['round']=8;
+$w['event']=['id'=>'already-running','start'=>1300,'complete'=>false,'matches'=>[]];
+$w['wallets'][$club]=1234;
+$w['freeTeamTraining'][$club]=['main'=>['count'=>8],'youth'=>['count'=>3]];
+$beforeMain=kf_roster($w,$club);$beforeYouth=kf_youth_roster($w,$club);
+try{
+ kf_job_reply($w,$new,$club,true,'job-old-hidden',1030);
+ throw new RuntimeException('An outdated offer identity was accepted');
+}catch(KFJobOfferChanged $ignored){}
+verify_sync(kf_mine($w,$new)===null,'The stale click assigned a club');
+verify_sync(!kf_refresh_jobs($w,$new,1030),'Catch-up replaced a valid offer');
+kf_job_reply($w,$new,$club,true,$offer['mailId'],1030);
+verify_sync(kf_mine($w,$new)===$club&&kf_clock($w)===33&&$w['round']===8,'Arrival moved the calendar');
+$p=$w['managers'][$new];
+verify_sync($p['contract']['startDay']===33&&$p['contract']['startRound']===8,'Wrong date of appointment');
+verify_sync(!$p['wallet']&&!in_array('old-private',array_column($p['mail'],'id'),true),'Old personal account was inherited');
+verify_sync($w['managers'][$old]['wallet']===850,'Old wallet changed');
+verify_sync(kf_roster($w,$club)===$beforeMain&&kf_youth_roster($w,$club)===$beforeYouth&&kf_balance($w,$club)===1234,'Club was reset');
+kf_calendar_mail($w,$club,'already-running-result-'.$club,'Матч завершён','Старая игра');
+verify_sync(!in_array('already-running-result-'.$club,array_column($w['managers'][$new]['mail'],'id'),true),'Old fixture notice');
+kf_manager_rewards($w,['id'=>'already-running','type'=>'league','matches'=>[['home'=>$club,'away'=>'kf-5-02','winner'=>$club,'humans'=>[$club]]]]);
+verify_sync($w['managers'][$new]['wallet']===0&&$w['managers'][$new]['xp']===0,'Old fixture credited personal rewards');
+
+$w['event']=null;kf_calendar_training($w,$club,false,'main-34');kf_calendar_training($w,$club,false,'main-34');
+kf_calendar_training($w,$club,true,'youth-34');
+verify_sync(kf_training_public($w,$club)['saved']===['main'=>9,'youth'=>4],'Miscounted invitations or duplicate credit');
+kf_training($w,$club,['scope'=>'team','skill'=>'session','payment'=>'free']);
+verify_sync(kf_training_public($w,$club)['saved']===['main'=>8,'youth'=>4],'Training consumed another quota');
+
+$cal=kf_init('shared-calendar-catch-up');kf_store_init($cal);kf_enable_shared_career($cal);
+kf_calendar_control($cal,['mode'=>'start'],1000);
+$cut=1000+120*14+29;
+kf_calendar_control($cal,['mode'=>'pause'],$cut);
+$check=$cut;
+for($i=0;$i<30&&$cal['calendar']['status']==='running';$i++){
+ $check+=2;kf_tick($cal,$check);
+}
+verify_sync($cal['calendar']['status']==='paused'&&kf_clock($cal)===14,'Pause failed to catch up to the shared day');
+verify_sync($cal['calendar']['remaining']===91&&!isset($cal['calendar']['pauseAt']),'Pause lost wall-time remainder');
+kf_tick($cal,$check+30);
+verify_sync(kf_clock($cal)===14,'Paused clock advanced');
+kf_calendar_control($cal,['mode'=>'start'],$check+40);
+verify_sync($cal['calendar']['nextAt']===$check+40+91,'Resume reset the current day');
+verify_sync(kf_world_next_sync($cal,$check+40)===$check+64,'Idle check cadence');
+verify_sync(kf_world_next_sync($cal,$cal['calendar']['nextAt']-2)===$cal['calendar']['nextAt'],'Next day advances at its wall-time boundary');
+kf_tick($cal,$cal['calendar']['nextAt']);
+verify_sync(kf_clock($cal)===15,'Resume did not advance to the next day');
+echo "PASS exact offer identity, club continuity, isolated earnings and mail, accumulated training and pause/resume after 14 days of catch-up\n";
