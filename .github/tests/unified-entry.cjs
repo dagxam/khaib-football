@@ -109,6 +109,8 @@ a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи'
 }
 
 a.ok(j.includes('function personalShop()'));a.ok(j.includes('function mailPriority(m)'));a.ok(css.includes('data-priority=high'));a.ok(world.includes("'profile-purchase'"));console.log('PASS profile store and mail priorities');
+const storeApi=fs.readFileSync('public/api/world-store.php','utf8'),paymentLib=fs.readFileSync('public/api/payment-lib.php','utf8');
+a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.paymentTarget='personal'"));a.ok(j.includes("payload.rate=rate"));a.ok(j.includes("if(careerRole()==='coach')personalFunding(panel)"));a.ok(j.includes("if(authenticated&&!boardSelection&&coachBudgetHidden())personalFunding(content)"));a.ok(j.includes("world.store?.canTopUp"));a.ok(css.includes('.kf-personal-shop-hero'));a.ok(css.includes('.kf-personal-funding'));a.ok(storeApi.includes("in_array(kf_user_role($w,$id,$uid),['manager','president'],true)"));a.ok(paymentLib.includes("paid-personal-"));console.log('PASS redesigned personal shop, coach salary top-up and manager/president club top-up');
 
 {a.ok(j.includes("const personalMail=authenticated&&!world.mine&&['inbox','inbox-history'].includes(tab)"));a.ok(j.includes('freeAgentProfile(world.manager,workBackdrop)'));a.ok(j.includes("const closeWorkspace=()=>navigateClub(world.mine?'home':'manager')"));a.ok(j.includes("workWindow.classList.toggle('kf-personal-mail-window',personalMail)"));a.ok(css.includes('.kf-personal-mail-window::backdrop'));console.log('PASS personal inbox native modal, profile backdrop, archive and close route');}
 
