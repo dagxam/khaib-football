@@ -4156,3 +4156,89 @@ body .kf-calendar-pause-dialog {
 @media(min-width:1051px) and (max-height:720px){
  #shared-career-window[data-view="matchday"] .kf-broadcast-v2 .match-bench-player{min-height:29px}
 }
+
+/* Club identity and the three match-day actions. */
+.restored-club-session .restored-header-club {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:8px;max-width:254px;min-height:44px;padding:4px 6px 4px 7px;
+ border:1px solid #44634d;border-radius:9px;background:linear-gradient(112deg,#253f30,#1b3328);text-align:left;
+}
+.restored-club-session .restored-header-club:hover {border-color:#7ca966;background:#284735}
+.restored-header-club .restored-header-name {line-height:1.15;gap:4px}
+.restored-header-club .restored-header-name strong {font-size:clamp(12px,.83vw,15px);font-weight:770;color:#f0f8e9}
+.restored-header-club .restored-header-name small {font-size:clamp(9px,.66vw,11px);font-weight:550;color:#adc9b3}
+.restored-header-club .restored-header-rating {
+ display:grid;place-items:center;min-inline-size:34px;min-block-size:29px;padding:3px 4px;
+ border:1px solid #547852;border-radius:6px;background:#172d22;
+}
+.restored-header-club .restored-header-rating strong {font-size:clamp(14px,1vw,19px);line-height:1;font-weight:840}
+.restored-next .kf-fixture-actions>[data-fixture-action=play]:enabled {
+ background:linear-gradient(155deg,#ffe28a,#efbf51);border-color:#e9be62;color:#2c200a;
+}
+.restored-next .kf-fixture-actions>[data-fixture-action=quick]:enabled {
+ background:linear-gradient(155deg,#b73d50,#8f293d);border-color:#ec8790;color:#fff4f5;
+}
+.restored-next .kf-fixture-actions>[data-fixture-action=training]:enabled {
+ background:linear-gradient(155deg,#286db0,#1d538d);border-color:#88b9ea;color:#f2f8ff;
+}
+.restored-next .kf-fixture-actions>[data-fixture-action]:enabled:hover {filter:brightness(1.13)}
+.restored-next .kf-fixture-actions>[data-fixture-action]:enabled:focus-visible {outline-color:currentColor;outline-offset:-4px}
+.kf-fixture-actions>[data-fixture-action]:enabled .store-tile-icon {background:#15191925;color:inherit}
+.kf-fixture-actions>[data-fixture-action]:disabled .store-tile-icon {background:#314b3b;color:#b1c2b5}
+.kf-fixture-actions>[data-fixture-action=training]:enabled .kf-fixture-training-stock {background:#123658;color:#d4eaff}
+.kf-fixture-actions>[data-fixture-action=training]:disabled .kf-fixture-training-stock {background:#2c4635;color:#b1c2b5}
+@media(max-width:740px) {
+ .restored-club-session .restored-header-club {max-width:100%;gap:5px;padding:4px;min-height:44px}
+ .restored-header-club .restored-header-rating {min-inline-size:29px;min-block-size:26px;padding:2px 3px}
+ .restored-header-club .restored-header-name {gap:3px}
+}
+@media(max-width:345px) {
+ .restored-club-session .restored-header-club .kf-club-crest {width:24px;height:24px}
+ .restored-club-session .restored-header-club {gap:4px}
+}
+
+/* Season objective tab. */
+.kf-season-goals {display:grid;min-width:0;gap:clamp(8px,1vw,15px)}
+.kf-season-hero,.kf-season-featured-head {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(7px,1vw,14px);
+}
+.kf-season-hero {
+ padding:clamp(10px,1.3vw,20px);border:1px solid #4f7352;border-radius:12px;
+ background:linear-gradient(125deg,#2c4b35,#1b3127 74%);
+}
+.kf-season-hero h3,.kf-season-featured-head h4 {margin:0;color:#f0f8eb;line-height:1.22;overflow-wrap:anywhere}
+.kf-season-hero h3 {font-size:clamp(16px,1.8vw,28px)}
+.kf-season-hero small,.kf-season-featured-head small {color:#b4ceba;font-size:clamp(10px,.8vw,13px)}
+.kf-season-hero .store-tile-icon,.kf-season-featured-head .store-tile-icon {
+ width:clamp(30px,3vw,48px);height:clamp(30px,3vw,48px);color:#ccf593;flex:none;
+}
+.kf-season-number,.kf-season-tag {
+ padding:4px 8px;border:1px solid #607c53;border-radius:6px;background:#304b36;color:#c9efab;white-space:nowrap;font-size:clamp(10px,.83vw,14px);
+}
+.kf-season-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:9px}
+.kf-season-grid .manager-card,.kf-season-featured {
+ min-width:0;padding:clamp(10px,1vw,15px);border:1px solid #41644e;border-radius:10px;background:linear-gradient(148deg,#243d30,#192f25);
+}
+.kf-season-grid .manager-card p {margin:8px 0 5px;color:#d5e6d5}
+.kf-season-grid .kf-season-tag {align-self:flex-start;justify-self:start}
+.kf-season-featured {display:grid;gap:9px}
+.kf-season-featured-head h4 {font-size:clamp(14px,1.25vw,19px)}
+.kf-season-tag[data-status=active] {background:#453c29;border-color:#967a46;color:#ffdfa0}
+.kf-season-tag[data-status=missed] {background:#4b3033;border-color:#9c5960;color:#ffc2c4}
+.kf-season-priority {display:flex;flex-wrap:wrap;gap:6px;color:#bfdbc1;font-size:12px}
+.kf-season-priority>span {padding:5px 8px;border-radius:6px;background:#253e31;border:1px solid #48654f}
+.kf-season-promotion .button {justify-self:start}
+.kf-season-progress {display:grid;gap:5px}
+.kf-season-progress>div {display:flex;justify-content:space-between;align-items:center;gap:8px;color:#c8dfc9;font-size:12px}
+.kf-season-progress strong {font-variant-numeric:tabular-nums;color:#d3f0b5}
+.kf-season-progress progress {appearance:none;width:100%;height:7px;overflow:hidden;border:0;border-radius:10px;background:#13261e}
+.kf-season-progress progress::-webkit-progress-bar {background:#13261e}
+.kf-season-progress progress::-webkit-progress-value {background:#a9df76;border-radius:10px}
+.kf-season-progress progress::-moz-progress-bar {background:#a9df76;border-radius:10px}
+.kf-season-featured .kf-goal-options>.button {min-height:39px}
+@media(max-width:600px) {
+ .kf-season-hero,.kf-season-featured-head {gap:7px}
+ .kf-season-tag,.kf-season-number {padding:3px 6px}
+ .kf-season-featured .kf-goal-options>.button {min-height:44px;white-space:normal}
+ .kf-season-grid .manager-card {min-height:0}
+}

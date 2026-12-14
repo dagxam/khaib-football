@@ -92,6 +92,23 @@ a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи'
  const calendar=j.slice(j.indexOf('const matchCalendarState='),j.indexOf('function tileIcon('));
  a.ok(calendar.includes('function calendarSchedule(')&&calendar.includes('function calendarResults(')&&calendar.includes('friendlyCards(body)'));
  a.ok(calendar.includes("timeZone:'Europe/Moscow'")&&calendar.includes("onlyClub:true")&&calendar.includes('matchCalendarState.expanded'));
+ const timing=j.slice(j.indexOf('function fixtureWindow('),j.indexOf('function dashboardNext('));
+ const fixtureWindow=new Function(timing+';return fixtureWindow')();
+ const liveCalendar={status:'running',day:40},fixture={day:41},event={start:1200},ready={hg:null,readyDeadline:1320};
+ a.deepEqual(fixtureWindow({...liveCalendar,day:39},fixture,null,null,1100),{running:true,kickoff:undefined,canPlay:false,trainingDay:40,canTrain:false});
+ a.equal(fixtureWindow(liveCalendar,fixture,null,null,1150).canTrain,true);
+ a.equal(fixtureWindow({...liveCalendar,day:41},fixture,ready,event,1199).canPlay,false);
+ a.equal(fixtureWindow({...liveCalendar,day:41},fixture,ready,event,1200).canPlay,true);
+ a.equal(fixtureWindow({...liveCalendar,day:41},fixture,ready,event,1320).canPlay,false);
+ a.equal(fixtureWindow({...liveCalendar,day:41},{...fixture},{...ready,live:{}},event,1200).canTrain,false);
+ for(const stopped of [{status:'paused',day:41}, {status:'running',day:41,pausePending:true}]){
+  const window=fixtureWindow(stopped,fixture,ready,event,1200);
+  a.ok(!window.canPlay&&!window.canTrain);
+ }
+ a.ok(css.includes('[data-fixture-action=play]:enabled')&&css.includes('[data-fixture-action=quick]:enabled')&&css.includes('[data-fixture-action=training]:enabled'));
+ a.ok(j.includes("['season','Задачи на сезон','bullseye']")&&j.includes('seasonGoals(panel,p,c,index+1,table.length)'));
+ a.ok(j.includes("act('sport-goal',{goal:key})")&&j.includes("seasonProgress('Победы с клубом'")&&css.includes('.kf-season-grid'));
+
  console.log('PASS next-match controls, free training and interactive competition calendar');}
 
 
