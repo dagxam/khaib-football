@@ -468,7 +468,7 @@ function leaguePanel(){
    if(t.participants.length<t.limit)card.append(btn('Пригласить клубы',()=>leagueInvite(t),true));
    const start=btn('Запустить сезон',()=>modal('Запуск · '+t.name,f=>f.append(el('p','','Подтвердили участие '+t.participants.length+' из '+t.limit+' команд. После запуска состав и правила сезона фиксируются.')),()=>change({op:'extra-manage',id:t.id,mode:'start',clubs:[]})));
    start.disabled=t.participants.length!==t.limit;card.append(start);
-   card.append(btn('Отменить регистрацию',()=>modal('Отмена лиги',f=>f.append(el('p','','Закрыть регистрацию и вернуть уплаченные взносы?')),()=>change({op:'extra-manage',id:t.id,mode:'cancel'}),true));
+   card.append(btn('Отменить регистрацию',()=>modal('Отмена лиги',f=>f.append(el('p','','Закрыть регистрацию и вернуть уплаченные взносы?')),()=>change({op:'extra-manage',id:t.id,mode:'cancel'})),true));
   }else if(t.status==='finished'&&!t.cancelled)card.append(btn('Перезапустить лигу',()=>modal('Новый сезон · '+t.name,f=>f.append(el('p','','Запустить следующий сезон с текущим составом после переходов?')),()=>change({op:'extra-manage',id:t.id,mode:'restart'}))));
   if(t.lastMoves?.length){card.append(el('h4','','Переходы по итогам сезона'));for(const move of t.lastMoves.slice(0,8)){const row=el('div','adm-league-move'),from=leagues.find(x=>x.id===move.from)?.name||move.from,to=leagues.find(x=>x.id===move.to)?.name||move.to;row.append(el('span','',data.clubs.find(c=>c.id===move.club)?.name||move.club),el('small','muted',from+' → '+to+' · '+move.reason));card.append(row);}}
   grid.append(card);
