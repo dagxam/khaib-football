@@ -482,7 +482,7 @@ function kf_career_start_divisions(array $w): array {
 }
 function kf_career_start_leagues(array $w): array {
  $values=$w['coachStartLeagues']??[];$out=[];
- if(is_array($values))foreach($values as $id)if(is_string($id)&&($w['extraTournaments'][$id]['format']??null)==='league')$out[]=$id;
+ if(is_array($values))foreach($values as $id)if(is_string($id)&&($w['extraTournaments'][$id]['format']??null)==='league'&&empty($w['extraTournaments'][$id]['cancelled']))$out[]=$id;
  return array_values(array_unique($out));
 }
 function kf_career_start_club_allowed(array $w,string $id): bool {
@@ -1404,7 +1404,7 @@ function kf_extra_rule_values(array $w,string $id,array $v,int $limit): array {
  if($promoteTo!==''&&$relegateTo!==''&&$promoteTo===$relegateTo)throw new DomainException('Лига повышения и вылета должны отличаться.');
  foreach([['id'=>$promoteTo,'count'=>$promoteCount+$playoffCount,'label'=>'повышения'],['id'=>$relegateTo,'count'=>$relegateCount,'label'=>'вылета']] as $rule){
   if($rule['id']==='')continue;$target=$w['extraTournaments'][$rule['id']]??null;
-  if($rule['id']===$id||!is_array($target)||($target['format']??null)!=='league')throw new DomainException('Целевая лига для '.$rule['label'].' не найдена.');
+  if($rule['id']===$id||!is_array($target)||($target['format']??null)!=='league'||!empty($target['cancelled']))throw new DomainException('Целевая лига для '.$rule['label'].' не найдена.');
   if(($target['status']??'')==='active')throw new DomainException('Сначала заверши действующий сезон целевой лиги.');
   if(count($target['participants']??[])!==($target['limit']??0))throw new DomainException('Сначала заполни все места в целевой лиге.');
   if($rule['count']>count($target['participants']))throw new DomainException('В целевой лиге недостаточно команд для переходов.');
