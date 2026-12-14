@@ -18,13 +18,32 @@ $db=null;try{
  $id=$v['order']??null;if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new DomainException('Некорректный заказ.');
  if($action==='create'){
   $q=$db->prepare('SELECT * FROM kf_payment_orders WHERE id=?');$q->execute([$id]);$o=$q->fetch();
-  if(!$o){$q=$db->prepare("SELECT COUNT(*) FROM kf_payment_orders WHERE account_id=? AND created_at>DATE_SUB(NOW(),INTERVAL 10 MINUTE)");$q->execute([$uid]);if((int)$q->fetchColumn()>=5)throw new DomainException('Слишком много заказов. Проверь существующие платежи.');$row=kf_world_row($db,false);if(!$row)throw new DomainException('Сезон не создан.');$w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(!($club=kf_mine($w,$uid))||($w['clubs'][$club]['owner']??null)!==$uid)throw new DomainException('Пополнение доступно владельцу управления клубом.');
-  if(($v['club']??null)!==$club)throw new DomainException('Обнови игру и проверь клуб перед оплатой.');
-  $pack=kf_kc_purchase($w,$v);if(kf_balance($w,$club)+$pack['kc']>100000000)throw new DomainException('Превышен лимит бюджета клуба.');$email=$v['email']??null;if(!is_string($email)||strlen($email)>200||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new DomainException('Укажи email для чека.');$amount=['value'=>$pack['rub'].'.00','currency'=>'RUB'];$desc='Игровые монеты KHAIB FOOTBALL · '.$pack['kc'].' KC';$body=['amount'=>$amount,'capture'=>true,'confirmation'=>['type'=>'redirect','return_url'=>'https://football.khaib.ru/online.html?tab=bank&order='.$id],'description'=>$desc,'metadata'=>['order'=>$id,'club'=>$club],'receipt'=>['customer'=>['email'=>$email],'items'=>[['description'=>$desc,'quantity'=>'1.00','amount'=>$amount,'vat_code'=>$config['vatCode'],'payment_subject'=>$config['subject'],'payment_mode'=>'full_payment']]]];
-   if(($config['receiptMode']??'provider')==='npd_manual'){
-    unset($body['receipt']);
-    $body['_receiptEmail']=$email;
+  if(!$o){
+   $q=$db->prepare("SELECT COUNT(*) FROM kf_payment_orders WHERE account_id=? AND created_at>DATE_SUB(NOW(),INTERVAL 10 MINUTE)");$q->execute([$uid]);if((int)$q->fetchColumn()>=5)throw new DomainException('Слишком много заказов. Проверь существующие платежи.');
+   $row=kf_world_row($db,false);if(!$row)throw new DomainException('Сезон не создан.');$w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);
+   $target=$v['target']??'club';if(!in_array($target,['personal','club'],true))throw new DomainException('Неизвестный тип пополнения.');
+   if($target==='personal'){
+    $club=kf_mine($w,$uid);
+    if($club&&kf_user_role($w,$club,$uid)!=='coach')throw new DomainException('Личный счёт можно пополнять свободному специалисту или тренеру.');
+    $rate=kf_economy($w)['salaryPerKC'];if(($v['rate']??null)!==$rate)throw new DomainException('Курс изменился. Обнови магазин.');
+    $pack=kf_kc_purchase($w,$v);$units=$pack['kc']*$rate;$balance=(int)($w['managers'][$uid]['wallet']??0);
+    if($balance+$units>100000000)throw new DomainException('Превышен лимит личного счёта.');
+    $metadata=['order'=>$id,'target'=>'personal','rate'=>$rate,'units'=>$units];
+    $returnTab=$club?'manager&section=personal':'shop';
+    $desc='Личные средства тренера KHAIB FOOTBALL · '.$units.' ед.';
+   }else{
+    $club=kf_mine($w,$uid);$role=$club?kf_user_role($w,$club,$uid):'none';
+    if(!$club||!in_array($role,['manager','president'],true))throw new DomainException('Бюджет клуба могут пополнять менеджер или президент.');
+    if(($v['club']??null)!==$club)throw new DomainException('Обнови игру и проверь клуб перед оплатой.');
+    $pack=kf_kc_purchase($w,$v);if(kf_balance($w,$club)+$pack['kc']>100000000)throw new DomainException('Превышен лимит бюджета клуба.');
+    $metadata=['order'=>$id,'target'=>'club','club'=>$club];
+    $returnTab='bank';
+    $desc='Игровые монеты клуба KHAIB FOOTBALL · '.$pack['kc'].' KC';
    }
+   $email=$v['email']??null;if(!is_string($email)||strlen($email)>200||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new DomainException('Укажи email для чека.');
+   $amount=['value'=>$pack['rub'].'.00','currency'=>'RUB'];
+   $body=['amount'=>$amount,'capture'=>true,'confirmation'=>['type'=>'redirect','return_url'=>'https://football.khaib.ru/online.html?tab='.$returnTab.'&order='.$id],'description'=>$desc,'metadata'=>$metadata,'receipt'=>['customer'=>['email'=>$email],'items'=>[['description'=>$desc,'quantity'=>'1.00','amount'=>$amount,'vat_code'=>$config['vatCode'],'payment_subject'=>$config['subject'],'payment_mode'=>'full_payment']]]];
+   if(($config['receiptMode']??'provider')==='npd_manual'){unset($body['receipt']);$body['_receiptEmail']=$email;}
    $q=$db->prepare("INSERT IGNORE INTO kf_payment_orders(id,account_id,package_id,kc,rub,mode,status,request_json,created_at,updated_at) VALUES(?,?,?,?,?,?,'creating',?,NOW(),NOW())");$q->execute([$id,$uid,$pack['id'],$pack['kc'],$pack['rub'],$config['mode'],json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$o=kf_payment_order($db,$id,$uid);
   }elseif((string)$o['account_id']!==$uid)throw new DomainException('Заказ не найден.');
   $o=kf_payment_start($db,$config,$o);pay_reply(200,['ok'=>true,'order'=>kf_payment_public($o)]);
