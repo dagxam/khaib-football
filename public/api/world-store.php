@@ -325,7 +325,7 @@ function kf_board_finish(array &$w,string $id,string $key,bool $accept,string $r
  $q=$w['boardRequests'][$id][$key];if($q['status']!=='pending')throw new DomainException('Запрос уже рассмотрен.');
  if(!$accept){$q['status']='declined';$q['result']=trim($reply)!==''?trim($reply):'Запрос отклонён.';}
  elseif($q['decisionRole']==='manager'&&in_array($q['kind'],['player','training','medical','salary'],true)){$p=kf_board_person($w,$id,'president');$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['due']=kf_clock($w)+1;$q['expires']=kf_clock($w)+7;$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · запрос тренера согласован менеджером. Откройте руководство клуба.');return;}
- elseif($q['decisionRole']==='manager'&&$q['from']!=='president'&&in_array($q['kind'],['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true)&&($p=kf_board_person($w,$id,'president'))['uid']!==null){$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · решение в разделе «Руководство клуба».');return;}
+ elseif($q['decisionRole']==='manager'&&$q['from']!=='president'&&($q['data']['action']??null)!=='scout-send'&&in_array($q['kind'],['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true)&&($p=kf_board_person($w,$id,'president'))['uid']!==null){$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · решение в разделе «Руководство клуба».');return;}
  else{try{$trial=$w;$q['result']=kf_board_apply($trial,$id,$q,$reply);$w=$trial;$q['status']='approved';}catch(DomainException $e){$q['status']='failed';$q['result']=$e->getMessage();}}
  $q['resolvedDay']=kf_clock($w);$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$q['sender'],'board-result-'.$key,'Ответ руководства · '.$q['title'],$q['result']);kf_audit($w,'board-request',$id,$q['title'].' · '.$q['status']);
 }
@@ -1459,6 +1459,11 @@ function kf_extra_decline(array &$w,string $uid,string $id): void {
 
 function kf_extra_admin(array &$w,array $v): void {
  $id=$v['id']??'';if(!is_string($id)||!isset($w['extraTournaments'][$id]))throw new DomainException('Турнир не найден.');$t=&$w['extraTournaments'][$id];$mode=$v['mode']??'';
+ if($mode==='rename'){
+  if(($t['format']??null)!=='league'||!empty($t['cancelled']))throw new DomainException('Лига недоступна для переименования.');
+  $t['name']=kf_text($v['name']??null,120);
+  kf_audit($w,'admin-league-rename',$id,$t['name']);return;
+ }
  if($mode==='restart'){
   if(($t['format']??null)!=='league'||$t['status']!=='finished'||!empty($t['cancelled']))throw new DomainException('Перезапустить можно только завершённую лигу.');
   if(array_filter($w['extraTournaments'],fn($x)=>($x['status']??'')==='active'))throw new DomainException('Сначала заверши другой дополнительный турнир.');
@@ -1547,4 +1552,28 @@ function kf_extra_finish(array &$w,array $e): void {
  kf_audit($w,'admin-league-result',$id,$t['name'].' · победитель '.$w['clubs'][$t['champion']]['name']);
 }
 
-function kf_extra_public(array $w): array {$out=[];foreach($w['extraTournaments']??[] as $t){$t['table']=$t['format']==='league'?kf_extra_rows($t):[];$t+=['entryFee'=>0,'participation'=>0,'winReward'=>0,'promoteTo'=>'','promoteCount'=>0,'playoffCount'=>0,'relegateTo'=>'','relegateCount'=>0,'playoffStages'=>[],'playoffResults'=>[],'lastMoves'=>[]];unset($t['paid']);foreach(['stages','playoffStages'] as $key)foreach($t[$key] as &$e)foreach($e['matches'] as &$m)unset($m['styles']);unset($e,$m);$out[]=$t;}return $out;}
+function kf_extra_label(array $w,array $event): ?string {
+ $label=$event['label']??null;
+ $name=$w['extraTournaments'][$event['extra']??'']['name']??null;
+ if($name===null||$label===null)return $label;
+ $separator=strrpos($label,' · ');
+ return $separator===false?$name:$name.substr($label,$separator);
+}
+function kf_extra_public(array $w): array {
+ $out=[];
+ foreach($w['extraTournaments']??[] as $t){
+  $t['table']=$t['format']==='league'?kf_extra_rows($t):[];
+  $t+=['entryFee'=>0,'participation'=>0,'winReward'=>0,'promoteTo'=>'','promoteCount'=>0,'playoffCount'=>0,'relegateTo'=>'','relegateCount'=>0,'playoffStages'=>[],'playoffResults'=>[],'lastMoves'=>[]];
+  unset($t['paid']);
+  foreach(['stages','playoffStages'] as $key){
+   foreach($t[$key] as &$e){
+    $e['label']=kf_extra_label($w,['extra'=>$t['id']]+$e);
+    foreach($e['matches'] as &$m)unset($m['styles']);
+    unset($m);
+   }
+   unset($e);
+  }
+  $out[]=$t;
+ }
+ return $out;
+}

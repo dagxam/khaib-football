@@ -4044,3 +4044,11 @@ body .kf-calendar-pause-dialog {
 .tournament-move strong{font-size:13px}
 .tournament-move small{max-width:60%;text-align:right;line-height:1.4}
 @media(max-width:560px){.tournament-promotion,.tournament-moves{padding:11px}.tournament-move{display:grid;gap:3px}.tournament-move small{max-width:none;text-align:left}}
+
+.restored-tactics-interactive,.restored-tactics-interactive .restored-pitch-player{cursor:pointer}
+.restored-tactics-interactive:hover{border-color:#739452}
+.restored-tactics-interactive:focus-visible{outline:2px solid #b6f66c;outline-offset:3px}
+.restored-panel-head .restored-tactics-rating{flex:none;padding:4px 7px;white-space:nowrap}
+.restored-tactics-rating small{font-size:clamp(8px,.65vw,11px);text-transform:uppercase}
+.restored-tactics-rating strong{font-size:clamp(17px,1.3vw,26px)}
+.restored-stand-league{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--career-text,12px)}

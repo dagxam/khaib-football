@@ -356,6 +356,27 @@ $leaguePublic=kf_extra_public($leagueWorld);check(count($leaguePublic[1]['playof
 kf_extra_admin($leagueWorld,['id'=>$lowerId,'mode'=>'restart']);check($leagueWorld['extraTournaments'][$lowerId]['status']==='open'&&$leagueWorld['extraTournaments'][$lowerId]['stages']===[],'finished custom league can be restarted with its new roster');
 echo "PASS custom generated leagues, double round-robin, two-leg promotion playoffs, transfers and restart\\n";
 
+$renameWorld=$leagueWorld;
+kf_extra_admin($renameWorld,['id'=>$lowerId,'mode'=>'start','clubs'=>[]]);
+kf_calendar_control($renameWorld,['mode'=>'start'],time());
+$renameClub=$renameWorld['extraTournaments'][$lowerId]['participants'][0];
+kf_claim($renameWorld,'7100',$renameClub,'coach');
+$oldLeague=$renameWorld['extraTournaments'][$lowerId];
+$oldPlan=$renameWorld['calendar']['plan'];
+kf_admin_change($renameWorld,['op'=>'extra-manage','id'=>$lowerId,'mode'=>'rename','name'=>'Приморье · Лига']);
+kf_admin_change($renameWorld,['op'=>'division','level'=>5,'name'=>'Стартовый дивизион']);
+$newLeague=$renameWorld['extraTournaments'][$lowerId];
+check($newLeague['name']==='Приморье · Лига'&&array_diff_key($newLeague,['name'=>true])===array_diff_key($oldLeague,['name'=>true]),'active rename preserves participants, standings and prizes');
+check($renameWorld['calendar']['plan']===$oldPlan&&kf_calendar_public($renameWorld)['label']==='Приморье · Лига · Тур 1','planned fixtures read the new league name without regenerating the calendar');
+$public=kf_public($renameWorld,'7100');
+check($public['store']['divisionNames'][5]==='Стартовый дивизион'&&$public['dashboard']['next']['label']==='Приморье · Лига · Тур 1','game reads both renamed leagues');
+check(count($public['clubs'])===88&&count($public['tables'][5])===16,'additional clubs remain visible without entering the official division');
+$finished=$renameWorld;
+$finished['extraTournaments'][$lowerId]['stages']=[$event];
+$saved=$finished['extraTournaments'][$lowerId]['stages'];
+check(kf_extra_public($finished)[1]['stages'][0]['label']==='Приморье · Лига · Тур 6'&&$finished['extraTournaments'][$lowerId]['stages']===$saved,'historic results display the current name without rewriting results');
+echo "PASS official and custom league renaming, current and stored fixtures, unchanged league data\n";
+
 $careerLeagueWorld=kf_init('coach-start-custom-league-test');kf_store_init($careerLeagueWorld);kf_enable_shared_career($careerLeagueWorld);
 kf_extra_create($careerLeagueWorld,['name'=>'Лига для старта тренеров','format'=>'league','limit'=>4,'teamMode'=>'generate','teamLevel'=>5,'nameMode'=>'auto','entryFee'=>0,'participation'=>0,'winReward'=>0,'prizes'=>[0,0,0]]);
 $startLeagueId=array_key_first($careerLeagueWorld['extraTournaments']);
@@ -368,3 +389,33 @@ check(!empty($careerLeagueWorld['clubs'][$coachClub]['customLeagueOnly'])&&$care
 kf_job_reply($careerLeagueWorld,$coachUid,$coachClub,true);
 check(kf_mine($careerLeagueWorld,$coachUid)===$coachClub&&$careerLeagueWorld['clubs'][$coachClub]['customLeagueOnly'],'coach can accept a generated custom league club');
 echo "PASS admin-selected leagues for a new coach's first club\\n";
+
+$sc=kf_init('country-scout-approval');kf_store_init($sc);kf_enable_shared_career($sc);
+$scClub='kf-5-01';$scPresident='7301';$scManager='7302';$scCoach='7303';
+kf_claim($sc,$scPresident,$scClub,'president');$sc['clubs'][$scClub]['president']=true;
+foreach(['coach'=>$scCoach,'manager'=>$scManager] as $role=>$uid){
+ kf_employment_invite($sc,$scClub,$scPresident,$uid,'scout-test-'.$role,['role'=>$role,'salaryKC'=>20,'seasons'=>2,'target'=>8]);
+ $invite=array_key_last($sc['employmentOffers']);kf_employment_reply($sc,$uid,['id'=>$invite,'accept'=>true]);
+}
+$sc['wallets'][$scClub]=10000;
+foreach(kf_scout_tiers($sc) as $tier=>$item)kf_scout_hire($sc,$scClub,['tier'=>$tier,'price'=>$item['hire']]);
+$dispatch=function(string $tier,string $country)use($sc): array {
+ return ['tier'=>$tier,'country'=>$country,'role'=>'НАП','price'=>kf_scout_fare(kf_scout_tiers($sc)[$tier],kf_scout_region($country),$country)];
+};
+$budget=kf_balance($sc,$scClub);$selection=$dispatch('basic','BR');
+try{kf_employee_guard($sc,$scClub,$scCoach,'scout-send',$selection);throw new RuntimeException('Coach can dispatch scouts directly');}catch(DomainException $ignored){}
+$request=kf_board_request($sc,$scClub,$scCoach,['to'=>'manager','kind'=>'scout-shop','action'=>'scout-send','selection'=>$selection]);
+check(kf_balance($sc,$scClub)===$budget&&!kf_scout_public($sc,$scCoach)['missions'],'Pending dispatch must not charge or start a mission');
+check(kf_board_public($sc,$scManager)['requests'][0]['canReply']&&!kf_board_public($sc,$scPresident)['requests'],'Only the selected manager sees an actionable request');
+kf_board_reply($sc,$scClub,$scManager,['id'=>$request,'accept'=>true]);
+$missions=kf_scout_public($sc,$scCoach)['missions'];
+check($sc['boardRequests'][$scClub][$request]['status']==='approved'&&count($missions)===1&&$missions[0]['country']==='BR'&&kf_balance($sc,$scClub)===$budget-$selection['price'],'Manager approval starts the exact mission once');
+$selection=$dispatch('pro','JP');$budget=kf_balance($sc,$scClub);
+$request=kf_board_request($sc,$scClub,$scCoach,['to'=>'president','kind'=>'scout-shop','action'=>'scout-send','selection'=>$selection]);
+kf_board_reply($sc,$scClub,$scPresident,['id'=>$request,'accept'=>false]);
+check(kf_balance($sc,$scClub)===$budget&&count(kf_scout_public($sc,$scPresident)['missions'])===1,'President denial leaves funds and missions unchanged');
+foreach(['pro'=>[$scManager,'JP'],'elite'=>[$scPresident,'NO']] as $tier=>[$uid,$country]){
+ $selection=$dispatch($tier,$country);kf_employee_guard($sc,$scClub,$uid,'scout-send',$selection);kf_scout_send($sc,$uid,$scClub,$selection,time());
+}
+check(array_column(kf_scout_public($sc,$scCoach)['missions'],'country')===['BR','JP','NO'],'Manager and president can dispatch and the whole club sees the reports');
+echo "PASS country scout request, chosen approver, single charge, decline and direct leadership dispatch\n";
