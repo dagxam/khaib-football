@@ -91,6 +91,9 @@ verify_sync(kf_calendar_public($duration)['nextAt']===2070,'Resume uses new dura
 try{kf_calendar_control($duration,['mode'=>'duration','seconds'=>29],2010);throw new RuntimeException('Invalid duration accepted');}catch(DomainException $e){}
 $duration['calendar']['day']=200;kf_claim($duration,'8330','kf-5-01','coach');
 verify_sync(kf_calendar_date($duration,538)==='23.06.2026'&&kf_calendar_date($duration,540)==='25.06.2026','Existing calendar preserves its dates in 2026');
+kf_manager_mail($duration,'8330','contract-start-example','Переговоры начаты','Подписание в игровой день 540. До подписания KC не списываются.');
+$mail=kf_manager_mail_public($duration['managers']['8330'],$duration)['mail'];
+verify_sync(end($mail)['text']==='Подписание 25.06.2026. До подписания KC не списываются.','Legacy mail displays the same date as the related contract');
 $lastDeletion=(new DateTimeImmutable('2026-12-14 18:07:45',new DateTimeZone('Europe/Moscow')))->getTimestamp();
 $reset=kf_reset_shared_world($duration,$lastDeletion);$started=$reset['calendar'];
 verify_sync(kf_clock($reset)===0&&kf_calendar_seconds($reset)===180&&$started['startAt']===$lastDeletion&&!kf_mine($reset,'8330'),'The last account reset creates a new running calendar');

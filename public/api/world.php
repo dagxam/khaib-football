@@ -2154,7 +2154,7 @@ function kf_manager_mail_public(array $m,?array $w=null): array {
  if($w!==null)foreach($m['mail'] as &$item){
   $id=$item['id']??'';
   if(str_starts_with($id,'contract-start-')||($item['title']??'')==='Приглашение на товарищеский матч'){
-   $item['body']=preg_replace_callback('/(?:в )?игровой день (\d++)(?![.\d]*\d)/u',fn($match)=>kf_calendar_date($w,(int)$match[1]),$item['body']??'');
+   $item['text']=preg_replace_callback('/(?:в )?игровой день (\d+)/u',fn($match)=>kf_calendar_date($w,(int)$match[1]),$item['text']??'');
   }
  }
  unset($item);return $m;
