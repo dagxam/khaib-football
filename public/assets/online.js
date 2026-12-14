@@ -1384,7 +1384,7 @@ function openCrestService(){
 
 
 function applyStoreService(type){if(clubStyleLabels[type]){if(!canUseClubStyle(type)||serviceUses(type)<1)return;markStyleApprovalsSeen(type);}if(type==='kit'){openKitEditor();return;}if(type==='logo'){openCrestService();return;}const c=club(world.mine);let field,mode,color,file;storeDialog(shopTypes[type].label,f=>{if(type==='logo'){mode=node('select');for(const [v,t] of [['upload','Своя эмблема'],['standard','Стандартная эмблема']]){const o=node('option','',t);o.value=v;mode.append(o);}f.append(mode);file=storeField(f,'Изображение','file');file.accept='image/png,image/jpeg,image/webp';color=storeField(f,'Цвет','color',c.color);const update=()=>{file.parentElement.hidden=mode.value!=='upload';color.parentElement.hidden=mode.value!=='standard';};mode.onchange=update;update();}else if(type==='avatar'){field=storeField(f,'Изображение профиля','file');field.accept='image/png,image/jpeg,image/webp';field.required=true;const preview=node('div','manager-upload-preview');preview.append(managerPortrait(c));f.append(preview);field.onchange=async()=>{try{const img=node('img');img.src=await logoFile(field.files[0]);preview.replaceChildren(img);}catch(e){preview.textContent=e.message;}};}else{field=storeField(f,type==='rename'?'Новое название':'Имя, фамилия или инициалы','text',type==='rename'?c.name:c.managerInitials||'');field.required=true;field.maxLength=type==='rename'?40:24;}f.append(node('p','muted small','Будет использована одна приобретённая услуга.'));},async()=>{if(type==='logo')return act('crest',mode.value==='upload'?{mode:'upload',logo:await logoFile(file.files[0])}:{mode:'standard',color:color.value});if(type==='avatar')return act('service',{type,image:await logoFile(field.files[0])});return act('service',{type,...(type==='rename'?{name:field.value}:{initials:field.value})});});}
-const paymentLabels={creating:'Создаётся',pending:'Ожидает оплаты',canceled:'Отменён',test_ok:'Тест успешно завершён',credited:'KC начислены',paid_review:'Требует проверки'};
+const paymentLabels={creating:'Создаётся',pending:'Ожидает оплаты',canceled:'Отменён',test_ok:'Тест успешно завершён',credited:'Средства зачислены',paid_review:'Требует проверки'};
 let payStatus=null,payBusy=false,payError='',returnOrder=/^[a-f0-9]{32}$/.test(params.get('order')||'')?params.get('order'):null;
 async function paymentApi(action,data=null){
  const options=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{};
@@ -1502,7 +1502,7 @@ function drawPayments(root,target=null){
 }
 function checkPendingKC(){
  if(document.hidden||!authenticated||!['bank','shop','manager'].includes(tab)||!$('payment-packs')||payBusy||$('store-dialog')?.open)return;
- const pending=payStatus?.orders?.find(o=>o.status==='pending'&&o.mode===payStatus.mode);
+ const target=$('payment-packs')?.dataset.paymentTarget||'club';const pending=payStatus?.orders?.find(o=>(o.target||'club')===target&&o.status==='pending'&&o.mode===payStatus.mode);
  if(pending)checkPayment(pending.id);
 }
 window.addEventListener('focus',checkPendingKC);
