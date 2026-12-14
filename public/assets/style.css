@@ -3982,3 +3982,55 @@ body .kf-calendar-pause-dialog {
  .kf-personal-product{padding:12px}
 }
 @media(prefers-reduced-motion:reduce){.kf-personal-product,.kf-personal-goal-track i{transition:none}.kf-personal-product:hover{transform:none}}
+
+
+/* Admin custom league builder and career-start controls. */
+.adm-v3 .adm-league-start-settings{display:grid;gap:14px;margin:18px 0 24px;padding:clamp(16px,2vw,24px);border:1px solid #49634d;border-radius:16px;background:linear-gradient(135deg,#203a2b,#17261e 72%);box-shadow:0 12px 30px #0002}
+.adm-v3 .adm-league-start-settings>.adm-toolbar{align-items:center;margin:0}
+.adm-v3 .adm-league-start-settings>.adm-toolbar>div{display:grid;gap:3px;min-width:0}
+.adm-v3 .adm-league-start-settings h3{margin:0;font-size:19px}
+.adm-v3 .adm-league-start-settings p{margin:0;max-width:680px}
+.adm-v3 .adm-league-start-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.adm-v3 .adm-league-start-group{display:grid;align-content:start;gap:8px;min-width:0;padding:13px;border:1px solid #ffffff17;border-radius:12px;background:#102018}
+.adm-v3 .adm-league-start-group>strong{margin-bottom:3px;color:#c5f88c;font-size:13px}
+.adm-v3 .adm-league-start-option{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 9px;border:1px solid #ffffff13;border-radius:8px;background:#ffffff05;color:#e5eee4;cursor:pointer}
+.adm-v3 .adm-league-start-option:hover{border-color:#9bd66b88;background:#b6f66c0c}
+.adm-v3 .adm-league-start-option input{width:17px;height:17px;min-height:17px;flex:none;margin:0;accent-color:#b6f66c}
+.adm-v3 .adm-league-start-option span{min-width:0;overflow-wrap:anywhere;font-size:12px}
+.adm-v3 .adm-league-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.adm-v3 .adm-league-card{display:grid;align-content:start;gap:10px;min-width:0;padding:clamp(14px,1.8vw,22px);border-color:#526c4e;background:linear-gradient(145deg,#213b2b,#17261e 76%)}
+.adm-v3 .adm-league-card>.adm-icon{color:#c5f88c}
+.adm-v3 .adm-league-card .eyebrow{margin:0;color:#a8d87d;font-size:9px}
+.adm-v3 .adm-league-name{font-size:clamp(18px,2vw,24px);line-height:1.2;overflow-wrap:anywhere}
+.adm-v3 .adm-league-card>p{margin:0;line-height:1.45}
+.adm-v3 .adm-league-card .adm-money{font-size:19px;color:#c5f88c}
+.adm-v3 .adm-league-rules-copy{padding:10px;border:1px solid #ffffff14;border-radius:9px;background:#0f1d15;color:#d4e4d3;font-size:12px}
+.adm-v3 .adm-league-champion{padding:9px 10px!important;border-radius:8px;background:#b6f66c13;color:#c8f89d;font-weight:800}
+.adm-v3 .adm-league-card>.button{width:100%;justify-content:center}
+.adm-v3 .adm-league-move{display:grid;gap:2px;padding:8px 0;border-top:1px solid #ffffff14}
+.adm-v3 .adm-league-move span{font-size:12px;font-weight:800}
+.adm-v3 .adm-league-move small{font-size:10px;line-height:1.4}
+.adm-v3 .adm-league-picker{display:grid;gap:9px;margin:10px 0;padding:12px;border:1px solid #49634d;border-radius:12px;background:#122219}
+.adm-v3 .adm-league-picker-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 12px}
+.adm-v3 .adm-league-picker-head strong{font-size:13px;color:#dcebd8}
+.adm-v3 .adm-league-picker-head small{grid-column:1;line-height:1.4}
+.adm-v3 .adm-league-picker-count{grid-column:2;grid-row:1/3;color:#c5f88c;font-weight:850;white-space:nowrap}
+.adm-v3 .adm-league-picker .adm-team-picker{max-height:270px;overflow:auto;overscroll-behavior:contain}
+.adm-v3 .adm-league-rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:12px 0;padding:13px;border:1px solid #49634d;border-radius:12px;background:#122219}
+.adm-v3 .adm-league-rules h3,.adm-v3 .adm-league-rules>p{grid-column:1/-1}
+.adm-v3 .adm-league-rules h3{margin:0;font-size:16px}
+.adm-v3 .adm-league-rules>p{margin:0 0 4px;line-height:1.45}
+.adm-v3 .adm-league-rules label{display:grid;gap:5px;min-width:0}
+.adm-v3 .adm-league-rules input,.adm-v3 .adm-league-rules select{margin:0}
+.adm-v3 .adm-modal .adm-league-rules{margin-top:14px}
+@media(max-width:760px){
+ .adm-v3 .adm-league-grid,.adm-v3 .adm-league-start-grid{grid-template-columns:1fr}
+ .adm-v3 .adm-league-start-settings>.adm-toolbar{align-items:flex-start;flex-direction:column}
+ .adm-v3 .adm-league-rules{grid-template-columns:1fr}
+ .adm-v3 .adm-league-rules h3,.adm-v3 .adm-league-rules>p{grid-column:auto}
+}
+@media(max-width:440px){
+ .adm-v3 .adm-league-start-settings{padding:12px}
+ .adm-v3 .adm-league-picker-head{grid-template-columns:1fr}
+ .adm-v3 .adm-league-picker-head small,.adm-v3 .adm-league-picker-count{grid-column:1;grid-row:auto}
+}
