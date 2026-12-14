@@ -12,3 +12,5 @@ a.equal(quote(rates,850),149);
 a.equal(quote(rates,12345),1654);
 a.equal(quote(rates,501),100);
 console.log('PASS admin quote at tiers, custom amounts, rounding and limits');
+a.ok(js.includes('function leagueEditor('));a.ok(js.includes('function leaguePanel('));a.ok(js.includes("op:isEdit?'extra-update':'extra-create'"));a.ok(js.includes("op:'coach-start'"));a.ok(js.includes('promoteCount'));a.ok(js.includes('playoffCount'));a.ok(js.includes('relegateCount'));a.ok(css.includes('.adm-league-start-settings'));a.ok(css.includes('.adm-league-rules'));console.log('PASS custom league builder, promotion/playoff controls and coach starting league settings');
+
