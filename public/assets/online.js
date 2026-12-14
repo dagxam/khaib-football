@@ -94,7 +94,7 @@ function coachAttributeEditor(initial,onSave,trigger){
 function openAuth(register=false){if(entryPage!=='manager'){goEntry('manager',register?'market':'login',register?'register':'login');return;}let login,password,repeat,first,last,age,country,avatar='manager-1';let coachAttributes=coachAttributeDefaults();const mode='market',draft=null;storeDialog(register?(draft?'Создание президента клуба':'Создание тренера'):'Вход в карьеру',f=>{if(register||draft)entrySteps(f,mode,mode==='create'?2:1);if(draft){const summary=node('div','entry-draft-summary');summary.append(clubCrest({name:draft.name,color:draft.color,crest:draft.crest}),node('div','',draft.name+' · '+draft.city),button('Изменить',()=>goEntry('create'),true));f.append(summary);}const layout=node('div','entry-form-layout'),fields=node('div','entry-form-fields'),side=node('div','entry-profile-preview');layout.append(fields);f.append(layout);if(register){entrySection(fields,'01 / Личные данные','chess-knight');const personal=node('div','entry-fields-grid');fields.append(personal);first=storeField(personal,'Имя','text');last=storeField(personal,'Фамилия','text');age=storeField(personal,'Возраст персонажа','number','30');age.min=18;age.max=80;first.required=last.required=age.required=true;first.maxLength=last.maxLength=40;country=entryCountryPicker(personal,'Спортивное гражданство',[['RU','Россия'],['AZ','Азербайджан'],['AM','Армения'],['BY','Беларусь'],['GE','Грузия'],['KZ','Казахстан'],['KG','Кыргызстан'],['TJ','Таджикистан'],['TR','Турция'],['UZ','Узбекистан'],['BR','Бразилия'],['AR','Аргентина'],['DE','Германия'],['ES','Испания'],['FR','Франция'],['IT','Италия'],['GB','Великобритания'],['PT','Португалия'],['OTHER','Другая / не указана']],'RU');entrySection(fields,draft?'02 / Внешность президента':'02 / Внешность тренера','star');const avatars=node('div','entry-avatar-grid'),preview=node('div','entry-avatar-preview'),previewName=node('h3','',draft?'Новый президент':'Новый тренер'),previewMeta=node('p','muted'),initialRank=node('div','entry-initial-rank');initialRank.dataset.staffTier='red';const rankHeading=node('div','entry-initial-rank-heading');rankHeading.append(tileIcon('star'),node('strong','','Уровень 1'),node('span','entry-rank-red','RED'));const rankTrack=node('div','entry-initial-rank-track');rankTrack.append(node('i'));initialRank.append(rankHeading,rankTrack,node('small','muted','100 XP · уровень 1 · следующий уровень при 200 XP'));const draw=()=>{preview.replaceChildren(entryAvatar(avatar,!!draft));previewName.textContent=[first.value.trim(),last.value.trim()].filter(Boolean).join(' ')||(draft?'Новый президент':'Новый тренер');previewMeta.classList.add('entry-citizenship-meta');previewMeta.replaceChildren(entryCountryFlag(country.value),node('span','',(country.selectedOptions[0]?.text||'')+' · '+age.value+' лет'));for(const b of avatars.children)b.setAttribute('aria-pressed',String(b.dataset.avatar===avatar));};for(let i=1;i<=16;i++){const id='manager-'+i,b=node('button','entry-avatar-option');b.type='button';b.dataset.avatar=id;b.setAttribute('aria-label','Аватар '+i);b.append(entryAvatar(id,!!draft));b.onclick=()=>{avatar=id;draw();};avatars.append(b);}fields.append(avatars);side.append(node('p','eyebrow',draft?'ПРОФИЛЬ ПРЕЗИДЕНТА':'ПРОФИЛЬ ТРЕНЕРА'),preview,previewName,previewMeta,initialRank,button('Изменить характеристики',e=>coachAttributeEditor(coachAttributes,v=>{coachAttributes=v;},document.activeElement),true));layout.append(side);for(const input of [first,last,age,country])input.addEventListener('input',draw);draw();}entrySection(fields,register?'03 / Данные для входа':'Данные для входа','shield-halved');const credentials=node('div','entry-credentials-grid');credentials.dataset.register=String(register);fields.append(credentials);login=storeField(credentials,'Логин','text');login.required=true;login.minLength=3;login.maxLength=32;login.autocomplete='username';password=storeField(credentials,'Пароль','password');password.required=true;password.minLength=10;password.maxLength=72;password.autocomplete=register?'new-password':'current-password';if(register){repeat=storeField(credentials,'Повтор пароля','password');repeat.required=true;repeat.autocomplete='new-password';}const switchAccount=button(register?'Уже есть аккаунт? Войти':'Создать аккаунт',()=>goEntry('manager',entryIntent||(!register?'market':'login'),register?'login':'register'),true);switchAccount.classList.add('entry-account-switch');f.append(switchAccount);},async()=>{const data={login:login.value.trim().toLowerCase(),password:password.value};if(register){if(password.value!==repeat.value)throw Error('Пароли не совпадают.');data.career={schema:8,manager:{name:first.value.trim(),surname:last.value.trim(),age:Number(age.value),country:country.value,region:'',avatar,coachAttributes},club:null,ownership:null,selected:null};if(draft)data.found=draft;}const result=await accountAction(register?'register':'login',data);if(draft&&!register){csrf=result.csrf;try{const state=await api('state');if(!state.world.mine)await api('found',{},draft);}catch(e){try{sessionStorage.setItem('kf-founder-error',e.message);}catch{}location.replace(entryUrl('create'));return true;}}clearFoundDraft();location.replace(register?'/online.html?tab=manager':'/online.html?tab=home');return true;},{entry:true,submit:register?(draft?'Создать клуб и стать президентом':'Создать тренера →'):'Войти'});}
 let dashboardYouth=params.get('team')==='youth',dashboardTableYouth=dashboardYouth,dashboardLevel=0,dashboardYouthLevel=0,dashboardResults=false,dashboardResultPage=0,dashboardScorerLevel=null,headerProfile=null,profileLoading=false;
 const dashboardStyles={balanced:'Сбалансированная',attack:'Атакующая',defense:'Оборонительная'};
-const WORK_TITLES={leadership:'Руководство клуба',squad:'Основа и тактика',youth:'Молодёжный состав U19',training:'Тренировочный центр',medical:'Персонал клуба',staff:'Персонал клуба',stadium:'Стадион',hotel:'Гостиница',finance:'Финансы клуба',bank:'Банки',league:'Турнирная таблица',cup:'Кубок KH',super:'Суперкубок KHAIB',extra:'Дополнительные турниры',matches:'Календарь и результаты',matchday:'День матча',transfers:'Трансферный рынок',scouts:'Персонал клуба',shop:'Магазин',manager:'Профиль менеджера',inbox:'Входящие сообщения','inbox-history':'История сообщений'};
+const WORK_TITLES={leadership:'Руководство клуба',squad:'Основа и тактика',youth:'Молодёжный состав U19',training:'Тренировочный центр',medical:'Персонал клуба',staff:'Персонал клуба',stadium:'Стадион',hotel:'Гостиница',finance:'Финансы клуба',bank:'Банки',league:'Турнирная таблица',cup:'Кубок KH',super:'Суперкубок KHAIB',extra:'Дополнительные турниры',matches:'Календарь и матчи',matchday:'День матча',transfers:'Трансферный рынок',scouts:'Персонал клуба',shop:'Магазин',manager:'Профиль менеджера',inbox:'Входящие сообщения','inbox-history':'История сообщений'};
 let workWindow=null,workAnchor=null,workScroll=null,workBackdrop=null;
 function syncCareerWindow(){
  const personalMail=authenticated&&!world.mine&&['inbox','inbox-history'].includes(tab);
@@ -228,28 +228,67 @@ function dashboardStandings(root,own){
  filter.append(node('small','muted','Тур '+played+' / '+(league?2*(league.limit-1):30)));root.append(filter);if(dashboardResults){const events=youth?(world.youthRounds||[]).map((matches,i)=>({label:'Тур '+(i+1),matches})):world.results.filter(e=>e.type==='league'&&!e.extra);
  const withinDivision=m=>club(m.home)?.level===l&&club(m.away)?.level===l;
  const rounds=(league?league.stages:events.filter(e=>e.matches.some(withinDivision))).slice().reverse();dashboardResultPage=Math.max(0,Math.min(dashboardResultPage,rounds.length-1));const e=rounds[dashboardResultPage];if(e){const pager=node('div','dashboard-round-nav'),prev=button('‹',()=>{dashboardResultPage++;render();},true),next=button('›',()=>{dashboardResultPage--;render();},true);prev.disabled=dashboardResultPage>=rounds.length-1;next.disabled=dashboardResultPage===0;prev.setAttribute('aria-label','Предыдущий тур');next.setAttribute('aria-label','Следующий тур');pager.append(prev,node('strong','',e.label),next);root.append(pager);const results=node('div','round-results');for(const m of (league?e.matches:e.matches.filter(withinDivision)))results.append(roundResult(m,youth));root.append(results);}else root.append(node('p','muted small','Матчи ещё не сыграны.'));}else{const t=node('table','restored-stand-table'),thead=node('thead'),tr=node('tr');for(const h of ['№','Клуб','И','В','Н','П','М','О'])tr.append(node('th','',h));thead.append(tr);t.append(thead);const tbody=node('tbody');for(const [i,r] of (league?league.table:youth?world.youthTables[l]:world.tables[l]).entries()){const row=node('tr',r.id===own.id?'own':''),cell=node('td');cell.append(overviewLink(club(r.id),youth));row.append(node('td','',i+1),cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(v=>node('td','',v)));tbody.append(row);}t.append(tbody);root.append(t);}root.append(button('Полная таблица →',()=>{if(league)openDashboardLeague(league);else{level=l;leagueYouth=youth;navigateClub('league');}},true));}
-function dashboardNext(root,own){const e=world.event,m=!e?.complete?e?.matches?.find(m=>m.home===own.id||m.away===own.id):null,next=dashboardYouth?world.dashboard?.youthNext:m?{home:m.home,away:m.away,label:e.label,type:e.type,extra:e.extra,friendly:e.friendly,active:true,day:world.calendar?.day,at:m.live?.start||e.start}:world.dashboard?.next;root.append(node('p','restored-fixture-label',next?(next.extra||next.friendly?next.label:(next.type==='league'?clubLeagueName(own):titles[next.type]||'Турнир')+' · '+next.label):'Ближайший игровой этап'));if(next){const row=node('div','restored-fixture-sides');for(const [i,id] of [next.home,next.away].entries()){if(i)row.append(node('strong','restored-versus',m&&!dashboardYouth?score(m):'VS'));const team=node('div','restored-fixture-team'),c=club(id);team.append(clubCrest(c),node('strong','',c?.name||'—'));row.append(team);}root.append(row,node('p','restored-fixture-location',next.home===own.id?'Домашняя игра':'Выездная игра'));if(next.day!=null||next.at){
- const kickoff=node('div','fixture-kickoff');
- if(next.day!=null)kickoff.append(node('strong','','День '+next.day));
- kickoff.append(node('span','',next.at?headerRealTime(next.at)+' МСК':'Время уточняется'));
- root.append(kickoff);
-}}else root.append(node('p','restored-fixture-location','Следующая пара пока не определена.'));appendPrematchTraining(root,dashboardYouth);if(m&&!dashboardYouth&&m.hg===null){if(m.live)root.append(button('Смотреть матч',()=>navigateClub('matchday')));else if(m.readyDeadline||m.humans?.includes(world.mine)){
- const actions=node('div','kf-fixture-actions');actions.append(matchReadyControl(e,m));
- if(m.humans?.length===1&&m.humans.includes(world.mine))actions.append(button('Быстрый расчёт',async()=>{
-  const ok=await showGameNotice('Сервер сразу сыграет матч по текущему составу и тактике.',{kind:'confirm',title:'Быстрый расчёт матча',confirmLabel:'Рассчитать'});
-  if(ok&&await act('ready',{event:e.id,style:world.development?.tactics?.style||'balanced',mode:'quick'}))navigateClub('matchday');
- },true));root.append(actions);
-}}}
-function appendPrematchTraining(root,youth){
- const o=trainingOffer(youth,null,'session');
- if(o.payment!=='free')return;
- const b=node('button','prematch-training-button'),copy=node('span','prematch-training-copy');b.type='button';
- copy.append(node('small','','ПРЕДМАТЧЕВАЯ ПОДГОТОВКА'),node('strong','','Бесплатная тренировка × '+o.stock),node('span','',youth?'Молодёжная команда U19':'Основная команда'));
- b.append(tileIcon('dumbbell'),copy,node('span','prematch-training-arrow','›'));
- b.disabled=o.blocked||!o.count;b.setAttribute('aria-label','Бесплатная командная тренировка · '+(youth?'U19':'Основа'));
- b.title=o.blocked?'Тренировка недоступна во время матча':!o.count?'Нет доступных футболистов':'В запасе '+o.stock+' · занятия не сгорают';
- b.onclick=()=>trainingDialog(youth,null);
- root.append(b);
+function fixtureAction(label,icon,run,secondary=false){
+ const b=button('',run,secondary);
+ b.append(tileIcon(icon),node('span','',label));
+ return b;
+}
+function dashboardNext(root,own){
+ const event=world.event,m=!event?.complete?event?.matches?.find(m=>m.home===own.id||m.away===own.id):null;
+ const next=dashboardYouth?world.dashboard?.youthNext:m?{...m,label:event.label,type:event.type,extra:event.extra,friendly:event.friendly,day:world.calendar?.day,at:m.live?.start||event.start}:world.dashboard?.next;
+ if(next){
+  const group=node('div','kf-fixture-preview'),teams=node('div','restored-fixture-sides');
+  const label=next.extra||next.friendly?next.label:(next.type==='league'?clubLeagueName(own):titles[next.type]||'Турнир')+' · '+next.label;
+  group.append(node('p','restored-fixture-label',label));
+  for(const [i,id] of [next.home,next.away].entries()){
+   if(i)teams.append(node('strong','restored-versus',m&&!dashboardYouth?score(m):'VS'));
+   const team=node('div','restored-fixture-team'),c=club(id);
+   team.append(clubCrest(c),node('strong','',c?.name||'—'));teams.append(team);
+  }
+  group.append(teams);
+  const kickoff=node('div','kf-fixture-detail');
+  kickoff.append(node('span','',next.home===own.id?'Домашняя игра':'Выездная игра'));
+  if(next.day!=null)kickoff.append(node('strong','','День '+next.day));
+  if(next.at)kickoff.append(node('time','',headerRealTime(next.at)+' МСК'));
+  else if(next.day!=null)kickoff.append(node('small','','Время уточняется'));
+  group.append(kickoff);root.append(group);
+ }else root.append(node('p','kf-fixture-empty',dashboardYouth?'Следующий матч U19 пока не назначен.':'Следующая пара пока не определена.'));
+ const actions=node('div','kf-fixture-actions');
+ if(m?.live&&!dashboardYouth){
+  const watch=fixtureAction('Смотреть матч','futbol',()=>navigateClub('matchday'));
+  watch.classList.add('kf-fixture-watch');actions.append(watch);
+ }else if(!dashboardYouth&&next){
+  const available=m&&m.hg===null&&canManageMatch(m),ready=available&&m.ready?.includes(world.mine);
+  const play=fixtureAction(ready?'Готовность подтверждена':'Играть','futbol',async()=>{
+   if(await act('ready',{event:event.id,style:world.development?.tactics?.style||style,mode:'normal'}))navigateClub('matchday');
+  });
+  const quick=fixtureAction('Рассчитать','bolt',async()=>{
+   const ok=await showGameNotice('Сервер сразу сыграет матч по текущему составу и тактике.',{kind:'confirm',title:'Быстрый расчёт матча',confirmLabel:'Рассчитать'});
+   if(ok&&await act('ready',{event:event.id,style:world.development?.tactics?.style||'balanced',mode:'quick'}))navigateClub('matchday');
+  },true);
+  play.disabled=!available||ready;
+  quick.disabled=!available||ready||m.humans.length!==1;
+  if(!available||ready)play.title=ready?'Готовность подтверждена':'Кнопка доступна после открытия матча для тренера';
+  if(quick.disabled)quick.title=available&&m.humans.length!==1?'Быстрый расчёт доступен в матче против ИИ':play.title;
+  actions.append(play,quick);
+  if(available&&m.readyDeadline){
+   const countdown=node('strong','kf-fixture-countdown',calendarRemaining(m.readyDeadline));
+   countdown.dataset.kickoffAt=m.readyDeadline;
+   const wait=node('p','kf-fixture-wait');wait.append(node('span','','Автостарт через'),countdown);actions.append(wait);
+  }else if(!available){
+   actions.append(node('p','kf-fixture-wait',m?'Матч запускает тренер.':'Кнопки активируются в день матча.'));
+  }
+ }
+ const offer=trainingOffer(dashboardYouth,null,'session'),hasFree=offer.payment==='free';
+ const training=fixtureAction('Тренировка','dumbbell',()=>hasFree?trainingConfirm(dashboardYouth,null,'session'):navigateClub('training',dashboardYouth),true);
+ training.classList.add('kf-fixture-training');
+ training.disabled=hasFree&&(offer.blocked||!offer.count);
+ if(hasFree){
+  training.append(node('small','kf-fixture-training-stock','Бесплатно × '+offer.stock));
+  training.setAttribute('aria-label','Бесплатная командная тренировка · '+(dashboardYouth?'U19':'Основа'));
+  training.title=offer.blocked?'Тренировка недоступна во время матча':!offer.count?'Нет доступных футболистов':'В запасе '+offer.stock+' · занятия не сгорают';
+ }
+ actions.append(training);root.append(actions);
 }
 function dashboardScorers(root,own){
  const level=dashboardScorerLevel??own.level,entries=new Map();
@@ -284,8 +323,8 @@ function dashboardScorers(root,own){
 // Measure actual panel space, not the whole screen. Keep all controls in the flow.
 function dashboardFitScale(fits,min=.58){if(fits(1))return 1;if(!fits(min))return min;let low=min,high=1;for(let i=0;i<10;i++){const mid=(low+high)/2;if(fits(mid))low=mid;else high=mid;}return Math.floor(low*1000)/1000;}
 const dashboardFitPanels=new Set();
-function resetDashboardPanel(panel){const inner=panel.firstElementChild;panel.classList.remove('dashboard-fit-active','dashboard-fit-overflow');panel.style.removeProperty('--dashboard-pitch-height');inner?.style.removeProperty('zoom');inner?.style.removeProperty('width');panel.querySelectorAll('.restored-scorer-preview .restored-scorer').forEach((row,i)=>{row.hidden=i>=5;});}
-function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;panel.style.setProperty('--dashboard-pitch-height',Math.max(110,Math.floor(h*.50))+'px');
+function resetDashboardPanel(panel){const inner=panel.firstElementChild;panel.classList.remove('dashboard-fit-active','dashboard-fit-overflow');inner?.style.removeProperty('zoom');inner?.style.removeProperty('width');panel.querySelectorAll('.restored-scorer-preview .restored-scorer').forEach((row,i)=>{row.hidden=i>=5;});}
+function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('restored-tactics'))return true;
  function apply(scale){inner.style.zoom=String(scale);inner.style.width=(w/scale)+'px';return inner.getBoundingClientRect().height<=h-1&&inner.scrollWidth*scale<=w+1;}
  const scores=inner.querySelectorAll('.restored-scorer-preview .restored-scorer');
  if(scores.length){
@@ -709,7 +748,7 @@ function dashboardTactics(grid,own,development){
  const formation=clubTacticFormation(cfg,line),meta=node('div','restored-tactic-meta');
  const rating=dashboardRating(dashboardYouth,line);
  const badge=node('span','restored-header-rating restored-tactics-rating');
- badge.append(node('small','','Рейтинг клуба'),quality('strong','',rating));
+ badge.append(quality('strong','',rating));
  tactics.firstChild.append(badge);
  tactics.setAttribute('role','button');tactics.tabIndex=0;
  tactics.setAttribute('aria-label','Основа и тактика · рейтинг клуба '+rating);
@@ -822,7 +861,8 @@ function updateClubHeader(){
  identity.type='button';identity.title=own.name;identity.onclick=()=>navigateClub('home',false);
  const name=node('span','restored-header-name'),rating=node('span','restored-header-rating');
  name.append(node('strong','',own.name),node('small','',clubLeagueName(own)));
- rating.append(node('small','','РЕЙТИНГ'),quality('strong','',dashboardRating()));
+ const value=dashboardRating();
+ rating.append(quality('strong','',value));rating.setAttribute('aria-label','Рейтинг клуба '+value);
  identity.append(clubCrest(own),name,rating);
  const nav=node('nav','restored-header-nav');
  nav.setAttribute('aria-label','Меню клуба');
@@ -958,9 +998,12 @@ function matchReadyControl(e,m){const root=node('div','match-ready-card'),timer=
 function updateKickoffCountdown(){for(const t of document.querySelectorAll('[data-kickoff-at]')){const seconds=Math.max(0,Math.ceil(Number(t.dataset.kickoffAt)-Date.now()/1000-serverOffset));t.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}}
 let matchDraft=null,matchDraggingUntil=0,matchSidePage=0,matchBenchPage=0,matchBenchEvent=null;
 const liveStyles={balanced:'Сбалансированная',attack:'Атакующая',defense:'Оборонительная'};
-function matchController(e,m){
- return !!e&&!!m.live&&m.humans?.includes(world.mine)&&
+function canManageMatch(m){
+ return !!m.humans?.includes(world.mine)&&
   (!world.store?.employment?.staff?.coach||careerRole()==='coach')&&world.store?.employment?.job?.role!=='manager';
+}
+function matchController(e,m){
+ return !!e&&!!m.live&&canManageMatch(m);
 }
 function canAdjustMatch(e,m){
  return matchController(e,m)&&(m.live.pause?m.live.pause.club===world.mine:m.live.phase==='half');
@@ -1029,7 +1072,7 @@ function matchCommentary(m,data,minute,live){
 }
 function sharedLiveBoard(m,e=null){
  const board=node('section','shared-live-board kf-match-stadium kf-broadcast-v2'),scoreboard=node('div','shared-live-score'),mid=node('div','shared-live-middle');
- const live=m.live,data=live||m.report||{},minute=live?.minute??(m.hg===null?0:90),footer=node('footer','kf-broadcast-footer');
+ const live=m.live,data=live||m.report||{},minute=live?.minute??(m.hg===null?0:90),footer=node('div','kf-broadcast-footer');
  const phase=live?.pause?'Пауза':live?({half:'Перерыв',second:'Второй тайм',first:'Первый тайм'})[live.phase]:m.hg===null?'До матча':'Матч завершён';
  for(const [i,id] of [m.home,m.away].entries()){
   if(i)scoreboard.append(mid);
@@ -1122,7 +1165,9 @@ function sharedLiveBoard(m,e=null){
    side.append(node('small','muted match-bench-hint','Замены доступны на паузе и в перерыве.'));
   }
   const reserves=Object.values(data.players?.[ownId]||{}).filter(p=>!line.includes(p.id)&&eligible(p.id));
-  const kit=clubKit(club(ownId),ownId===m.home?'home':'away'),grid=node('div','match-bench'),pageSize=draft?4:6;
+  const kit=clubKit(club(ownId),ownId===m.home?'home':'away'),grid=node('div','match-bench');
+  const roomy=!compact&&innerHeight>=880;
+  const pageSize=draft?(roomy?6:4):roomy?8:!compact&&innerHeight<760?5:6;
   const pages=Math.max(1,Math.ceil(reserves.length/pageSize));matchBenchPage=Math.min(matchBenchPage,pages-1);
   grid.setAttribute('aria-label','Доступные запасные');
   for(const p of reserves.slice(matchBenchPage*pageSize,(matchBenchPage+1)*pageSize)){
@@ -1166,7 +1211,7 @@ function sharedLiveBoard(m,e=null){
  if(e){
   const events=matchCommentary(m,data,minute,live);
   const head=node('div','kf-broadcast-panel-head');head.append(node('h3','broadcast-title','Комментарии к матчу'),node('small','kf-broadcast-event-count',events.length+' событий'));commentary.append(head);
-  const feed=node('div','match-feed broadcast-feed'),pageSize=innerHeight<700?3:5,pages=Math.max(1,Math.ceil(events.length/pageSize));
+  const feed=node('div','match-feed broadcast-feed'),pageSize=compact?5:innerHeight<700?4:innerHeight<850?6:8,pages=Math.max(1,Math.ceil(events.length/pageSize));
   matchSidePage=Math.min(matchSidePage,pages-1);
   for(const g of events.slice(matchSidePage*pageSize,(matchSidePage+1)*pageSize)){
    const row=node('div','match-feed-row'),copy=node('div');
@@ -1301,14 +1346,14 @@ function divisionSummary(){
  if(!leagueYouth)info.append(node('p','',[(+level===1?'1–4 · Суперкубок':'1–2 · повышение · 3–4 · стыки'),(+level<5?'13–14 · стыки · 15–16 · вылет':'')].filter(Boolean).join('     /     ')));
  content.append(info);
 }
-function playoffHistory(){
+function playoffHistory(root=content){
  const box=node('details','online-history');box.append(node('summary','','Стыковые матчи · два круга'));
  box.append(node('p','muted small','3-е и 4-е места играют с 14-м и 13-м местами лиги выше. При равной сумме голов победителя определяют пенальти.'),cupSchedule('playoff'));
  if(world.last?.playoffs?.length){
   box.append(node('h3','','Сезон '+world.last.season+' · результаты стыков'));
   for(const tie of world.last.playoffs)for(const m of tie.legs)box.append(match(m));
  }
- content.append(box);
+ root.append(box);
 }
 function table(){const modes=node('div','restored-stand-tabs');for(const [label,y] of [['Основной чемпионат',false],['Чемпионат U19',true]]){const b=button(label,()=>{leagueYouth=y;render();},leagueYouth!==y);b.classList.toggle('active',leagueYouth===y);modes.append(b);}content.append(modes);selectLevel(content);divisionSummary();const scroll=node('div','scroll'),t=node('table','online-table'),head=node('thead'),tr=node('tr');for(const x of ['#','Клуб','И','В','Н','П','М','О',''])tr.append(node('th','',x));head.append(tr);t.append(head);const body=node('tbody');for(const [i,r] of (leagueYouth?world.youthTables[level]:world.tables[level]).entries()){const c=club(r.id),row=node('tr',c.id===world.mine?'online-own':'');row.append(node('td','',i+1));const cell=node('td');const link=overviewLink(c,leagueYouth);cell.append(link);row.append(cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(x=>node('td','',x)));const action=node('td');row.append(action);body.append(row);}t.append(body);scroll.append(t);content.append(scroll);}
 
@@ -1332,7 +1377,143 @@ function quality(tag,cls,v){const x=node(tag,cls,v);if(v!==null&&v!==undefined&&
 function tacticRatingBadge(p,shirt){const visual=node('span','shared-tactic-visual');visual.append(shirt);if(p){const rating=quality('span','shared-tactic-rating',p.rating);rating.title='Общий рейтинг: '+p.rating;visual.append(rating);}return visual;}
 function renderRoster(){const root=$('online-roster');if(!root||!roster)return;root.replaceChildren();const t=node('table','online-table'),head=node('thead'),tr=node('tr');for(const v of ['№','Футболист','Поз.','Возраст','Рейтинг','Потенциал','Трансфер'])tr.append(node('th','',v));head.append(tr);t.append(head);const body=node('tbody');for(const p of roster){const r=node('tr');r.dataset.tier=ratingTier(p.rating);r.append(node('td','',p.number));const nameCell=node('td');nameCell.append(playerName(p));r.append(nameCell,node('td','',playerRole(p)),node('td','',p.age));r.append(quality('td','world-overall',p.rating),quality('td','world-stat',p.potential));const td=node('td');if(world.mine&&world.mine!==rosterId){const price=Math.max(50,Math.floor((p.rating*p.rating-1000)*(world.economy?.transferPercent||70)/100));td.append(button('Купить · '+price+' KC',()=>storeDialog('Предложение о трансфере',f=>f.append(node('p','',p.name+' · '+price+' KC. Если клуб управляется менеджером, потребуется его согласие.')),()=>act('transfer-request',{seller:rosterId,player:p.id,price})),true));}r.append(td);body.append(r);}t.append(body);root.append(t);}
 function clubRosters(){selectLevel(content);const list=world.clubs.filter(c=>c.level===level),selector=node('select','online-team-select');if(!list.some(c=>c.id===selected))selected=list[0].id;for(const c of list){const o=node('option','',c.name+(c.bankOwned?' · банк':c.managed?' · менеджер':''));o.value=c.id;selector.append(o);}selector.value=selected;selector.onchange=()=>{selected=selector.value;render();};content.append(selector,node('h3','',club(selected).name+' · состав'));const root=node('div','scroll');root.id='online-roster';content.append(root);if(rosterId===selected&&roster)renderRoster();else{root.textContent='Загрузка состава…';loadRoster(selected);}}
-function matches(){const e=world.event,events=[...(e&&!e.complete?[e]:[]),...world.results.slice().reverse()];content.append(node('h2','','Календарь и результаты'),calendarClock());friendlyCards(content);if(world.mine)tournamentInvites(content);const own=world.mine;playoffHistory();for(const item of events){const d=node('details','online-history');d.open=item===e||item.id===e?.id;d.append(node('summary','',titles[item.type]+' · '+item.label+' · '+fmt(item.start)));const list=own?item.matches.filter(m=>m.home===own||m.away===own):item.matches;for(const m of list)d.append(match(m));if(own&&list.length!==item.matches.length){const all=node('details');all.append(node('summary','','Все матчи события'));for(const m of item.matches)all.append(match(m));d.append(all);}content.append(d);}}
+const matchCalendarState={tab:'schedule',competition:'all',onlyClub:true,limit:12,expanded:new Set()};
+function calendarMatchDate(at){
+ return new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(at*1000))+' МСК';
+}
+function calendarFixture(f,kind,status,open){
+ const row=node('article','kf-calendar-fixture'),when=node('div','kf-calendar-when'),main=node('div','kf-calendar-fixture-copy');
+ row.dataset.status=status;
+ when.append(tileIcon(status==='playing'?'futbol':status==='planned'?'hourglass-half':'flag'));
+ const date=node('div','kf-calendar-fixture-date');
+ if(f.day!=null)date.append(node('strong','','День '+f.day));
+ if(f.at)date.append(node('small','',calendarMatchDate(f.at)));
+ else date.append(node('small','','Время уточняется'));
+ when.append(date);
+ main.append(node('small','kf-calendar-competition',kind),node('strong','',f.label));
+ if(f.home&&f.away){
+  const pair=node('div','kf-calendar-pair');
+  pair.append(badge(club(f.home)),node('span','kf-calendar-versus','—'),badge(club(f.away)));
+  main.append(pair);
+ }
+ row.append(when,main,node('span','kf-calendar-status',({scheduled:'Назначен',playing:'Идёт матч',planned:'По плану'})[status]));
+ if(open)row.append(button(status==='playing'?'Смотреть':'Открыть',open,true));
+ return row;
+}
+function calendarSchedule(root){
+ const fixtures=node('div','kf-calendar-items'),stages=node('div','kf-calendar-items');
+ const event=world.event,m=!event?.complete&&event?.matches?.find(m=>m.home===world.mine||m.away===world.mine);
+ if(m&&m.hg===null){
+  const live=!!m.live,own=club(world.mine),competition=event.extra?'Дополнительный турнир':event.friendly?'Товарищеский матч':event.type==='league'?clubLeagueName(own):titles[event.type];
+  fixtures.append(calendarFixture({...m,label:event.label,day:world.calendar?.day,at:m.live?.start||event.start},competition,live?'playing':'scheduled',()=>navigateClub('matchday')));
+ }
+ const upcoming=[[world.dashboard?.next,false],[world.dashboard?.youthNext,true]].filter(([fixture])=>fixture);
+ upcoming.sort(([a],[b])=>(a.day??Number.MAX_SAFE_INTEGER)-(b.day??Number.MAX_SAFE_INTEGER));
+ for(const [fixture,youth] of upcoming){
+  const label=youth?'Молодёжный состав U19':fixture.extra?'Дополнительный турнир':fixture.type==='league'?clubLeagueName(club(world.mine)):titles[fixture.type];
+  fixtures.append(calendarFixture(fixture,label,fixture.day!=null?'scheduled':'planned'));
+ }
+ if(world.mine){
+  const my=node('section','kf-calendar-group');
+  my.append(node('h3','','Ближайшие матчи клуба'));
+  my.append(fixtures.childElementCount?fixtures:node('p','kf-calendar-empty','Следующий матч клуба ещё не назначен.'));
+  tournamentInvites(my);root.append(my);
+ }
+ const other=node('section','kf-calendar-group');
+ other.append(node('h3','','Кубки и стыковые матчи'));
+ for(const f of (world.cupCalendar||[]).filter(f=>f.status!=='finished')){
+  const open=f.type==='cup'||f.type==='super'?()=>navigateClub(f.type):null;
+  stages.append(calendarFixture(f,titles[f.type]||'Турнир',f.status,open));
+ }
+ other.append(stages.childElementCount?stages:node('p','kf-calendar-empty','Расписание появится после запуска календаря.'));
+ root.append(other);
+}
+function calendarResultDetails(event,played,competition){
+ const key=String(event.id),detail=node('details','kf-calendar-result'),summary=node('summary','kf-calendar-result-head'),copy=node('div');
+ const own=played.find(m=>m.home===world.mine||m.away===world.mine);
+ copy.append(node('small','kf-calendar-competition',competition),node('strong','',event.label));
+ const meta=node('div','kf-calendar-result-meta');
+ if(event.start)meta.append(node('time','',calendarMatchDate(event.start)));
+ if(own)meta.append(node('strong','kf-calendar-result-score',score(own)));
+ else meta.append(node('small','muted',String(played.length)+' матчей'));
+ summary.append(tileIcon(event.type==='league'?'futbol':'trophy'),copy,meta,node('span','kf-calendar-chevron','›'));detail.append(summary);
+ const list=node('div','kf-calendar-result-matches');
+ const draw=()=>{
+  if(list.childElementCount)return;
+  for(const m of played)list.append(match(m));
+ };
+ detail.open=matchCalendarState.expanded.has(key);
+ if(detail.open)draw();
+ detail.addEventListener('toggle',()=>{
+  if(detail.open){matchCalendarState.expanded.add(key);draw();}
+  else matchCalendarState.expanded.delete(key);
+ });
+ detail.append(list);return detail;
+}
+function calendarResults(root,redraw){
+ const state=matchCalendarState,filter=node('div','kf-calendar-filters'),label=node('label','','Соревнование'),select=node('select');
+ for(const [key,name] of [['all','Все соревнования'],['league','Чемпионат'],['youth','Чемпионат U19'],['cup','Кубок KH'],['super','Суперкубок'],['playoff','Стыковые матчи'],['extra','Дополнительные турниры']]){
+  const option=node('option','',name);option.value=key;select.append(option);
+ }
+ select.setAttribute('aria-label','Соревнование');select.value=state.competition;
+ select.onchange=()=>{state.competition=select.value;state.limit=12;redraw('select');};
+ label.append(select);filter.append(label);
+ if(world.mine){
+  const scope=node('label','kf-calendar-scope','Только мой клуб'),check=node('input');check.type='checkbox';check.checked=state.onlyClub;
+  check.onchange=()=>{state.onlyClub=check.checked;state.limit=12;redraw('input');};
+  scope.prepend(check);filter.append(scope);
+ }
+ root.append(filter);
+ const source=state.competition==='youth'?(world.youthRounds||[]).map((matches,i)=>({id:'u19-'+i,type:'league',label:'Тур '+(i+1),matches})):world.results.filter(e=>!e.friendly);
+ const results=[];
+ for(const event of [...source].reverse()){
+  const kind=event.extra?'extra':event.type;
+  if(!['all','youth',kind].includes(state.competition))continue;
+  const played=state.onlyClub&&world.mine?event.matches.filter(m=>m.home===world.mine||m.away===world.mine):event.matches;
+  if(!played.length)continue;
+  const competition=state.competition==='youth'?'Чемпионат U19':event.extra?'Дополнительный турнир':titles[event.type];
+  results.push({event,played,competition});
+ }
+ const list=node('section','kf-calendar-items');
+ for(const {event,played,competition} of results.slice(0,state.limit))list.append(calendarResultDetails(event,played,competition));
+ root.append(results.length?list:node('p','kf-calendar-empty','По выбранным условиям матчей пока нет.'));
+ if(results.length>state.limit)root.append(button('Показать ещё',()=>{state.limit+=12;redraw();},true));
+ if(state.competition==='playoff'||state.competition==='all')playoffHistory(root);
+}
+function matches(){
+ const state=matchCalendarState,c=world.calendar,root=node('section','kf-calendar-workspace');
+ const hero=node('div','kf-calendar-hero'),heading=node('div','kf-calendar-heading'),copy=node('div');
+ const status=c?.status||'stopped';
+ hero.dataset.status=status;
+ copy.append(node('small','kf-calendar-competition',({running:'Календарь запущен',paused:'Игровое время на паузе',stopped:'Календарь ещё не запущен'})[status]),node('h2','',c?.day!=null?'Игровой день '+c.day:'Игровой календарь'));
+ heading.append(tileIcon('flag'),copy);
+ const clocks=node('div','kf-calendar-clocks'),moscow=node('div'),clock=node('strong','',headerRealTime());
+ clock.dataset.headerClock='';moscow.append(node('small','','Москва'),clock);clocks.append(moscow);
+ if(c?.nextAt){
+  const next=node('div'),count=node('strong','header-calendar-countdown',calendarRemaining(c.nextAt));
+  count.dataset.calendarAt=c.nextAt;next.append(node('small','','До нового дня'),count);clocks.append(next);
+ }
+ hero.append(heading,clocks);
+ const tabs=node('div','kf-calendar-tabs'),body=node('div','kf-calendar-body');
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Разделы календаря');
+ const choices=[['schedule','Расписание','flag'],['results','Результаты','trophy']];
+ if(world.mine)choices.push(['friendly','Товарищеские','futbol']);else if(state.tab==='friendly')state.tab='schedule';
+ function redraw(focus){
+  body.replaceChildren();
+  if(state.tab==='schedule')calendarSchedule(body);
+  else if(state.tab==='results')calendarResults(body,redraw);
+  else if((world.friendlies||[]).length)friendlyCards(body);
+  else body.append(node('p','kf-calendar-empty','Товарищеских матчей и приглашений пока нет.'));
+  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===state.tab));
+  if(focus)body.querySelector(focus)?.focus({preventScroll:true});
+ }
+ for(const [key,title,icon] of choices){
+  const b=fixtureAction(title,icon,()=>{state.tab=key;redraw();},true);
+  b.dataset.view=key;tabs.append(b);
+ }
+ root.append(hero,tabs,body);content.append(root);redraw();
+}
+
 async function logoFile(file){if(!file)throw Error('Выбери изображение.');if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Выбери PNG, JPEG или WebP до 5 МБ.');const b=await createImageBitmap(file);if(b.width<16||b.height<16||b.width>4096||b.height>4096){b.close();throw Error('Размер изображения: от 16 до 4096 пикселей.');}const canvas=document.createElement('canvas');canvas.width=canvas.height=144;const ctx=canvas.getContext('2d'),s=Math.min(144/b.width,144/b.height);ctx.drawImage(b,(144-b.width*s)/2,(144-b.height*s)/2,b.width*s,b.height*s);b.close();return canvas.toDataURL('image/webp',.8);}
 const shopTypes={'psychologist':{label:'Психолог',icon:'heart',group:'staff'},'coach-reserve':{label:'Тренер резерва',icon:'football-pitch',group:'staff'},'coach-keeper':{label:'Тренер вратарей',icon:'shield-halved',group:'staff'},'coach-main':{label:'Главный тренер',icon:'football-pitch',group:'staff'},'coach-youth':{label:'Тренер U19',icon:'seedling',group:'staff'},'club-manager':{label:'Управляющий клуба',icon:'chess-knight',group:'staff'},logo:{label:'Эмблема',icon:'shield-halved',group:'services'},rename:{label:'Название клуба',icon:'tower-observation',group:'services'},avatar:{label:'Аватар менеджера',icon:'chess-knight',group:'services'},initials:{label:'Инициалы менеджера',icon:'star',group:'services'},kit:{label:'Форма',icon:'crown',group:'kits'},bundle:{label:'Набор',icon:'gem',group:'kits'},player:{label:'Футболист',icon:'futbol',group:'players'}};
 let shopGroup='all',shopFundingOpen=false;

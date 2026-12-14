@@ -83,7 +83,17 @@ a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи'
 
 {const mail=j.slice(j.indexOf('function mailKind('),j.indexOf('function careerTraining('));a.ok(mail.includes('function openCareerMail('));a.ok(mail.includes("await act('manager-read',{id:m.id},{throwError:true})"));a.ok(mail.includes("if(!saved?.read)throw Error"));a.ok(mail.includes("button('Закрыть',()=>finish())"));a.ok(mail.includes("e.preventDefault();finish();"));a.ok(mail.includes("row.onclick=()=>openCareerMail(m,row)"));a.ok(mail.includes('archive?read:unread'));a.ok(!mail.includes("id:'all'"));a.ok(j.includes("if(options.throwError)throw e"));a.ok(css.includes('.career-mail-dialog'));a.ok(css.includes('.career-mail-row[data-read=false]'));a.ok(j.includes("offer.role==='manager'?'Менеджер клуба':'Главный тренер'"));a.ok(j.includes("act('job',{club:offer.club,offerId:offer.mailId,accept},{throwError:true})"));a.ok(j.includes('function specialtyCards(p)'));a.ok(j.includes('kf-free-career'));a.ok(css.includes('.kf-specialty-grid'));a.ok(world.includes('function kf_specialty_award('));console.log('PASS individual mail dialog, server-confirmed read on close, history and responsive styling');}
 
-{const next=j.slice(j.indexOf('function dashboardNext('),j.indexOf('function dashboardScorers('));a.ok(next.includes('appendPrematchTraining(root,dashboardYouth)'));a.ok(next.includes("if(o.payment!=='free')return"));a.ok(next.includes('b.onclick=()=>trainingDialog(youth,null)'));a.ok(!next.includes('Все матчи клуба'));a.ok(!next.includes('Купленные тренировки доступны в центре'));a.ok(j.includes("dashboardPanel(grid,'Следующая игра','futbol','restored-next')"));a.ok(j.includes("['home','training'].includes(next)&&dashboardYouth"));a.ok(j.includes('free-team-training-tile'));a.ok(css.includes('.prematch-training-button'));console.log('PASS conditional pre-match training button, correct team and clean fixture panel');}
+{const next=j.slice(j.indexOf('function dashboardNext('),j.indexOf('function dashboardScorers('));
+ a.ok(next.includes("fixtureAction('Тренировка'")&&next.includes("trainingConfirm(dashboardYouth,null,'session'):navigateClub('training',dashboardYouth)"));
+ a.ok(next.includes("offer.payment==='free'")&&next.includes('Бесплатно ×'));
+ a.ok(next.includes("mode:'normal'")&&next.includes("mode:'quick'")&&next.includes('m.humans.length!==1'));
+ a.ok(j.includes("dashboardPanel(grid,'Следующая игра','futbol','restored-next')"));
+ a.ok(j.includes("['home','training'].includes(next)&&dashboardYouth")&&j.includes('free-team-training-tile')&&css.includes('.kf-fixture-training'));
+ const calendar=j.slice(j.indexOf('const matchCalendarState='),j.indexOf('function tileIcon('));
+ a.ok(calendar.includes('function calendarSchedule(')&&calendar.includes('function calendarResults(')&&calendar.includes('friendlyCards(body)'));
+ a.ok(calendar.includes("timeZone:'Europe/Moscow'")&&calendar.includes("onlyClub:true")&&calendar.includes('matchCalendarState.expanded'));
+ console.log('PASS next-match controls, free training and interactive competition calendar');}
+
 
 {a.ok(j.includes("close.classList.add('shared-work-close')"));a.ok(j.includes("close.setAttribute('aria-label','Закрыть окно и вернуться на главную')"));a.ok(j.includes("identity.append(title,context)"));a.ok(j.includes("copy.append(node('h2','',world.mine?'Почта клуба':'Личные сообщения')"));for(const s of ['.shared-career-window .shared-work-head','.shared-career-window .shared-work-close','.shared-career-window .career-mail-header','.shared-career-window .medical-center-header','.shared-career-window .scout-network-head','.shared-career-window[data-view=super] .tournament-hero h2','.shared-career-window .manager-hero'])a.ok(css.includes(s),s);console.log('PASS unified compact work headers, readable close control and reduced duplicate titles');}
 
@@ -210,7 +220,7 @@ a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.pay
   a.ok(!world.manager.mail.find(m=>m.id==='friendly-a').read);
   a.ok(!j.includes('function sectionNoticePanel('));a.ok(!j.includes('function openSectionNotices('));
   a.ok(j.includes('syncCareerWindow();acknowledgeOpenSection();'));
-  a.ok(j.includes('if(world.mine)tournamentInvites(content)'));
+  a.ok(j.includes('tournamentInvites(my);root.append(my)'));
   console.log('PASS section-specific read acknowledgement, no redundant dialogs and retained invitations');
  })().catch(e=>{console.error(e);process.exitCode=1;});
 }
