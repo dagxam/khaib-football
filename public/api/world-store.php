@@ -494,7 +494,6 @@ function kf_career_start_club_allowed(array $w,string $id): bool {
  return false;
 }
 function kf_career_divisions(array $w,?string $uid,string $role='coach'): array {
- if($uid!==null&&!kf_had_club($w,$uid))return kf_career_start_divisions($w);
  $level=kf_specialty_level($w['managers'][$uid]??[],$role);
  $best=match(true){$level>=15=>1,$level>=10=>2,$level>=6=>3,$level>=3=>4,default=>5};
  return range(5,$best);
