@@ -3918,3 +3918,67 @@ body .kf-calendar-pause-dialog {
 }
 @media(max-width:380px){.kf-career-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kf-career-history-stat:last-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.kf-career-record{transition:none}.kf-career-record:hover{transform:none}}
+
+/* Premium personal shop and salary-wallet funding. */
+.kf-personal-shop{display:grid;gap:clamp(12px,1.4vw,20px);width:100%;min-width:0}
+.kf-personal-shop-hero{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:16px;padding:clamp(16px,2vw,26px);border:1px solid #6f9d625c;border-radius:18px;background:radial-gradient(ellipse at 12% 100%,#6cae3b2b,transparent 58%),linear-gradient(120deg,#294b36,#172e24 68%,#1d3a2b);box-shadow:0 12px 30px #0002}
+.kf-personal-shop-hero>.store-tile-icon{display:grid;place-items:center;width:54px;height:54px;border:1px solid #a8e87566;border-radius:15px;background:#a8e87516;color:#b8f374}
+.kf-personal-shop-hero>.store-tile-icon:before{width:28px;height:28px}
+.kf-personal-shop-copy{min-width:0}
+.kf-personal-shop-copy h2{margin:4px 0;font-size:clamp(22px,2.4vw,31px);line-height:1.15}
+.kf-personal-shop-copy p{margin:0;color:#b9cbbd;line-height:1.45}
+.kf-personal-shop-hero>.button{white-space:nowrap;min-height:42px}
+.kf-personal-funding{display:grid;gap:12px;padding:clamp(14px,1.7vw,22px);border:1px solid #628e5b;border-radius:17px;background:linear-gradient(130deg,#203e2e,#152b21 70%);box-shadow:0 9px 24px #0002;scroll-margin-top:12px}
+.kf-personal-funding-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.kf-personal-funding-copy{display:grid;gap:4px;min-width:0}
+.kf-personal-funding-copy h3{margin:0;font-size:clamp(18px,1.8vw,24px)}
+.kf-personal-funding-copy p{margin:0;line-height:1.4}
+.kf-personal-funding-wallet{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #8fc86b5c;border-radius:12px;background:#10241a;flex:none}
+.kf-personal-funding-wallet>.store-tile-icon{width:32px;height:32px;color:#c5f88c;background:#34543a}
+.kf-personal-funding-wallet-copy{display:grid;gap:2px}
+.kf-personal-funding-wallet small{font-size:10px;color:#a8c0aa}
+.kf-personal-funding-wallet strong{font-size:clamp(17px,1.8vw,23px);line-height:1.15;color:#c5f88c;font-variant-numeric:tabular-nums}
+.kf-personal-goal{display:grid;gap:7px;padding:11px 13px;border:1px solid #5b7d4d;border-radius:11px;background:#14291d}
+.kf-personal-goal-copy{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kf-personal-goal-copy strong{font-size:13px;color:#e5f4dc}
+.kf-personal-goal-copy small{color:#b6f66c;font-variant-numeric:tabular-nums}
+.kf-personal-goal-track{height:8px;overflow:hidden;border-radius:10px;background:#0b1c14}
+.kf-personal-goal-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#7fba4e,#c2f78b);box-shadow:0 0 12px #b6f66c55;transition:width .2s}
+.kf-personal-goal>p{margin:0;line-height:1.4}
+.kf-personal-funding .kc-packages{margin:0;padding:clamp(10px,1.2vw,16px);border:1px solid #47654d;border-radius:13px;background:#13271e}
+.kf-personal-funding .kc-packages>.store-heading{margin-bottom:10px}
+.kf-personal-funding .kc-packages>.store-heading h3{font-size:15px}
+.kf-personal-products-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kf-personal-products-heading h3{margin:3px 0;font-size:clamp(18px,1.9vw,25px)}
+.kf-personal-products-heading p{margin:0;line-height:1.4}
+.kf-personal-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.2vw,16px)}
+.kf-personal-product{--product-accent:#b6f66c;position:relative;display:grid;align-content:start;gap:12px;min-width:0;overflow:hidden;padding:clamp(14px,1.7vw,22px);border:1px solid #62865c88;border-radius:16px;background:linear-gradient(145deg,#213d2d,#172a21 76%);transition:transform .16s,border-color .16s,box-shadow .16s}
+.kf-personal-product:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--product-accent),transparent);opacity:.8}
+.kf-personal-product:hover{transform:translateY(-2px);border-color:var(--product-accent);box-shadow:0 12px 28px #0003}
+.kf-personal-product-top{display:flex;align-items:center;gap:12px;min-width:0}
+.kf-personal-product-top>.store-tile-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;color:var(--product-accent);background:#a8e87519;border:1px solid #a8e87544}
+.kf-personal-product-top>div:last-child{display:grid;gap:3px;min-width:0}
+.kf-personal-product-top h3{margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.2}
+.kf-personal-product>p{margin:0;min-height:42px;color:#b8cbbb;line-height:1.5;font-size:12px}
+.kf-personal-product-price{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid #ffffff16}
+.kf-personal-product-price strong{color:#c5f88c;font-size:clamp(18px,2vw,25px);font-variant-numeric:tabular-nums}
+.kf-personal-product-price span{color:#a7bba9;font-size:11px;white-space:nowrap}
+.kf-personal-product-action{width:100%;min-height:42px;margin-top:auto}
+.kf-personal-product-action:not(:disabled){background:linear-gradient(120deg,#b6f66c,#d2ff91);color:#152219;border-color:#c4f58b;font-weight:850}
+.kf-personal-product-action:disabled{opacity:.42}
+@media(max-width:720px){
+ .kf-personal-shop-hero{grid-template-columns:42px minmax(0,1fr);gap:10px;padding:13px}
+ .kf-personal-shop-hero>.store-tile-icon{width:40px;height:40px;border-radius:11px}
+ .kf-personal-shop-hero>.store-tile-icon:before{width:21px;height:21px}
+ .kf-personal-shop-hero>.button{grid-column:1/-1;justify-self:start}
+ .kf-personal-funding-head{align-items:flex-start}
+ .kf-personal-funding-wallet{width:100%;box-sizing:border-box}
+ .kf-personal-shop-grid{grid-template-columns:1fr}
+ .kf-personal-product>p{min-height:0}
+}
+@media(max-width:430px){
+ .kf-personal-funding{padding:10px}
+ .kf-personal-goal-copy{align-items:flex-start;flex-direction:column;gap:3px}
+ .kf-personal-product{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.kf-personal-product,.kf-personal-goal-track i{transition:none}.kf-personal-product:hover{transform:none}}
