@@ -4034,3 +4034,13 @@ body .kf-calendar-pause-dialog {
  .adm-v3 .adm-league-picker-head{grid-template-columns:1fr}
  .adm-v3 .adm-league-picker-head small,.adm-v3 .adm-league-picker-count{grid-column:1;grid-row:auto}
 }
+
+
+/* Promotion and relegation information in custom league pages. */
+.tournament-promotion,.tournament-moves{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid #49634d;border-radius:13px;background:linear-gradient(130deg,#203a2b,#15261d)}
+.tournament-promotion h3,.tournament-moves h3{margin:0;color:#c5f88c;font-size:16px}
+.tournament-promotion p{margin:0;line-height:1.5}
+.tournament-move{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff17}
+.tournament-move strong{font-size:13px}
+.tournament-move small{max-width:60%;text-align:right;line-height:1.4}
+@media(max-width:560px){.tournament-promotion,.tournament-moves{padding:11px}.tournament-move{display:grid;gap:3px}.tournament-move small{max-width:none;text-align:left}}
