@@ -36,15 +36,18 @@ function kf_payment_request(array $c,string $method,string $path,?array $body=nu
 function kf_payment_matches(array $o,array $p): bool {return is_string($p['id']??null)&&($o['provider_id']===null||$p['id']===$o['provider_id'])&&($p['amount']['value']??null)===((int)$o['rub']).'.00'&&($p['amount']['currency']??null)==='RUB'&&($p['metadata']['order']??null)===$o['id']&&($p['test']??null)===($o['mode']==='test');}
 function kf_payment_url(array $p): ?string {$url=$p['confirmation']['confirmation_url']??null;if(!is_string($url))return null;$u=parse_url($url);$host=strtolower($u['host']??'');if(($u['scheme']??'')!=='https'||isset($u['user'])||isset($u['pass'])||!($host==='yookassa.ru'||str_ends_with($host,'.yookassa.ru')||$host==='yoomoney.ru'||str_ends_with($host,'.yoomoney.ru')))return null;return $url;}
 function kf_payment_order(PDO $db,string $id,?string $uid=null): array {$q=$db->prepare('SELECT * FROM kf_payment_orders WHERE id=?'.($uid===null?'':' AND account_id=?'));$q->execute($uid===null?[$id]:[$id,$uid]);$o=$q->fetch();if(!$o)throw new DomainException('Заказ не найден.');return $o;}
-function kf_payment_public(array $o): array {return ['id'=>$o['id'],'kc'=>(int)$o['kc'],'rub'=>(int)$o['rub'],'status'=>$o['status'],'mode'=>$o['mode'],'url'=>$o['status']==='pending'?$o['confirmation_url']:null,'created'=>$o['created_at']];}
+function kf_payment_public(array $o): array {
+ $meta=kf_payment_body($o)['metadata']??[];$target=$meta['target']??'club';$personal=$target==='personal';
+ $amount=$personal?(int)($meta['units']??((int)$o['kc']*(int)($meta['rate']??1))):(int)$o['kc'];
+ return ['id'=>$o['id'],'kc'=>(int)$o['kc'],'amount'=>$amount,'unit'=>$personal?'ед.':'KC','target'=>$personal?'personal':'club','rub'=>(int)$o['rub'],'status'=>$o['status'],'mode'=>$o['mode'],'url'=>$o['status']==='pending'?$o['confirmation_url']:null,'created'=>$o['created_at']];
+}
 function kf_payment_body(array $o): array {
  $body=json_decode($o['request_json'],true,512,JSON_THROW_ON_ERROR);
  unset($body['_receiptEmail']);return $body;
 }
 function kf_payment_target(array $w,array $order): ?string {
- $uid=(string)$order['account_id'];$club=kf_mine($w,$uid);
- $expected=kf_payment_body($order)['metadata']['club']??null;
- if(!$club||($expected!==null&&$club!==$expected)||($w['clubs'][$club]['owner']??null)!==$uid||kf_balance($w,$club)+(int)$order['kc']>100000000)return null;
+ $uid=(string)$order['account_id'];$club=kf_mine($w,$uid);$meta=kf_payment_body($order)['metadata']??[];$expected=$meta['club']??null;
+ if(!$club||($expected!==null&&$expected!==$club)||!in_array(kf_user_role($w,$club,$uid),['manager','president'],true)||kf_balance($w,$club)+(int)$order['kc']>100000000)return null;
  return $club;
 }
 function kf_payment_start(PDO $db,array $c,array $o): array {
@@ -57,13 +60,43 @@ function kf_payment_settle(PDO $db,array $o,array $p): array {
  if(!kf_payment_matches($o,$p))throw new RuntimeException('payment mismatch');
  $status=$p['status']??'';if(!in_array($status,['succeeded','canceled'],true))return $o;
  $db->beginTransaction();try{
- $world=kf_world_row($db);$q=$db->prepare('SELECT * FROM kf_payment_orders WHERE id=? FOR UPDATE');$q->execute([$o['id']]);$cur=$q->fetch();if(!$cur)throw new RuntimeException('order missing');
- if($cur['credited_at']!==null||in_array($cur['status'],['canceled','test_ok'],true)){$db->commit();return $cur;}
- if($status==='canceled')$new='canceled';
- elseif(($p['paid']??false)!==true)throw new RuntimeException('payment not paid');
- elseif($cur['mode']==='test')$new='test_ok';
- else{$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$cur['account_id']]);$exists=(bool)$q->fetchColumn();$w=$world?json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR):null;$club=$exists&&$w?kf_payment_target($w,$cur):null;if(!$club)$new='paid_review';else{$w['wallets'][$club]=kf_balance($w,$club)+(int)$cur['kc'];kf_audit($w,'paid-kc',$club,'ЮKassa · заказ '.$cur['id'],(int)$cur['kc']);kf_calendar_mail($w,$club,'paid-'.$cur['id'],'Покупка KC подтверждена','В бюджет клуба поступило '.$cur['kc'].' KC. Оплачено '.$cur['rub'].' ₽ через ЮKassa.');$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([kf_world_payload($w)]);$new='credited';}}
- $q=$db->prepare("UPDATE kf_payment_orders SET status=?,updated_at=NOW(),credited_at=CASE WHEN ?='credited' THEN NOW() ELSE credited_at END WHERE id=?");$q->execute([$new,$new,$cur['id']]);$db->commit();return kf_payment_order($db,$cur['id']);
+  $world=kf_world_row($db);$q=$db->prepare('SELECT * FROM kf_payment_orders WHERE id=? FOR UPDATE');$q->execute([$o['id']]);$cur=$q->fetch();if(!$cur)throw new RuntimeException('order missing');
+  if($cur['credited_at']!==null||in_array($cur['status'],['canceled','test_ok'],true)){$db->commit();return $cur;}
+  if($status==='canceled')$new='canceled';
+  elseif(($p['paid']??false)!==true)throw new RuntimeException('payment not paid');
+  elseif($cur['mode']==='test')$new='test_ok';
+  else{
+   $q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$cur['account_id']]);$exists=(bool)$q->fetchColumn();
+   $w=$world?json_decode($world['world_json'],true,512,JSON_THROW_ON_ERROR):null;
+   $meta=kf_payment_body($cur)['metadata']??[];$target=$meta['target']??'club';$credited=false;
+   if(!$exists||!$w)$new='paid_review';
+   elseif($target==='personal'){
+    $rate=$meta['rate']??null;$units=$meta['units']??null;$expected=(int)$cur['kc']*(int)$rate;
+    if(!is_int($rate)||$rate<1||$rate>1000||!is_int($units)||$units!==$expected)$new='paid_review';
+    else{
+     kf_manager_ensure($w,(string)$cur['account_id']);$uid=(string)$cur['account_id'];$balance=(int)($w['managers'][$uid]['wallet']??0);
+     if($balance+$units>100000000)$new='paid_review';
+     else{
+      $w['managers'][$uid]['wallet']=$balance+$units;
+      kf_audit($w,'paid-personal','', 'Пополнение личного счёта · заказ '.$cur['id'],$units);
+      kf_manager_mail($w,$uid,'paid-personal-'.$cur['id'],'Личный счёт пополнен','Начислено '.$units.' личных ед. Оплачено '.$cur['rub'].' ₽ через ЮKassa.');
+      $credited=true;$new='credited';
+     }
+    }
+   }elseif($target==='club'){
+    $club=kf_payment_target($w,$cur);
+    if(!$club)$new='paid_review';
+    else{
+     $w['wallets'][$club]=kf_balance($w,$club)+(int)$cur['kc'];
+     kf_audit($w,'paid-kc',$club,'ЮKassa · заказ '.$cur['id'],(int)$cur['kc']);
+     kf_calendar_mail($w,$club,'paid-'.$cur['id'],'Покупка KC подтверждена','В бюджет клуба поступило '.$cur['kc'].' KC. Оплачено '.$cur['rub'].' ₽ через ЮKassa.');
+     $credited=true;$new='credited';
+    }
+   }else $new='paid_review';
+   if($credited){$q=$db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1');$q->execute([kf_world_payload($w)]);}
+  }
+  $q=$db->prepare("UPDATE kf_payment_orders SET status=?,updated_at=NOW(),credited_at=CASE WHEN ?='credited' THEN NOW() ELSE credited_at END WHERE id=?");$q->execute([$new,$new,$cur['id']]);
+  $db->commit();return kf_payment_order($db,$cur['id']);
  }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
 
