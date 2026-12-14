@@ -39,7 +39,7 @@ function kf_payment_order(PDO $db,string $id,?string $uid=null): array {$q=$db->
 function kf_payment_public(array $o): array {
  $meta=kf_payment_body($o)['metadata']??[];$target=$meta['target']??'club';$personal=$target==='personal';
  $amount=$personal?(int)($meta['units']??((int)$o['kc']*(int)($meta['rate']??1))):(int)$o['kc'];
- return ['id'=>$o['id'],'kc'=>(int)$o['kc'],'amount'=>$amount,'unit'=>$personal?'ед.':'KC','target'=>$personal?'personal':'club','rub'=>(int)$o['rub'],'status'=>$o['status'],'mode'=>$o['mode'],'url'=>$o['status']==='pending'?$o['confirmation_url']:null,'created'=>$o['created_at']];
+ return ['id'=>$o['id'],'kc'=>(int)$o['kc'],'amount'=>$amount,'unit'=>$personal?'ед.':'KC','target'=>$personal?'personal':'club','rub'=>(int)$o['rub'],'status'=>$o['status'],'mode'=>$o['mode'],'url'=>$o['status']==='pending'?($o['confirmation_url']??null):null,'created'=>$o['created_at']??null];
 }
 function kf_payment_body(array $o): array {
  $body=json_decode($o['request_json'],true,512,JSON_THROW_ON_ERROR);
@@ -71,16 +71,22 @@ function kf_payment_settle(PDO $db,array $o,array $p): array {
    $meta=kf_payment_body($cur)['metadata']??[];$target=$meta['target']??'club';$credited=false;
    if(!$exists||!$w)$new='paid_review';
    elseif($target==='personal'){
-    $rate=$meta['rate']??null;$units=$meta['units']??null;$expected=(int)$cur['kc']*(int)$rate;
-    if(!is_int($rate)||$rate<1||$rate>1000||!is_int($units)||$units!==$expected)$new='paid_review';
+    $rateRaw=$meta['rate']??null;$unitsRaw=$meta['units']??null;
+    $rateOk=(is_string($rateRaw)||is_int($rateRaw))&&preg_match('/^[0-9]{1,4}$/D',(string)$rateRaw)===1;
+    $unitsOk=(is_string($unitsRaw)||is_int($unitsRaw))&&preg_match('/^[0-9]{1,10}$/D',(string)$unitsRaw)===1;
+    if(!$rateOk||!$unitsOk)$new='paid_review';
     else{
-     kf_manager_ensure($w,(string)$cur['account_id']);$uid=(string)$cur['account_id'];$balance=(int)($w['managers'][$uid]['wallet']??0);
-     if($balance+$units>100000000)$new='paid_review';
+     $rate=(int)$rateRaw;$units=(int)$unitsRaw;$expected=(int)$cur['kc']*$rate;
+     if($rate<1||$rate>1000||$units!==$expected)$new='paid_review';
      else{
-      $w['managers'][$uid]['wallet']=$balance+$units;
-      kf_audit($w,'paid-personal','', 'Пополнение личного счёта · заказ '.$cur['id'],$units);
-      kf_manager_mail($w,$uid,'paid-personal-'.$cur['id'],'Личный счёт пополнен','Начислено '.$units.' личных ед. Оплачено '.$cur['rub'].' ₽ через ЮKassa.');
-      $credited=true;$new='credited';
+      kf_manager_ensure($w,(string)$cur['account_id']);$uid=(string)$cur['account_id'];$balance=(int)($w['managers'][$uid]['wallet']??0);
+      if($balance+$units>100000000)$new='paid_review';
+      else{
+       $w['managers'][$uid]['wallet']=$balance+$units;
+       kf_audit($w,'paid-personal','', 'Пополнение личного счёта · заказ '.$cur['id'],$units);
+       kf_manager_mail($w,$uid,'paid-personal-'.$cur['id'],'Личный счёт пополнен','Начислено '.$units.' личных ед. Оплачено '.$cur['rub'].' ₽ через ЮKassa.');
+       $credited=true;$new='credited';
+      }
      }
     }
    }elseif($target==='club'){
