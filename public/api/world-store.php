@@ -486,7 +486,7 @@ function kf_career_start_leagues(array $w): array {
  return array_values(array_unique($out));
 }
 function kf_career_start_club_allowed(array $w,string $id): bool {
- $club=$w['clubs'][$id]??null;if(!$club||$club['owner']!==null||!empty($club['bankrupt'])||!empty($club['bankOwned']))return false;
+ $club=$w['clubs'][$id]??null;if(!$club||!empty($club['bankrupt'])||!empty($club['bankOwned']))return false;
  $leagues=kf_career_start_leagues($w);
  if(!empty($club['customLeagueOnly']))return in_array((string)($club['customLeagueId']??''),$leagues,true);
  if(in_array((int)$club['level'],kf_career_start_divisions($w),true))return true;
