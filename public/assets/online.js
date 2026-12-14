@@ -1567,7 +1567,7 @@ function scoutShop(root){
  section.append(grid);root.append(section);
 }
 function personalFunding(target=content){
- const p=world.manager||{},rate=world.economy?.salaryPerKC||5,balance=Number(p.wallet||0),root=node('section','kf-personal-funding'),head=node('header','kf-personal-funding-head'),copy=node('div','kf-personal-funding-copy'),wallet=node('div','kf-personal-funding-wallet'),walletCopy=node('div');
+ const p=world.manager||{},rate=world.economy?.salaryPerKC||5,balance=Number(p.wallet||0),root=node('section','kf-personal-funding'),head=node('header','kf-personal-funding-head'),copy=node('div','kf-personal-funding-copy'),wallet=node('div','kf-personal-funding-wallet'),walletCopy=node('div','kf-personal-funding-wallet-copy');
  copy.append(node('small','kf-profile-kicker','ЛИЧНЫЕ СРЕДСТВА ТРЕНЕРА'),node('h3','','Пополнить личный счёт'),node('p','muted small','Средства зачисляются на твой аккаунт и сохраняются при смене клуба.'));
  walletCopy.append(node('small','','Личный счёт · зарплата тренера'),node('strong','',stadiumNumber(balance)+' ед.'));
  wallet.append(tileIcon('gem'),walletCopy);head.append(copy,wallet);root.append(head);
