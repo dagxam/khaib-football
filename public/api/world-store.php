@@ -1486,7 +1486,7 @@ function kf_extra_next(array $w): ?array {
    $playoffs=(int)($t['playoffCount']??0);$targetId=$t['promoteTo']??'';$leg=count($t['playoffStages']??[]);
    if($playoffs>0&&$targetId!==''&&$leg<2){
     $target=$w['extraTournaments'][$targetId]??null;if(!$target||($target['format']??null)!=='league')return null;
-    $sourceRows=kf_extra_rows($t);$targetRows=kf_extra_rows($target);$pairs=[];
+    $sourceRows=kf_extra_rows($t);$targetRows=kf_extra_current_rows($target);$pairs=[];
     for($i=0;$i<$playoffs;$i++){$source=$sourceRows[(int)($t['promoteCount']??0)+$i]['id']??null;$targetIndex=count($targetRows)-1-(int)($t['promoteCount']??0)-$i;$opponent=$targetRows[$targetIndex]['id']??null;if(!$source||!$opponent)return null;$pairs[]=$leg?[$opponent,$source]:[$source,$opponent];}
     return ['type'=>'playoff','extra'=>$id,'extraPhase'=>'playoff','label'=>$t['name'].' · '.($leg?'Ответные стыковые матчи':'Первые стыковые матчи'),'pairs'=>$pairs,'byes'=>[]];
    }
@@ -1502,6 +1502,7 @@ function kf_extra_rows(array $t): array {
  foreach($t['stages']??[] as $e)foreach($e['matches'] as $m){$a=$m['home'];$b=$m['away'];$hg=$m['hg'];$ag=$m['ag'];if(!isset($rows[$a],$rows[$b]))continue;$rows[$a]['p']++;$rows[$b]['p']++;$rows[$a]['gf']+=$hg;$rows[$b]['gf']+=$ag;$rows[$a]['ga']+=$ag;$rows[$b]['ga']+=$hg;if($hg===$ag){$rows[$a]['d']++;$rows[$b]['d']++;$rows[$a]['pts']++;$rows[$b]['pts']++;}else{$win=$hg>$ag?$a:$b;$lose=$win===$a?$b:$a;$rows[$win]['w']++;$rows[$win]['pts']+=3;$rows[$lose]['l']++;}}
  $rows=array_values($rows);usort($rows,fn($a,$b)=>$b['pts']<=>$a['pts']?:($b['gf']-$b['ga'])<=>($a['gf']-$a['ga'])?:$b['gf']<=>$a['gf']?:strcmp($a['id'],$b['id']));return $rows;
 }
+function kf_extra_current_rows(array $t): array {$copy=$t;$copy['seasonParticipants']=$t['participants']??[];return kf_extra_rows($copy);}
 function kf_extra_transfer_team(array &$w,string $from,string $to,string $club,string $reason,array &$moves): void {
  $source=$w['extraTournaments'][$from]??null;$target=$w['extraTournaments'][$to]??null;if(!$source||!$target||!in_array($club,$source['participants'],true))return;
  $w['extraTournaments'][$from]['participants']=array_values(array_filter($w['extraTournaments'][$from]['participants'],fn($id)=>$id!==$club));
@@ -1513,13 +1514,13 @@ function kf_extra_transfer_team(array &$w,string $from,string $to,string $club,s
 function kf_extra_apply_league_moves(array &$w,string $id,array $ranking): array {
  $t=$w['extraTournaments'][$id];$moves=[];$promoteTo=$t['promoteTo']??'';$promote=(int)($t['promoteCount']??0);$playoff=(int)($t['playoffCount']??0);
  if($promoteTo!==''&&isset($w['extraTournaments'][$promoteTo])){
-  $targetRows=kf_extra_rows($w['extraTournaments'][$promoteTo]);
+  $targetRows=kf_extra_current_rows($w['extraTournaments'][$promoteTo]);
   for($i=0;$i<$promote;$i++){$up=$ranking[$i]??null;$down=$targetRows[count($targetRows)-1-$i]['id']??null;if(!$up||!$down)continue;kf_extra_transfer_team($w,$promoteTo,$id,$down,'Вылет по итогам лиги',$moves);kf_extra_transfer_team($w,$id,$promoteTo,$up,'Прямое повышение',$moves);}
   foreach($t['playoffResults']??[] as $result){$up=$result['source']??null;$down=$result['target']??null;if(!$up||!$down||($result['qualified']??null)!==$up)continue;kf_extra_transfer_team($w,$promoteTo,$id,$down,'Поражение в стыковых матчах',$moves);kf_extra_transfer_team($w,$id,$promoteTo,$up,'Победа в стыковых матчах',$moves);}
  }
  $relegateTo=$t['relegateTo']??'';$relegate=(int)($t['relegateCount']??0);
  if($relegateTo!==''&&isset($w['extraTournaments'][$relegateTo])){
-  $lowerRows=kf_extra_rows($w['extraTournaments'][$relegateTo]);$count=count($ranking);
+  $lowerRows=kf_extra_current_rows($w['extraTournaments'][$relegateTo]);$count=count($ranking);
   for($i=0;$i<$relegate;$i++){$down=$ranking[$count-$relegate+$i]??null;$up=$lowerRows[$i]['id']??null;if(!$down||!$up)continue;kf_extra_transfer_team($w,$relegateTo,$id,$up,'Повышение из нижней лиги',$moves);kf_extra_transfer_team($w,$id,$relegateTo,$down,'Вылет в нижнюю лигу',$moves);}
  }
  $w['extraTournaments'][$id]['lastMoves']=$moves;return $moves;
