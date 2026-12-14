@@ -60,7 +60,7 @@ a.equal(visualFilter.marketFilterArt('tier','gold').textContent,'85+');a.ok(css.
 
 const workTitlesSource=j.match(/const WORK_TITLES=([^;]+);/)[1];const workTitles=new Function('return ('+workTitlesSource+')')();a.equal(workTitles.transfers,'Трансферный рынок');a.ok(j.includes("workWindow.classList.toggle('market-work-window',tab==='transfers')"));a.ok(css.includes('.shared-career-window.market-work-window{width:94vw;height:92dvh'));a.ok(css.includes('.market-work-window .shared-work-body{min-height:0;overflow:auto;overflow-x:hidden'));a.ok(css.includes('@container (max-width:440px){.market-work-window .market-online-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}'));console.log('PASS adaptive transfer dialog, browser-relative dimensions, container grid and single scrolling body');
 
-const slotRating=new Function(j.slice(j.indexOf('function positionRating('),j.indexOf('function trainingOffer('))+';return positionRating;')();const positionalSample={position:'НАП',rating:92,skills:{attack:92,pace:90,dribbling:94,passing:60,stamina:70,defense:40,keeping:15}};a.equal(slotRating(positionalSample,'НАП'),92);a.equal(slotRating(positionalSample,'ПЗ'),64);a.equal(slotRating(positionalSample,'ВРТ'),24);a.equal(onlineTier(slotRating(positionalSample,'ВРТ')),'red');a.equal(positionalSample.rating,92);a.equal(positionalSample.position,'НАП');a.ok(j.includes("payment:free?'free':'inventory'"));a.ok(j.includes("blocked:s.blocked||!course||!stock"));console.log('PASS effective positional rating, tier change, original skills and paid-only training UI');
+const slotRating=new Function(j.slice(j.indexOf('function positionRating('),j.indexOf('function trainingOffer('))+';return positionRating;')();const positionalSample={position:'НАП',rating:92,skills:{attack:92,pace:90,dribbling:94,passing:60,stamina:70,defense:40,keeping:15}};a.equal(slotRating(positionalSample,'НАП'),92);a.equal(slotRating(positionalSample,'ПЗ'),64);a.equal(slotRating(positionalSample,'ВРТ'),24);a.equal(onlineTier(slotRating(positionalSample,'ВРТ')),'red');a.equal(positionalSample.rating,92);a.equal(positionalSample.position,'НАП');a.ok(j.includes("payment:free?'free':'inventory'"));a.ok(j.includes("blocked:(s.blockedByTeam?.[team]??s.blocked)||!canTrainSquad(youth)||!course||!stock"));console.log('PASS effective positional rating, tier change, original skills and paid-only training UI');
 
 a.ok(!j.slice(j.indexOf('function careerTraining()'),j.indexOf('function openSharedPlayer(')).includes('Магазин тренировок →'));a.ok(j.includes("data.staff")||j.includes("d.staff"));a.ok(j.includes("marketDo('outgoing-cancel'"));a.ok(css.includes('.medical-staff-card[data-staff=surgeon]'));a.ok(css.includes('.my-transfer-card[data-mode=loan]'));console.log('PASS compact training, medical staff tiers and outgoing market UI');
 
@@ -73,9 +73,9 @@ a.match(fs.readFileSync('public/assets/update.js','utf8'),/showLogin\(url, link\
 
 a.ok(!j.includes("act('advance'"));a.ok(j.includes('function calendarClock()'));a.ok(j.includes('function friendlyDialog(c)'));a.ok(j.includes("act('friendly-request'"));a.ok(j.includes("act('friendly-reply'"));a.ok(admSource.includes("op:'calendar'"));a.ok(css.includes('.adm-calendar-card'));console.log('PASS shared calendar, countdown, friendly invitations and free pre-match training UI');
 
-a.ok(j.includes('lines.append(game,local)'));a.ok(j.includes("label.dataset.headerDate='true'"));a.ok(j.includes("n.classList.contains('header-calendar-countdown')?value:"));a.ok(j.includes("status==='paused'?'Пауза'"));a.match(css,/\.restored-club-session \.restored-header-date\s*\{[^}]*border: 0/);console.log('PASS borderless header calendar, paused state and numeric countdown');
+a.ok(j.includes('lines.append(game,local)'));a.ok(j.includes("label.dataset.gameDate=''"));a.ok(j.includes("n.classList.contains('header-calendar-countdown')?value:"));a.ok(j.includes("status==='paused'?'Пауза'"));a.match(css,/\.restored-club-session \.restored-header-date\s*\{[^}]*border: 0/);console.log('PASS borderless header calendar, paused state and numeric countdown');
 
-a.ok(j.includes("hourCycle:'h23'"));a.ok(j.includes("timeZone:'Europe/Moscow'"));a.ok(j.includes("clock.dataset.headerClock='true'"));a.ok(!j.slice(j.indexOf('function dashboardNext('),j.indexOf('function dashboardScorers(')).includes('Перейти к событию'));a.match(css,/\.header-real-clock\s*\{[^}]*font-variant-numeric: tabular-nums/);a.match(css,/@media \(max-width: 740px\)\s*\{[^]*grid-row: 3/);console.log('PASS 24-hour Moscow time and responsive club navigation');
+a.ok(j.includes("hourCycle:'h23'"));a.ok(j.includes("timeZone:'Europe/Moscow'"));a.ok(j.includes("clock.dataset.gameClock=''"));a.ok(!j.slice(j.indexOf('function dashboardNext('),j.indexOf('function dashboardScorers(')).includes('Перейти к событию'));a.match(css,/\.header-real-clock\s*\{[^}]*font-variant-numeric: tabular-nums/);a.match(css,/@media \(max-width: 740px\)\s*\{[^]*grid-row: 3/);console.log('PASS 24-hour game clock and responsive club navigation');
 
 a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи','matches'],['Кубок KH','cup'],['Суперкубок','super']]"));a.ok(j.includes('function cupSchedule(type)'));a.ok(j.includes("act('extra-decline'"));a.ok(j.includes("marketDo('human-listing-buy'"));a.ok(j.includes('function fatigueMeter(p)'));a.ok(admSource.includes("mode:'invite'"));a.ok(css.includes('.player-fatigue-track'));console.log('PASS tournament calendar, invitation decisions, human market and fatigue UI');
 
@@ -84,19 +84,27 @@ a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи'
 {const mail=j.slice(j.indexOf('function mailKind('),j.indexOf('function careerTraining('));a.ok(mail.includes('function openCareerMail('));a.ok(mail.includes("await act('manager-read',{id:m.id},{throwError:true})"));a.ok(mail.includes("if(!saved?.read)throw Error"));a.ok(mail.includes("button('Закрыть',()=>finish())"));a.ok(mail.includes("e.preventDefault();finish();"));a.ok(mail.includes("row.onclick=()=>openCareerMail(m,row)"));a.ok(mail.includes('archive?read:unread'));a.ok(!mail.includes("id:'all'"));a.ok(j.includes("if(options.throwError)throw e"));a.ok(css.includes('.career-mail-dialog'));a.ok(css.includes('.career-mail-row[data-read=false]'));a.ok(j.includes("offer.role==='manager'?'Менеджер клуба':'Главный тренер'"));a.ok(j.includes("act('job',{club:offer.club,offerId:offer.mailId,accept},{throwError:true})"));a.ok(j.includes('function specialtyCards(p)'));a.ok(j.includes('kf-free-career'));a.ok(css.includes('.kf-specialty-grid'));a.ok(world.includes('function kf_specialty_award('));console.log('PASS individual mail dialog, server-confirmed read on close, history and responsive styling');}
 
 {const next=j.slice(j.indexOf('function dashboardNext('),j.indexOf('function dashboardScorers('));
- a.ok(next.includes("fixtureAction('Тренировка'")&&next.includes("trainingConfirm(dashboardYouth,null,'session'):navigateClub('training',dashboardYouth)"));
+ a.ok(next.includes("navigateClub('training',youth)")&&next.includes('training.disabled=!timing.canTrain||trained')&&j.includes('teamTrainingInCenter(left,y)'));
  a.ok(next.includes("offer.payment==='free'")&&next.includes('Бесплатно ×'));
- a.ok(next.includes("mode:'normal'")&&next.includes("mode:'quick'")&&next.includes('m.humans.length!==1'));
+ a.ok(next.includes("launchFixture(event,youth,'normal')")&&next.includes("launchFixture(event,youth,'quick')")&&next.includes('m.humans.length!==1'));
  a.ok(j.includes("dashboardPanel(grid,'Следующая игра','futbol','restored-next')"));
- a.ok(j.includes("['home','training'].includes(next)&&dashboardYouth")&&j.includes('free-team-training-tile')&&css.includes('.kf-fixture-training'));
+ a.ok(j.includes("['home','training','matchday'].includes(next)&&dashboardYouth")&&j.includes('free-team-training-tile')&&css.includes('.kf-fixture-training'));
  const calendar=j.slice(j.indexOf('const matchCalendarState='),j.indexOf('function tileIcon('));
  a.ok(calendar.includes('function calendarSchedule(')&&calendar.includes('function calendarResults(')&&calendar.includes('friendlyCards(body)'));
  a.ok(calendar.includes("timeZone:'Europe/Moscow'")&&calendar.includes("onlyClub:true")&&calendar.includes('matchCalendarState.expanded'));
- const timing=j.slice(j.indexOf('function fixtureWindow('),j.indexOf('function dashboardNext('));
+ const timing=j.slice(j.indexOf('function fixtureWindow('),j.indexOf('function clubFixture('));
  const fixtureWindow=new Function(timing+';return fixtureWindow')();
  const liveCalendar={status:'running',day:40},fixture={day:41},event={start:1200},ready={hg:null,readyDeadline:1320};
  a.deepEqual(fixtureWindow({...liveCalendar,day:39},fixture,null,null,1100),{running:true,kickoff:undefined,canPlay:false,trainingDay:40,canTrain:false});
  a.equal(fixtureWindow(liveCalendar,fixture,null,null,1150).canTrain,true);
+ const gameClockSource=j.slice(j.indexOf('function gameDate('),j.indexOf('function fixtureGameDate('));
+ const {gameDate,gameClock}=new Function(gameClockSource+';return {gameDate,gameClock}')();
+ a.equal(gameDate(0),'01.01.0001');
+ a.equal(gameDate(365),'01.01.0002');
+ a.equal(gameDate(1154),'29.02.0004');
+ a.equal(gameClock({nextAt:1120,daySeconds:120},1000),'00:00');
+ a.equal(gameClock({nextAt:1120,daySeconds:120},1060),'12:00');
+ a.equal(gameClock({remaining:30,daySeconds:120},5000),'18:00');
  a.equal(fixtureWindow({...liveCalendar,day:41},fixture,ready,event,1199).canPlay,false);
  a.equal(fixtureWindow({...liveCalendar,day:41},fixture,ready,event,1200).canPlay,true);
  a.equal(fixtureWindow({...liveCalendar,day:41},fixture,ready,event,1320).canPlay,false);
@@ -116,7 +124,7 @@ a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи'
 
 {a.ok(j.includes('const DETAIL_FORMATIONS='));a.ok(j.includes("positionDetail:select.value"));a.ok(j.includes("node('small','club-tactics-position',pos.detail)"));a.ok(j.includes('roleMatches(x.player,s.role)'));a.ok(world.includes('function kf_player_position_detail('));a.ok(world.includes("$player['positionDetail']=$detail"));const adm=fs.readFileSync('public/api/admin.php','utf8'),adminHtml=fs.readFileSync('public/admin.html','utf8');a.ok(adm.includes("'role'=>$id?kf_user_role"));for(const role of ['coaches','managers','presidents'])a.ok(adminHtml.includes('data-tab="'+role+'"'));console.log('PASS detailed football positions and separate admin career roles');}
 
-{a.ok(!/\b(?:alert|confirm|prompt)\s*\(/.test(j));a.ok(j.includes('function showGameNotice('));a.ok(j.includes('gameNoticeQueue=pending.catch'));a.ok(j.includes("const ok=await showGameNotice("));a.ok(j.includes("kind:'confirm',title:'Быстрый расчёт матча'"));a.ok(j.includes("f.dataset.submitting='true'"));a.ok(j.includes("dialog[open] .store-form[data-submitting=true]"));a.ok(j.includes("node('p','kf-form-error')"));a.ok(j.includes("submit:boardSelection||coachBudgetHidden()?'Отправить заявку':'Купить занятие'"));a.ok(css.includes('.kf-notice-dialog::backdrop'));a.ok(css.includes('.kf-form-error:empty'));console.log('PASS custom notification and confirmation, inline server errors and purchase dialog');}
+{a.ok(!/\b(?:alert|confirm|prompt)\s*\(/.test(j));a.ok(j.includes('function showGameNotice('));a.ok(j.includes('gameNoticeQueue=pending.catch'));a.ok(!j.includes("kind:'confirm',title:'Быстрый расчёт матча'"));a.ok(j.includes("launchFixture(event,youth,'quick')"));a.ok(j.includes("f.dataset.submitting='true'"));a.ok(j.includes("dialog[open] .store-form[data-submitting=true]"));a.ok(j.includes("node('p','kf-form-error')"));a.ok(j.includes("submit:boardSelection||coachBudgetHidden()?'Отправить заявку':'Купить занятие'"));a.ok(css.includes('.kf-notice-dialog::backdrop'));a.ok(css.includes('.kf-form-error:empty'));console.log('PASS custom notification and confirmation, inline server errors and purchase dialog');}
 
 {a.ok(j.includes("leadership:'Руководство клуба'"));a.ok(j.includes("function leadershipPanel()"));a.ok(j.includes("act('board-request',data)"));a.ok(j.includes("act('board-reply'"));a.ok(world.includes("kf_board_tick($w)"));a.ok(world.includes("kf_board_public($w,$uid,$db)"));a.ok(css.includes('.board-person-card'));console.log('PASS leadership profiles, request options and server-backed decisions');}
 

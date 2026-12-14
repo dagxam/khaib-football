@@ -1365,7 +1365,7 @@ body.route-booting .route-loading{display:flex}
 }
 .header-game-day { font-size: 13px; font-weight: 750; }
 .header-day-status { color: #c6d6c1; font-size: 11px; }
-.header-day-status::before,.header-wall-date::before {
+.header-day-status::before,.header-wall-date::after {
     content: "·";
     color: #8daf89;
 }
@@ -4101,7 +4101,7 @@ body .kf-calendar-pause-dialog {
 .kf-calendar-when{display:flex;align-items:center;gap:7px;min-width:0}
 .kf-calendar-fixture-date,.kf-calendar-fixture-copy{display:grid;gap:3px;min-width:0}
 .kf-calendar-fixture-date strong{font-size:13px;color:#d0efbf}
-.kf-calendar-fixture-date small,.kf-calendar-result-meta time{font-size:11px;color:#b4cdb9;font-variant-numeric:tabular-nums}
+.kf-calendar-fixture-date :is(small,time),.kf-calendar-result-meta time{font-size:11px;color:#b4cdb9;font-variant-numeric:tabular-nums}
 .kf-calendar-fixture-copy>strong,.kf-calendar-result-head>div>strong{font-size:clamp(12px,1.2vw,16px);color:#eff7e9;white-space:normal;overflow-wrap:anywhere}
 .kf-calendar-pair{display:flex;align-items:center;gap:5px;min-width:0}
 .kf-calendar-pair .online-club{min-width:0;font-size:11px}

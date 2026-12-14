@@ -78,3 +78,24 @@ verify_sync(kf_world_next_sync($cal,$cal['calendar']['nextAt']-2)===$cal['calend
 kf_tick($cal,$cal['calendar']['nextAt']);
 verify_sync(kf_clock($cal)===15,'Resume did not advance to the next day');
 echo "PASS exact offer identity, club continuity, isolated earnings and mail, accumulated training and pause/resume after 14 days of catch-up\n";
+
+$duration=kf_init('calendar-duration-and-new-world');kf_store_init($duration);kf_enable_shared_career($duration);
+kf_calendar_control($duration,['mode'=>'start'],1000);
+kf_calendar_control($duration,['mode'=>'duration','seconds'=>90],1040);
+verify_sync(kf_calendar_public($duration)['nextAt']===1100&&kf_calendar_seconds($duration)===90,'Changing speed preserves the elapsed fraction');
+kf_calendar_control($duration,['mode'=>'pause'],1070);
+kf_calendar_control($duration,['mode'=>'duration','seconds'=>180],2000);
+verify_sync(kf_calendar_public($duration)['remaining']===60,'Changing speed while paused preserves the elapsed fraction');
+kf_calendar_control($duration,['mode'=>'start'],2010);
+verify_sync(kf_calendar_public($duration)['nextAt']===2070,'Resume uses new duration');
+try{kf_calendar_control($duration,['mode'=>'duration','seconds'=>29],2010);throw new RuntimeException('Invalid duration accepted');}catch(DomainException $e){}
+$duration['calendar']['day']=200;kf_claim($duration,'8330','kf-5-01','coach');
+$reset=kf_reset_shared_world($duration,3000);
+verify_sync(kf_clock($reset)===0&&kf_calendar_seconds($reset)===180&&$reset['calendar']['startAt']===3000&&$reset['calendar']['nextAt']===3180&&!kf_mine($reset,'8330'),'The last account reset creates a new running calendar');
+kf_claim($reset,'8331','kf-5-01','coach');kf_tick($reset,3360);
+$club='kf-5-01';$day=kf_dashboard_next($reset,'8331')['youthNext']['day'];
+kf_assert_fixture_training($reset,$club,'8331',true,$day);
+kf_training($reset,$club,['scope'=>'team','skill'=>'session','payment'=>'free','youth'=>true]);
+verify_sync(kf_training_public($reset,$club)['teamDays']===['main'=>null,'youth'=>2],'Training marks only its associated squad');
+try{kf_assert_fixture_training($reset,$club,'8331',true,$day);throw new RuntimeException('Duplicate fixture training accepted');}catch(DomainException $e){}
+echo "PASS duration, game reset, and independent fixture training completion\n";
