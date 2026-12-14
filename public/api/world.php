@@ -21,13 +21,15 @@ function kf_apply_catalog(array &$w): bool {
   $l=(int)$m[1];$i=(int)$m[2]-1;if(isset($catalog[$l][$i]))$c['name']=$catalog[$l][$i];if(isset($russian[$id])){$c['city']=$russian[$id]['city'];$c['country']='RU';}
  }unset($c);$w['catalogVersion']=2;return true;
 }
-function kf_init(string $seed): array {
+function kf_init(string $seed,?int $createdAt=null): array {
  $prefix=['Атлас','Орион','Феникс','Гранит','Вектор','Титан','Нова','Эверест','Форвард','Спектр','Импульс','Кристалл','Вулкан','Альтаир','Гелиос','Шторм'];
  $suffix=['Юнайтед','Сити','Атлетик','Альянс','Олимп','Прайм','Виктория','Рейсинг','Элит','Арсенал'];$colors=['#b6f66c','#57a1ed','#e66a6a','#e6b35c','#a78bfa'];
  $combinations=[];foreach($prefix as $p)foreach($suffix as $s)$combinations[]=$p.' '.$s;
  $names=kf_shuffle($combinations,$seed.'names');$clubs=[];
  for($level=1;$level<=5;$level++)for($i=1;$i<=16;$i++){$id='kf-'. $level.'-'.str_pad((string)$i,2,'0',STR_PAD_LEFT);$clubs[$id]=['id'=>$id,'name'=>$names[($level-1)*16+$i-1],'level'=>$level,'origin'=>$level,'color'=>$colors[kf_rand($seed.$id,5)],'owner'=>null];}
- $w=['schema'=>1,'seed'=>$seed,'season'=>1,'clubs'=>$clubs,'round'=>0,'cup'=>[],'super'=>[],'results'=>[],'event'=>null,'serial'=>0,'last'=>null];kf_apply_catalog($w);return $w;
+ $w=['schema'=>1,'seed'=>$seed,'season'=>1,'clubs'=>$clubs,'round'=>0,'cup'=>[],'super'=>[],'results'=>[],'event'=>null,'serial'=>0,'last'=>null];kf_apply_catalog($w);
+ if($createdAt!==null){$w['calendar']=kf_calendar_state($w);kf_calendar_begin_date($w['calendar'],$createdAt);}
+ return $w;
 }
 require_once __DIR__.'/world-store.php';
 function kf_found_name_pool(string $mode): array {
@@ -109,6 +111,7 @@ function kf_lineup_slots(array $w,string $id): array {
 function kf_lineup_rating(array $w,string $id): int {$s=kf_lineup_slots($w,$id);$sum=0;$n=0;foreach($s['players'] as $i=>$p)if($p){$sum+=kf_position_rating($p,$s['roles'][$i]);$n++;}return $n?(int)round($sum/$n):0;}
 // The same personnel, lineup and fitness model is used for both live and automatic fixtures.
 function kf_match_staff(array $w,string $id): array {
+ if(isset($w['kickoffStaff'][$id]))return $w['kickoffStaff'][$id];
  $youth=($w['simulationTeam']??'main')==='youth';
  $staff=kf_sport_staff($w,$id,$youth);$owner=$w['clubs'][$id]['owner']??null;
  $coach=$w['employees'][$id]['coach']['uid']??$owner;
@@ -166,42 +169,64 @@ function kf_shootout(array $w,string $key,string $a,string $b): bool {
  $edge=($x['attack']-$y['attack'])*.004+($x['keeping']-$y['keeping'])*.006;
  return kf_rand($key,10000)<round(10000*max(.18,min(.82,.5+$edge)));
 }
-function kf_youth_match_world(array $w,array $event,array $match): array {
- if(empty($event['youth']))return $w;
- $w['simulationTeam']='youth';
- foreach([$match['home'],$match['away']] as $id){
-  $w['rosterOverrides'][$id]=kf_youth_roster($w,$id);
-  unset($w['extraPlayers'][$id]);
+function kf_fixture_world(array $w,array $event,array $match): array {
+ if(!empty($event['youth'])){
+  $w['simulationTeam']='youth';
+  foreach([$match['home'],$match['away']] as $id){
+   $w['rosterOverrides'][$id]=kf_youth_roster($w,$id);
+   unset($w['extraPlayers'][$id]);
+  }
+  $w['tactics']=$w['youthTactics']??[];
  }
- $w['tactics']=$w['youthTactics']??[];
+ if(!empty($event['friendly']))$w['friendlyLineup']=true;
+ if(isset($match['live']['kickoff'])){
+  // A new calendar day can recover the squad for its next game while this one is running.
+  $state=$match['live']['kickoff'];
+  $w['calendar']['day']=$state['day'];$w['fatigue']=$state['fatigue'];$w['cardBans']=$state['bans'];
+  $w['injuries']=$state['injuries'];$w['medicalStaff']=$state['medical'];
+  $w['tactics']=$state['tactics'];$w['kickoffStaff']=$state['staff'];
+ }
  return $w;
 }
-function kf_play_fixture(array $w,array $event,array $m): array {
- $w=kf_youth_match_world($w,$event,$m);
- if(!empty($event['friendly']))$w['friendlyLineup']=true;
+function kf_fixture_start(array $w,array $event,array $m,bool $detailed,bool $showPlayers=false): array {
  $live=['lineups'=>[],'formations'=>[],'adjusted'=>[]];
  foreach([$m['home'],$m['away']] as $id){
   $slots=kf_lineup_slots($w,$id);
   $live['lineups'][$id]=array_values(array_column(array_filter($slots['players']),'id'));
   $live['formations'][$id]=$slots['formation'];
   $m['styles'][$id]??=$w['tactics'][$id]['style']??'balanced';
+  if(!$detailed)continue;
+  if($showPlayers)$live['players'][$id]=array_column(array_map(fn($p)=>array_intersect_key($p,array_flip(['id','name','number','position','positionDetail','rating','aggression']))+[
+   'fatigue'=>kf_fatigue($w,$p['id']),'load'=>max(1,20-intdiv((int)($p['skills']['stamina']??50),15))
+  ],kf_roster($w,$id)),null,'id');
+  $live['strength'][$id]=array_map(fn($value)=>round($value,1),kf_team_attributes($w,$id));
  }
  $live['initial']=$live['lineups'];$m['live']=$live;
  $m['live']['first']=kf_half($w,$event,$m,1);
+ return $m;
+}
+function kf_fixture_second(array $w,array $event,array &$m): void {
  kf_coach_halftime($w,$m);
- $l=$m['live'];$first=$l['first'];$second=kf_half($w,$event,$m,2);
+ $m['live']['second']=kf_half($w,$event,$m,2);
+}
+function kf_fixture_result(array $w,array $event,array $m): array {
+ $l=$m['live'];$first=$l['first'];$second=$l['second'];
  $m['hg']=$first['hg']+$second['hg'];$m['ag']=$first['ag']+$second['ag'];
  $m['winner']=$m['hg']===$m['ag']?null:($m['hg']>$m['ag']?$m['home']:$m['away']);$m['penalties']=null;
  if(!$m['winner']&&!in_array($event['type'],['league','playoff'],true)&&empty($event['khGroup'])){
   $home=kf_shootout($w,$w['seed'].$event['id'].$m['home'].'pen',$m['home'],$m['away']);
   $m['winner']=$home?$m['home']:$m['away'];$m['penalties']=$home?[5,4]:[4,5];
  }
- $m['report']=['goals'=>array_merge($first['goals'],$second['goals']),'cards'=>array_merge($first['cards'],$second['cards']),'warnings'=>array_merge($first['warnings']??[],$second['warnings']??[]),'lineups'=>$l['lineups'],'initial'=>$l['initial'],'substitutions'=>$l['adjusted']];
- if(!empty($event['youth'])&&!empty($m['humans'])){
-  $m['report']['formations']=$l['formations'];
-  foreach([$m['home'],$m['away']] as $id)$m['report']['strength'][$id]=kf_team_attributes($w,$id);
- }
+ $m['report']=['goals'=>array_merge($first['goals'],$second['goals']),'cards'=>array_merge($first['cards']??[],$second['cards']??[]),'warnings'=>array_merge($first['warnings']??[],$second['warnings']??[]),'lineups'=>$l['lineups'],'initial'=>$l['initial']??$l['lineups'],'substitutions'=>$l['adjusted']];
+ if(isset($l['strength']))$m['report']+=['formations'=>$l['formations']??[],'strength'=>$l['strength']];
+ if(isset($l['players']))$m['report']['players']=$l['players'];
  unset($m['live']);return $m;
+}
+function kf_play_fixture(array $w,array $event,array $m): array {
+ $w=kf_fixture_world($w,$event,$m);
+ $m=kf_fixture_start($w,$event,$m,!empty($m['humans']));
+ kf_fixture_second($w,$event,$m);
+ return kf_fixture_result($w,$event,$m);
 }
 function kf_scorer(array $w,array $available,string $key,bool $fitnessApplied=false): ?array {
  $weights=[];$total=0;
@@ -797,6 +822,30 @@ function kf_human_listing_buy(array &$w,string $buyer,array $v): void {
 }
 
 function kf_calendar_seconds(array $w): int {return max(30,min(3600,(int)($w['calendar']['daySeconds']??KF_GAME_DAY_SECONDS)));}
+// The original calendar reached its second year in 2026. Keep the dates of the existing career.
+const KF_LEGACY_DATE_ORIGIN='2025-01-01';
+function kf_calendar_date(array $w,int $day): string {
+ $origin=$w['calendar']['dateOrigin']??KF_LEGACY_DATE_ORIGIN;
+ return (new DateTimeImmutable($origin,new DateTimeZone('UTC')))->modify(sprintf('%+d days',$day))->format('d.m.Y');
+}
+function kf_calendar_begin_date(array &$c,int $now): void {
+ $date=(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('Europe/Moscow'));
+ $c['dateOrigin']=$date->format('Y-m-d');
+ $time=(int)$date->format('G')*3600+(int)$date->format('i')*60+(int)$date->format('s');
+ kf_calendar_time_segment($c,$time);
+ $c['remaining']=$c['segmentSeconds'];
+}
+function kf_calendar_time_segment(array &$c,int $time): void {
+ $c['segmentStart']=$time;
+ $c['segmentSeconds']=max(1,(int)ceil($c['daySeconds']*(86400-$time)/86400));
+}
+function kf_calendar_time(array $c,int $now): int {
+ $span=$c['segmentSeconds']??$c['daySeconds'];
+ $start=$c['segmentStart']??0;
+ $remaining=$c['nextAt']!==null?$c['nextAt']-$now:($c['remaining']??$span);
+ $elapsed=$span-max(0,min($span,$remaining));
+ return min(86399,$start+intdiv((86400-$start)*$elapsed,$span));
+}
 function kf_calendar_state(array $w): array {return ($w['calendar']??[])+['status'=>'stopped','day'=>($w['season']-1)*30+$w['round'],'startAt'=>null,'nextAt'=>null,'plan'=>null,'lastTick'=>null,'daySeconds'=>KF_GAME_DAY_SECONDS];}
 function kf_calendar_plan(array &$w): void {
  $c=&$w['calendar'];if($c['plan'])return;
@@ -816,9 +865,12 @@ function kf_world_next_sync(array $w,int $now): int {
  return max($now,$next);
 }
 function kf_calendar_public(array $w): array {
- $c=kf_calendar_state($w);$p=$c['plan'];
+ $c=kf_calendar_state($w);$p=$c['plan'];$time=kf_calendar_time($c,time());
  return ['status'=>$c['status'],'day'=>$c['day'],'startAt'=>$c['startAt'],'nextAt'=>$c['nextAt'],'lastTick'=>$c['lastTick'],
-  'daySeconds'=>kf_calendar_seconds($w),'remaining'=>$c['remaining']??null,'matchDay'=>$p['day']??null,
+  'daySeconds'=>kf_calendar_seconds($w),'remaining'=>$c['remaining']??null,
+  'dateOrigin'=>$c['dateOrigin']??KF_LEGACY_DATE_ORIGIN,'date'=>kf_calendar_date($w,$c['day']),
+  'segmentStart'=>$c['segmentStart']??0,'segmentSeconds'=>$c['segmentSeconds']??kf_calendar_seconds($w),
+  'gameTime'=>sprintf('%02d:%02d',intdiv($time,3600),intdiv($time%3600,60)),'matchDay'=>$p['day']??null,
   'matchAt'=>$p&&$c['nextAt']?$c['nextAt']+$c['daySeconds']*($p['day']-$c['day']-1):null,
   'label'=>kf_extra_label($w,$p['draw']??[]),'pausePending'=>isset($c['pauseAt']),
   'pauseId'=>$c['status']==='paused'?($c['pauseId']??'legacy:'.$c['day'].':'.($c['startAt']??0)):null];
@@ -841,11 +893,11 @@ function kf_calendar_control(array &$w,array $v,int $now): void {
    kf_calendar_tick($w,$now);$c=kf_calendar_state($w);
    if(isset($c['pauseAt'])||kf_calendar_overdue($w,$now))throw new DomainException('Дождитесь синхронизации календаря.');
   }
-  $remaining=$c['status']==='running'?$c['nextAt']-$now:($c['remaining']??$seconds);
-  $scaled=(int)ceil(max(0,min($seconds,$remaining))*$nextSeconds/$seconds);
-  if($c['status']==='running')$c['nextAt']=$now+max(1,$scaled);
-  elseif($c['status']==='paused')$c['remaining']=max(1,$scaled);
-  $c['daySeconds']=$nextSeconds;$w['calendar']=$c;return;
+  $time=kf_calendar_time($c,$now);
+  $c['daySeconds']=$nextSeconds;kf_calendar_time_segment($c,$time);
+  if($c['status']==='running')$c['nextAt']=$now+$c['segmentSeconds'];
+  else $c['remaining']=$c['segmentSeconds'];
+  $w['calendar']=$c;return;
  }
  if($mode==='start'&&$c['status']!=='running'){
   $c['status']='running';$c['startAt']=$c['startAt']??$now;
@@ -898,7 +950,7 @@ function kf_calendar_friendly_slots(array $w,string $from,string $to): array {
 }
 function kf_friendly_request(array &$w,string $club,array $v): void {
  $to=$v['club']??null;$day=$v['day']??null;if(!is_string($to)||!is_int($day)||!in_array($day,array_column(kf_calendar_friendly_slots($w,$club,$to),'day'),true))throw new DomainException('Выбери свободный день и время.');
- $id=bin2hex(random_bytes(12));$w['friendlies'][$id]=['id'=>$id,'from'=>$club,'to'=>$to,'day'=>$day,'status'=>$w['clubs'][$to]['owner']===null?'scheduled':'pending','result'=>null];kf_calendar_mail($w,$to,'friendly-'.$id,'Приглашение на товарищеский матч',$w['clubs'][$club]['name'].' · игровой день '.$day);
+ $id=bin2hex(random_bytes(12));$w['friendlies'][$id]=['id'=>$id,'from'=>$club,'to'=>$to,'day'=>$day,'status'=>$w['clubs'][$to]['owner']===null?'scheduled':'pending','result'=>null];kf_calendar_mail($w,$to,'friendly-'.$id,'Приглашение на товарищеский матч',$w['clubs'][$club]['name'].' · '.kf_calendar_date($w,$day));
 }
 function kf_friendly_reply(array &$w,string $club,array $v): void {
  $id=$v['id']??null;if(!is_string($id)||($w['friendlies'][$id]['to']??null)!==$club||$w['friendlies'][$id]['status']!=='pending'||$w['friendlies'][$id]['day']<=kf_clock($w)||!is_bool($v['accept']??null))throw new DomainException('Приглашение устарело.');
@@ -933,6 +985,7 @@ function kf_calendar_tick(array &$w,int $now): bool {
  // Each wall-clock boundary advances the day, even while a user is playing a match.
  for($i=0;$i<24&&kf_calendar_overdue($w,$now)&&($i===0||hrtime(true)<$deadline);$i++){
   $at=$w['calendar']['nextAt'];$w['calendar']['day']++;$w['calendar']['nextAt']=$at+$seconds;
+  unset($w['calendar']['segmentStart'],$w['calendar']['segmentSeconds']);
   $day=kf_clock($w);$changed=true;$p=$w['calendar']['plan'];
   kf_hotel_day($w);kf_fatigue_recover($w);
   if(!$p||$day<$p['day']-2)kf_use_youth_reserve($w);
@@ -2095,8 +2148,16 @@ function kf_club_read_mail(array &$w,string $id,callable $matches): void {
 function kf_scout_read_candidate(array &$w,string $club,string $missionId,string $pid,bool $empty): void {
  kf_club_read_mail($w,$club,fn($m)=>($m['scoutMission']??null)===$missionId&&(($m['scoutPlayer']??null)===$pid||$empty));
 }
-function kf_manager_mail_public(array $m): array {
- kf_specialty_migrate($m);$m['totalXP']=kf_xp_total($m);$m['spentXP']=kf_xp_spent($m);$m['availableXP']=kf_xp_available($m);$m['mail']=array_values(array_filter($m['mail']??[],fn($item)=>empty($item['deleted'])));return $m;
+function kf_manager_mail_public(array $m,?array $w=null): array {
+ kf_specialty_migrate($m);$m['totalXP']=kf_xp_total($m);$m['spentXP']=kf_xp_spent($m);$m['availableXP']=kf_xp_available($m);
+ $m['mail']=array_values(array_filter($m['mail']??[],fn($item)=>empty($item['deleted'])));
+ if($w!==null)foreach($m['mail'] as &$item){
+  $id=$item['id']??'';
+  if(str_starts_with($id,'contract-start-')||($item['title']??'')==='Приглашение на товарищеский матч'){
+   $item['body']=preg_replace_callback('/(?:в )?игровой день (\d++)(?![.\d]*\d)/u',fn($match)=>kf_calendar_date($w,(int)$match[1]),$item['body']??'');
+  }
+ }
+ unset($item);return $m;
 }
 function kf_specialty_role(?string $role): ?string {return $role==='president'?'manager':(in_array($role,['coach','manager'],true)?$role:null);}
 function kf_xp_keys(string $role): array {
@@ -2334,10 +2395,11 @@ function kf_manager_next_contracts(array &$w): void {
  }
 }
 function kf_reset_shared_world(array $w,?int $now=null): array {
- $calendar=kf_calendar_state($w);$new=kf_init(bin2hex(random_bytes(24)));kf_store_init($new);
+ $now??=time();$calendar=kf_calendar_state($w);$new=kf_init(bin2hex(random_bytes(24)));kf_store_init($new);
  $new['sharedCareerVersion']=1;$new['divisionNames']=$w['divisionNames']??KF_NAMES;$new['economy']=kf_economy($w);$new['shop']=$w['shop']??$new['shop'];
  $new['calendar']=kf_calendar_state($new);$new['calendar']['daySeconds']=kf_calendar_seconds($w);
- if($calendar['status']==='running'&&empty($calendar['pauseAt']))kf_calendar_control($new,['mode'=>'start'],$now??time());
+ kf_calendar_begin_date($new['calendar'],$now);
+ if($calendar['status']==='running'&&empty($calendar['pauseAt']))kf_calendar_control($new,['mode'=>'start'],$now);
  return $new;
 }
 function kf_enable_shared_career(array &$w): bool {
@@ -2493,8 +2555,51 @@ function kf_half(array $w,array $event,array $m,int $half,array $pastCards=[]): 
  $homeGoals=count(array_filter($goals,fn($goal)=>$goal['side']==='home'));
  return ['hg'=>$homeGoals,'ag'=>count($goals)-$homeGoals,'goals'=>$goals,'cards'=>$cards,'warnings'=>$warnings];
 }
-function kf_start_live(array &$w,array &$m,int $now,string $slot='event'): void {if(isset($m['live'])||$m['hg']!==null)return;if(empty($w[$slot]['scheduled']))foreach([$m['home'],$m['away']] as $id)kf_staff_prepare($w,$id,false,$id===$m['home']?$m['away']:$m['home'],$w[$slot]['id'].'-live');$m['live']=['start'=>$now,'halfAt'=>$now+25,'secondAt'=>$now+45,'end'=>$now+70,'minute'=>0,'phase'=>'first','lineups'=>[],'initial'=>[],'adjusted'=>[],'formations'=>[],'players'=>[],'strength'=>[]];$matchWorld=kf_youth_match_world($w,$w[$slot],$m);if(!empty($w[$slot]['friendly']))$matchWorld['friendlyLineup']=true;foreach([$m['home'],$m['away']] as $id){$slots=kf_lineup_slots($matchWorld,$id);$m['live']['lineups'][$id]=kf_live_line($matchWorld,$id);$m['live']['formations'][$id]=$slots['formation'];$m['live']['players'][$id]=array_column(array_map(fn($p)=>array_intersect_key($p,array_flip(['id','name','number','position','positionDetail','rating','aggression']))+['fatigue'=>kf_fatigue($w,$p['id']),'load'=>max(1,20-intdiv((int)($p['skills']['stamina']??50),15))],kf_roster($matchWorld,$id)),null,'id');$m['live']['strength'][$id]=array_map(fn($v)=>round($v,1),kf_team_attributes($matchWorld,$id));$m['styles'][$id]=$m['styles'][$id]??$matchWorld['tactics'][$id]['style']??'balanced';}$m['live']['initial']=$m['live']['lineups'];$m['live']['first']=kf_half($matchWorld,$w[$slot],$m,1);$w[$slot]['deadline']=max($w[$slot]['deadline'],$now+70);}
-function kf_live_tick(array &$w,int $now,string $slot='event'): void {if(empty($w[$slot])||$w[$slot]['complete'])return;foreach($w[$slot]['matches'] as &$m){if($m['hg']!==null||!isset($m['live']))continue;$l=&$m['live'];if(isset($l['pause'])){if($now<$l['pause']['until'])continue;kf_unfreeze_match($l,$now);}if($now<$l['halfAt']){$l['minute']=max(0,min(44,(int)floor(($now-$l['start'])*45/25)));continue;}if($now<$l['secondAt']){$l['phase']='half';$l['minute']=45;continue;}if(!isset($l['second'])){$matchWorld=kf_youth_match_world($w,$w[$slot],$m);kf_coach_halftime($matchWorld,$m);$l['second']=kf_half($matchWorld,$w[$slot],$m,2);}$l['phase']='second';$l['minute']=min(90,45+(int)floor(($now-$l['secondAt'])*45/25));if($now<$l['end'])continue;$m['hg']=$l['first']['hg']+$l['second']['hg'];$m['ag']=$l['first']['ag']+$l['second']['ag'];$m['winner']=$m['hg']>$m['ag']?$m['home']:($m['ag']>$m['hg']?$m['away']:null);$m['penalties']=null;if(!$m['winner']&&!in_array($w[$slot]['type'],['league','playoff'],true)&&empty($w[$slot]['khGroup'])){$m['winner']=kf_shootout($w,$w['seed'].$w[$slot]['id'].$m['home'].'pen',$m['home'],$m['away'])?$m['home']:$m['away'];$m['penalties']=$m['winner']===$m['home']?[5,4]:[4,5];}$m['report']=['goals'=>array_merge($l['first']['goals'],$l['second']['goals']),'cards'=>array_merge($l['first']['cards']??[],$l['second']['cards']??[]),'warnings'=>array_merge($l['first']['warnings']??[],$l['second']['warnings']??[]),'lineups'=>$l['lineups'],'formations'=>$l['formations']??[],'players'=>$l['players']??[],'strength'=>$l['strength']??[],'initial'=>$l['initial']??$l['lineups'],'substitutions'=>$l['adjusted']];unset($m['live']);unset($l);}unset($m);kf_finish($w,$slot);}
+function kf_prepare_fixture(array &$w,array $event,array $m): void {
+ if(!empty($event['scheduled']))return;
+ foreach([$m['home'],$m['away']] as $id)kf_staff_prepare($w,$id,!empty($event['youth']),$id===$m['home']?$m['away']:$m['home'],$event['id'].'-live');
+}
+function kf_start_live(array &$w,array &$m,int $now,string $slot='event'): void {
+ if(isset($m['live'])||$m['hg']!==null)return;
+ $event=$w[$slot];kf_prepare_fixture($w,$event,$m);
+ $matchWorld=kf_fixture_world($w,$event,$m);
+ $m=kf_fixture_start($matchWorld,$event,$m,true,true);
+ $state=['day'=>kf_clock($w),'fatigue'=>[],'bans'=>[],'injuries'=>[],'medical'=>[],'tactics'=>[],'staff'=>[]];
+ foreach([$m['home'],$m['away']] as $id){
+  $ids=$m['live']['players'][$id];
+  $state['fatigue']+=array_column($ids,'fatigue','id');
+  $state['bans']+=array_intersect_key($w['cardBans']??[],$ids);
+  $state['injuries'][$id]=$w['injuries'][$id]??[];
+  $state['medical'][$id]=$w['medicalStaff'][$id]??[];
+  if(isset($matchWorld['tactics'][$id]))$state['tactics'][$id]=$matchWorld['tactics'][$id];
+  $state['staff'][$id]=kf_match_staff($matchWorld,$id);
+ }
+ $m['live']+=['start'=>$now,'halfAt'=>$now+25,'secondAt'=>$now+45,'end'=>$now+70,'minute'=>0,'phase'=>'first','kickoff'=>$state];
+ $w[$slot]['deadline']=max($w[$slot]['deadline'],$now+70);
+}
+function kf_live_tick(array &$w,int $now,string $slot='event'): void {
+ if(empty($w[$slot])||$w[$slot]['complete'])return;
+ foreach($w[$slot]['matches'] as &$m){
+  if($m['hg']!==null||!isset($m['live']))continue;
+  $l=&$m['live'];
+  if(isset($l['pause'])){
+   if($now<$l['pause']['until'])continue;
+   kf_unfreeze_match($l,$now);
+  }
+  if($now<$l['halfAt']){$l['minute']=max(0,min(44,(int)floor(($now-$l['start'])*45/25)));continue;}
+  if($now<$l['secondAt']){$l['phase']='half';$l['minute']=45;continue;}
+  $matchWorld=null;
+  if(!isset($l['second'])){
+   $matchWorld=kf_fixture_world($w,$w[$slot],$m);
+   kf_fixture_second($matchWorld,$w[$slot],$m);
+  }
+  $l['phase']='second';$l['minute']=min(90,45+(int)floor(($now-$l['secondAt'])*45/25));
+  if($now<$l['end'])continue;
+  unset($l);
+  $m=kf_fixture_result($matchWorld??kf_fixture_world($w,$w[$slot],$m),$w[$slot],$m);
+ }
+ unset($m,$l);kf_finish($w,$slot);
+}
 // A pause belongs to one fixture. Its owner can resume early, both clients see the same server deadline.
 function kf_unfreeze_match(array &$live,int $at): void {
  $pause=$live['pause'];$delta=max(0,min($at,$pause['until'])-$pause['at']);
@@ -2532,7 +2637,7 @@ function kf_live_adjust(array &$w,string $uid,array $v,int $now,bool $resuming=f
   $l=&$m['live'];
   $paused=$resuming&&($l['pause']['club']??null)===$id&&$now<$l['pause']['until'];
   if(!$paused&&($resuming||isset($l['pause'])||$now<$l['halfAt']||$now>=$l['secondAt']))throw new DomainException('Для замены поставьте матч на паузу или дождитесь перерыва.');
-  $line=$v['lineup']??[];$style=$v['style']??'';$matchWorld=kf_youth_match_world($w,$w[$slot],$m);$ps=kf_roster($matchWorld,$id);$old=$l['lineups'][$id];
+  $line=$v['lineup']??[];$style=$v['style']??'';$matchWorld=kf_fixture_world($w,$w[$slot],$m);$ps=kf_roster($matchWorld,$id);$old=$l['lineups'][$id];
   $prev=$l['adjusted'][$id]??['out'=>[],'in'=>[]];
   if(!is_array($line)||count($line)!==11||array_values($line)!==$line||count(array_filter($line,'is_string'))!==11||count(array_unique($line))!==11||array_diff($line,array_column($ps,'id'))||!in_array($style,['balanced','attack','defense'],true))throw new DomainException('Проверьте состав и тактику.');
   if(empty($w[$slot]['friendly'])&&array_filter($line,fn($pid)=>kf_suspended($w,$pid)))throw new DomainException('Дисквалифицированного футболиста нельзя выпустить на поле.');
@@ -2666,7 +2771,7 @@ function kf_ready(array &$w,string $uid,string $event,string $style,?int $now=nu
  foreach($w[$slot]['matches'] as &$m){if($m['hg']!==null||isset($m['live'])||!in_array($id,$m['humans'],true))continue;if(isset($m['readyDeadline'])&&$now>=$m['readyDeadline'])throw new DomainException('Время ожидания истекло. Обновите результат.');if(isset($m['inviteDeadline'])&&$now>=$m['inviteDeadline'])throw new DomainException('Время ожидания истекло. Обнови результат.');if($mode==='quick'){
   if(count($m['humans'])!==1)throw new DomainException('Быстрый расчёт доступен в матче против ИИ.');
   $m['styles'][$id]=$style;
-  if(empty($w[$slot]['scheduled']))foreach([$m['home'],$m['away']] as $club)kf_staff_prepare($w,$club,false,$club===$m['home']?$m['away']:$m['home'],$event.'-live');
+  kf_prepare_fixture($w,$w[$slot],$m);
   $m=kf_play_fixture($w,$w[$slot],$m);
   unset($m);kf_finish($w,$slot);return;
  }$m['mode']=isset($m['readyDeadline'])?'normal':($m['mode']??$mode);$m['styles'][$id]=$style;if(($w['sharedCareerVersion']??0)===1&&count($m['humans'])===2&&!isset($m['inviteDeadline'])&&!isset($m['readyDeadline'])){$m['invitedBy']=$id;$m['inviteDeadline']=$now+KF_INVITE_WINDOW;$w[$slot]['deadline']=max($w[$slot]['deadline'],$m['inviteDeadline']);}$ready=true;foreach($m['humans'] as $human)if(!isset($m['styles'][$human]))$ready=false;if($ready){if($m['mode']==='normal')kf_start_live($w,$m,$now,$slot);else $m=kf_sim($w,$w[$slot],$m);}unset($m);kf_finish($w,$slot);return;}unset($m);throw new DomainException('Нет ожидающего матча твоего клуба.');}
@@ -2723,7 +2828,7 @@ function kf_club_overview(array $w,string $id,bool $youth=false): array {
  $roster=[];foreach($ps as $p)$roster[]=['id'=>$p['id'],'number'=>$p['number'],'name'=>$p['name'],'country'=>$p['country'],'position'=>kf_player_position_detail($p),'age'=>$p['age'],'rating'=>$p['rating'],'aggression'=>kf_aggression($p),'ban'=>$w['cardBans'][$p['id']]??null,'fatigue'=>kf_fatigue($w,$p['id']),'injury'=>kf_player_injury_status($w,$id,$p['id'])];
  return ['rank'=>$rank,'total'=>count($rows),'rating'=>kf_lineup_rating($copy,$id),'players'=>count($ps),'attributes'=>$attributes,'record'=>$record,'roster'=>$roster,'automation'=>kf_auto_club($w,$id)?kf_auto_progress($w,$id):null];
 }
-function kf_public(array $w,?string $uid): array {$clubs=[];foreach($w['clubs'] as $c){$c['managed']=$c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned']);unset($c['clubManager'],$c['coaches'],$c['staffTasks']);$c['clubLevel']=1+intdiv($w['clubXP'][$c['id']]??0,100);unset($c['owner'],$c['origin'],$c['rosterSeed'],$c['formerFounder']);$clubs[]=$c;}$tables=[];for($l=1;$l<=5;$l++)$tables[$l]=kf_rows($w,$l);$viewer=kf_mine($w,$uid);$clean=function($e)use($viewer,$w){$e['label']=kf_extra_label($w,$e);foreach($e['matches'] as &$m){$m['ready']=array_keys($m['styles']);$styles=$m['styles'];unset($m['styles']);if(isset($m['live'])){$m['live']=kf_live_public($m['live']);$m['live']['myStyle']=$styles[$viewer]??null;}}unset($m);return $e;};$event=$w['event']?$clean($w['event']):null;$history=array_map($clean,$w['results']);$cups=[];foreach(['cup','super'] as $type)$cups[$type]=array_map($clean,$w[$type]);return ['calendar'=>kf_calendar_public($w),'playerInjuries'=>kf_public_player_injuries($w),'cupCalendar'=>kf_cup_calendar($w),'friendlies'=>array_values(array_filter($w['friendlies']??[],fn($f)=>in_array(kf_mine($w,$uid),[$f['from'],$f['to']],true))),'sharedCareer'=>($w['sharedCareerVersion']??0)===1,'season'=>$w['season'],'round'=>$w['round'],'clubs'=>$clubs,'tables'=>$tables,'event'=>$event,'youthEvent'=>!empty($w['youthEvent'])?$clean($w['youthEvent']):null,'results'=>$history,'cups'=>$cups,'khGroups'=>kf_kh_group_public($w),'khGroupStages'=>count($w['khGroupStages']??[]),'last'=>$w['last'],'mine'=>kf_mine($w,$uid),'manager'=>$uid!==null&&isset($w['managers'][$uid])?kf_manager_mail_public($w['managers'][$uid]):null,'managerLevel'=>$uid!==null?kf_manager_level($w['managers'][$uid]??[]):null,'careerDivisions'=>kf_career_divisions($w,$uid),'jobOffers'=>$uid!==null?kf_job_offers($w,$uid):[],'transfers'=>kf_transfer_public($w,$uid),'marketAdvanced'=>kf_market_public($w,$uid),'scoutNetwork'=>kf_scout_public($w,$uid),'transferHistory'=>($mid=kf_mine($w,$uid))?array_values(array_filter($w['transferHistory']??[],fn($x)=>$x['from']===$mid||$x['to']===$mid)):[],'youthTables'=>($youthTables=kf_youth_tables($w)),'youthRounds'=>array_values($w['youthRounds']??[]),'development'=>$uid!==null&&($own=kf_mine($w,$uid))?['manageYouth'=>kf_youth_controller($w,$own)===$uid,'main'=>kf_fatigue_public($w,kf_roster($w,$own)),'youth'=>kf_fatigue_public($w,kf_youth_roster($w,$own)),'graduates'=>kf_youth_graduate_public($w,$own),'staff'=>$w['medicalStaff'][$own]??[],'injuries'=>array_filter($w['injuries'][$own]??[],fn($pid)=>kf_injured($w,$own,(string)$pid),ARRAY_FILTER_USE_KEY),'tactics'=>$w['tactics'][$own]??null,'youthTactics'=>$w['youthTactics'][$own]??null,'trainingUsed'=>$w['trainingUsed'][$own]??[],'clock'=>kf_clock($w),'discipline'=>kf_player_discipline($w,$own),'training'=>kf_training_public($w,$own),'loans'=>kf_loans_public($w,$own)]:null,'economy'=>kf_economy($w),'extraTournaments'=>kf_extra_public($w),'store'=>kf_store_public($w,$uid),'hotel'=>!empty($own)?kf_hotel_public($w,$own,$uid):null,'divisionRates'=>array_map(fn($l)=>kf_division_rates($w,$l),array_combine(range(1,5),range(1,5))),'stadium'=>!empty($own)?kf_stadium_public($w,$own,$uid,$tables[$w['clubs'][$own]['level']],$youthTables[$w['clubs'][$own]['level']]):null,'dashboard'=>kf_dashboard_next($w,$uid),'nextDraw'=>['cup'=>kf_draw($w,'cup'),'super'=>kf_draw($w,'super')]];}
+function kf_public(array $w,?string $uid): array {$clubs=[];foreach($w['clubs'] as $c){$c['managed']=$c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned']);unset($c['clubManager'],$c['coaches'],$c['staffTasks']);$c['clubLevel']=1+intdiv($w['clubXP'][$c['id']]??0,100);unset($c['owner'],$c['origin'],$c['rosterSeed'],$c['formerFounder']);$clubs[]=$c;}$tables=[];for($l=1;$l<=5;$l++)$tables[$l]=kf_rows($w,$l);$viewer=kf_mine($w,$uid);$clean=function($e)use($viewer,$w){$e['label']=kf_extra_label($w,$e);foreach($e['matches'] as &$m){$m['ready']=array_keys($m['styles']);$styles=$m['styles'];unset($m['styles']);if(isset($m['live'])){$m['live']=kf_live_public($m['live']);$m['live']['myStyle']=$styles[$viewer]??null;}}unset($m);return $e;};$event=$w['event']?$clean($w['event']):null;$history=array_map($clean,$w['results']);$cups=[];foreach(['cup','super'] as $type)$cups[$type]=array_map($clean,$w[$type]);return ['calendar'=>kf_calendar_public($w),'playerInjuries'=>kf_public_player_injuries($w),'cupCalendar'=>kf_cup_calendar($w),'friendlies'=>array_values(array_filter($w['friendlies']??[],fn($f)=>in_array(kf_mine($w,$uid),[$f['from'],$f['to']],true))),'sharedCareer'=>($w['sharedCareerVersion']??0)===1,'season'=>$w['season'],'round'=>$w['round'],'clubs'=>$clubs,'tables'=>$tables,'event'=>$event,'youthEvent'=>!empty($w['youthEvent'])?$clean($w['youthEvent']):null,'results'=>$history,'cups'=>$cups,'khGroups'=>kf_kh_group_public($w),'khGroupStages'=>count($w['khGroupStages']??[]),'last'=>$w['last'],'mine'=>kf_mine($w,$uid),'manager'=>$uid!==null&&isset($w['managers'][$uid])?kf_manager_mail_public($w['managers'][$uid],$w):null,'managerLevel'=>$uid!==null?kf_manager_level($w['managers'][$uid]??[]):null,'careerDivisions'=>kf_career_divisions($w,$uid),'jobOffers'=>$uid!==null?kf_job_offers($w,$uid):[],'transfers'=>kf_transfer_public($w,$uid),'marketAdvanced'=>kf_market_public($w,$uid),'scoutNetwork'=>kf_scout_public($w,$uid),'transferHistory'=>($mid=kf_mine($w,$uid))?array_values(array_filter($w['transferHistory']??[],fn($x)=>$x['from']===$mid||$x['to']===$mid)):[],'youthTables'=>($youthTables=kf_youth_tables($w)),'youthRounds'=>array_values($w['youthRounds']??[]),'development'=>$uid!==null&&($own=kf_mine($w,$uid))?['manageYouth'=>kf_youth_controller($w,$own)===$uid,'main'=>kf_fatigue_public($w,kf_roster($w,$own)),'youth'=>kf_fatigue_public($w,kf_youth_roster($w,$own)),'graduates'=>kf_youth_graduate_public($w,$own),'staff'=>$w['medicalStaff'][$own]??[],'injuries'=>array_filter($w['injuries'][$own]??[],fn($pid)=>kf_injured($w,$own,(string)$pid),ARRAY_FILTER_USE_KEY),'tactics'=>$w['tactics'][$own]??null,'youthTactics'=>$w['youthTactics'][$own]??null,'trainingUsed'=>$w['trainingUsed'][$own]??[],'clock'=>kf_clock($w),'discipline'=>kf_player_discipline($w,$own),'training'=>kf_training_public($w,$own),'loans'=>kf_loans_public($w,$own)]:null,'economy'=>kf_economy($w),'extraTournaments'=>kf_extra_public($w),'store'=>kf_store_public($w,$uid),'hotel'=>!empty($own)?kf_hotel_public($w,$own,$uid):null,'divisionRates'=>array_map(fn($l)=>kf_division_rates($w,$l),array_combine(range(1,5),range(1,5))),'stadium'=>!empty($own)?kf_stadium_public($w,$own,$uid,$tables[$w['clubs'][$own]['level']],$youthTables[$w['clubs'][$own]['level']]):null,'dashboard'=>kf_dashboard_next($w,$uid),'nextDraw'=>['cup'=>kf_draw($w,'cup'),'super'=>kf_draw($w,'super')]];}
 require_once __DIR__.'/db-bootstrap.php';
 if(defined('KF_WORLD_TEST'))return;
 ini_set('display_errors','0');
@@ -2785,7 +2890,7 @@ try {
    }
   }
  }
- $db->beginTransaction();$row=kf_world_row($db);if(!$row){$new=kf_init(bin2hex(random_bytes(24)));$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
+ $db->beginTransaction();$row=kf_world_row($db);if(!$row){$new=kf_init(bin2hex(random_bytes(24)),time());$q=$db->prepare('INSERT INTO kf_online_world(id,world_json) VALUES(1,?)');$q->execute([json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);$row=['version'=>1,'world_json'=>json_encode($new,JSON_THROW_ON_ERROR)];}
  if($method==='POST'){$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$uid]);if(!$q->fetchColumn()){$db->rollBack();kf_reply(401,['ok'=>false,'error'=>'Профиль удалён или сессия устарела.']);}}
  $w=json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR);if(($w['schema']??null)!==1)throw new RuntimeException('world_schema');$version=(int)$row['version'];$catalogChanged=kf_apply_catalog($w);$shopChanged=kf_store_init($w);if(empty($w['contractWorkflow'])){$w['contractWorkflow']=1;$shopChanged=true;}$migration=kf_enable_shared_career($w);$migration=kf_bank_legacy($w)||$migration;$migration=kf_initial_cautions($w)||$migration;if(!isset($w['calendar'])){$w['calendar']=kf_calendar_state($w);$migration=true;}if(empty($w['youthAgeVersion'])){kf_youth_age_transition($w,false);$w['youthAgeVersion']=1;$migration=true;}foreach(array_keys($w['managers']??[]) as $candidate){$candidate=(string)$candidate;if(!isset($w['managers'][$candidate]['specialties']))$migration=kf_manager_ensure($w,$candidate)||$migration;}$now=time();$changed=kf_tick($w,$now)||$catalogChanged||$shopChanged||$migration;$changed=kf_market_tick($w,$now)||$changed;$changed=kf_outgoing_tick($w)||$changed;$changed=kf_scout_tick($w,$now)||$changed;$changed=kf_contract_tick($w)||$changed;$changed=kf_employment_tick($w)||$changed;$changed=kf_board_tick($w)||$changed;$changed=kf_market_counter_tick($w)||$changed;if($uid!==null){$changed=kf_manager_ensure($w,$uid)||$changed;if(!isset($w['managers'][$uid]['skillAttributes'])){$profileQuery=$db->prepare('SELECT career_json FROM kf_accounts WHERE id=?');$profileQuery->execute([$uid]);$profileRaw=$profileQuery->fetchColumn();$profileCareer=$profileRaw?json_decode($profileRaw,true):[];$changed=kf_xp_init($w['managers'][$uid],$profileCareer['manager']['coachAttributes']??null)||$changed;}$backlog=kf_calendar_overdue($w,$now)&&(empty($w['event'])||$w['event']['complete']);if($action!=='job'&&!$backlog)$changed=kf_refresh_jobs($w,$uid,$now)||$changed;}
  if($action==='tick'&&!kf_calendar_overdue($w,$now))foreach(array_keys($w['managers']??[]) as $candidate){$candidate=(string)$candidate;if(!kf_mine($w,$candidate))$changed=kf_refresh_jobs($w,$candidate)||$changed;}

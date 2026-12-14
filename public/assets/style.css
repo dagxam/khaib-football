@@ -1365,13 +1365,12 @@ body.route-booting .route-loading{display:flex}
 }
 .header-game-day { font-size: 13px; font-weight: 750; }
 .header-day-status { color: #c6d6c1; font-size: 11px; }
-.header-day-status::before,.header-wall-date::after {
+.header-day-status::before {
     content: "·";
     color: #8daf89;
 }
 .header-calendar-local { font-size: 11px; color: #b7cbb7; }
 .header-real-clock { color: #e1efdc; font-variant-numeric: tabular-nums; }
-.header-wall-date { display: inline-flex; gap: 5px; }
 .restored-header-date .header-calendar-countdown {
     color: #c8f981;
     font-size: 11px;

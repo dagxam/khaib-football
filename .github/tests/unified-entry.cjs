@@ -11,7 +11,7 @@ a.ok(j.includes('const CREST_CENTER='));a.ok(j.includes("'text-anchor':'middle'"
 
 a.ok(j.includes("['diamond-dynamo','Ромб Динамо','M72 5 L117 72 L72 139 L27 72Z']"));a.ok(j.includes("['diamond-spartak','Ромб Спартак','M72 33 L140 72 L72 111 L4 72Z']"));a.ok(j.includes('CREST_SHAPES[h%8][0]'));a.ok(j.includes('CREST_TEXT_SCALE[d.shape]'));a.ok(css.includes('[data-shape=diamond-dynamo]')&&css.includes('[data-shape=diamond-spartak]'));console.log('PASS distinct tall and wide rhombus contours, centered artwork and stable legacy fallback');
 
-a.ok(j.includes('function restoredClubHome(target=content)'));a.ok(j.includes('function updateClubHeader()'));a.ok(j.includes('function dashboardStandings('));a.ok(j.includes('function dashboardPitch('));a.ok(j.includes("navigateClub('matchday')"));a.ok(j.includes('world.dashboard?.next'));a.ok(css.includes('restored-dash-grid'));a.ok(css.includes('restored-club-session'));console.log('PASS restored shared club dashboard, header navigation, server fixture and responsive layout');
+a.ok(j.includes('function restoredClubHome(target=content)'));a.ok(j.includes('function updateClubHeader()'));a.ok(j.includes('function dashboardStandings('));a.ok(j.includes('function dashboardPitch('));a.ok(j.includes("navigateClub('matchday',youth)"));a.ok(j.includes('world.dashboard?.next'));a.ok(css.includes('restored-dash-grid'));a.ok(css.includes('restored-club-session'));console.log('PASS restored shared club dashboard, header navigation, server fixture and responsive layout');
 
 a.ok(j.indexOf('const entryPage=')<j.indexOf('if(!entryPage&&!embedded){const header='));console.log('PASS shared header initializes after page mode');
 
@@ -99,9 +99,11 @@ a.ok(j.includes("['Турниры','trophy',[['Календарь и матчи'
  a.equal(fixtureWindow(liveCalendar,fixture,null,null,1150).canTrain,true);
  const gameClockSource=j.slice(j.indexOf('function gameDate('),j.indexOf('function fixtureGameDate('));
  const {gameDate,gameClock}=new Function(gameClockSource+';return {gameDate,gameClock}')();
- a.equal(gameDate(0),'01.01.0001');
- a.equal(gameDate(365),'01.01.0002');
- a.equal(gameDate(1154),'29.02.0004');
+ a.equal(gameDate(538,{}),'23.06.2026');
+ a.equal(gameDate(540,{}),'25.06.2026');
+ a.equal(gameDate(118,{dateOrigin:'2027-11-03'}),'29.02.2028');
+ a.equal(gameDate(1,{dateOrigin:'2026-12-31'}),'01.01.2027');
+ a.equal(gameClock({nextAt:1045,segmentStart:65265,segmentSeconds:45},1000),'18:07');
  a.equal(gameClock({nextAt:1120,daySeconds:120},1000),'00:00');
  a.equal(gameClock({nextAt:1120,daySeconds:120},1060),'12:00');
  a.equal(gameClock({remaining:30,daySeconds:120},5000),'18:00');
