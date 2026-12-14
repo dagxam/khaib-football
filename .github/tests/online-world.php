@@ -442,3 +442,19 @@ foreach(['pro'=>[$scManager,'JP'],'elite'=>[$scPresident,'NO']] as $tier=>[$uid,
 }
 check(array_column(kf_scout_public($sc,$scCoach)['missions'],'country')===['BR','JP','NO'],'Manager and president can dispatch and the whole club sees the reports');
 echo "PASS country scout request, chosen approver, single charge, decline and direct leadership dispatch\n";
+
+$viewWorld=kf_init('profile-specialty-access');kf_store_init($viewWorld);kf_enable_shared_career($viewWorld);
+$viewer='7751';$profileClub='kf-5-01';kf_manager_ensure($viewWorld,$viewer);
+kf_specialty_award($viewWorld['managers'][$viewer],'coach',30);
+check(kf_profile_specialty($viewWorld,$viewer,null)===null,'Free novice cannot open a specialty even with granted XP');
+kf_claim($viewWorld,$viewer,$profileClub,'coach');
+check(kf_public($viewWorld,$viewer)['profileSpecialty']==='coach','Assigned coach opens coaching profile');
+kf_release_manager($viewWorld,$viewer);
+check(kf_profile_specialty($viewWorld,$viewer,null)==='coach','Former coach can open coaching profile without a club');
+kf_claim($viewWorld,$viewer,$profileClub,'manager');
+check(kf_profile_specialty($viewWorld,$viewer,$profileClub)==='manager','Manager opens only manager profile, even with coaching history');
+kf_release_manager($viewWorld,$viewer);
+check(kf_profile_specialty($viewWorld,$viewer,null)==='coach','Free former manager retains verified coaching access');
+kf_claim($viewWorld,'7752',$profileClub,'manager');kf_release_manager($viewWorld,'7752');
+check(kf_profile_specialty($viewWorld,'7752',null)===null,'Free career without coaching leaves both specialty choices locked');
+echo "PASS career profile access follows current role and actual coaching history\n";

@@ -2953,7 +2953,6 @@ body.kf-free-career #online-profile{background:#b6f66c;color:#102017;border:0;fo
 .kf-specialty-progress{height:10px;background:#0b1c15;border-radius:10px;overflow:hidden}.kf-specialty-progress i{height:100%;display:block;background:var(--track-accent);border-radius:10px;transition:width .25s}
 .kf-specialty-status{display:block;margin:10px 0;color:var(--track-accent);font-size:12px}.kf-specialty-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.kf-specialty-stats>div{background:#0d201966;border-radius:10px;padding:10px 12px}.kf-specialty-stats strong{display:block;font-size:19px}
 .kf-profile-card h3{margin:10px 0}.kf-profile-card p{line-height:1.6}.kf-profile-wait{display:block;font-size:clamp(19px,2.4vw,32px);color:#c5f88c;margin:12px 0}.kf-profile-legacy{margin:0;color:#d4be91;font-size:13px}
-.kf-career-timeline{display:grid;gap:10px}.kf-career-record{display:flex;align-items:center;gap:14px;border-left:3px solid #9dd878;padding:12px 16px;background:#11251c;border-radius:8px}.kf-career-record>div{display:grid;gap:4px}.kf-career-record small{display:block}.kf-career-record svg,.kf-career-record img{max-width:48px;max-height:48px}
 body.kf-free-career .career-mail-shell{max-width:none;width:100%;margin:0}
 @media(max-width:1050px){.kf-profile-hero{grid-template-columns:88px 1fr}.kf-profile-avatar{width:88px;height:88px}.kf-profile-metrics{grid-column:1/-1}}
 @media(max-width:650px){.kf-specialty-grid,.kf-profile-lower{grid-template-columns:1fr}.kf-profile-hero{gap:12px;padding:16px;grid-template-columns:65px minmax(0,1fr)}.kf-profile-avatar{width:65px;height:65px;border-radius:12px}.kf-profile-metrics{gap:6px}.kf-profile-metric{padding:10px 7px;display:block}.kf-profile-metric svg{display:none}.kf-profile-metric small{font-size:10px}.kf-profile-tabs .button{flex:1 1 40%;justify-content:center}.kf-specialty-head{gap:8px}.kf-free-profile{gap:14px}}
@@ -3062,7 +3061,7 @@ body.kf-free-career .kf-personal-shop .kf-profile-card{gap:var(--kf-desk-gap)}
 }
 @media(max-width:650px){
  body.kf-free-career .kf-free-profile[data-section=overview] .kf-profile-panel{grid-template-rows:none;grid-auto-rows:max-content}
- body.kf-free-career .kf-profile-tabs .button{flex:1 1 40%;min-height:34px}
+ body.kf-free-career .kf-profile-tabs .button{flex:1 1 auto;min-height:36px}
  body.kf-free-career .kf-profile-metric{display:block}
  body.kf-free-career .kf-profile-metric .store-tile-icon{display:none}
 }
@@ -3459,7 +3458,8 @@ body.kf-free-career .kf-founder-card>p{margin:0}
 .kf-role-trigger,.kf-specialty-dialog{--role-accent:#b6f66c;--role-bg:#243b2b}
 .kf-role-trigger[data-specialty=manager],.kf-specialty-dialog[data-specialty=manager]{--role-accent:#e9bd73;--role-bg:#36362b}
 .kf-profile-role-buttons .kf-role-trigger{display:flex;align-items:center;justify-content:flex-start;gap:clamp(4px,.7vw,10px);min-width:0;min-height:clamp(37px,5.4dvh,52px);padding:4px clamp(6px,.8vw,12px);border:1px solid color-mix(in srgb,var(--role-accent) 35%,transparent);border-radius:9px;background:var(--role-bg);color:#eaf3e9;text-align:left}
-.kf-role-trigger:hover,.kf-role-trigger:focus-visible{border-color:var(--role-accent);background:color-mix(in srgb,var(--role-bg) 85%,var(--role-accent));outline:1px solid var(--role-accent)}
+.kf-profile-role-buttons .kf-role-trigger:disabled{opacity:.62;cursor:default}
+.kf-role-trigger:enabled:hover,.kf-role-trigger:focus-visible{border-color:var(--role-accent);background:color-mix(in srgb,var(--role-bg) 85%,var(--role-accent));outline:1px solid var(--role-accent)}
 .kf-role-trigger .store-tile-icon{flex:none;color:var(--role-accent);width:clamp(20px,3.3dvh,30px);height:clamp(20px,3.3dvh,30px)}
 .kf-role-copy{display:grid;gap:2px;flex:1;min-width:0}
 .kf-role-copy strong{font-size:clamp(12px,1.15vw,19px);overflow-wrap:anywhere}
@@ -3849,83 +3849,14 @@ body .kf-calendar-pause-dialog {
 }
 .kf-calendar-pause-dialog .kf-notice-actions .button { min-height:44px }
 
-/* Career history: visual timeline for the free specialist profile. */
-.kf-career-history{position:relative;overflow:hidden;background:linear-gradient(145deg,#1d382a,#172a21 64%,#14251d);border-color:#78a86a66}
-.kf-career-history:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#b6f66c88,transparent);pointer-events:none}
-.kf-career-history-head{position:relative;display:flex;align-items:center;gap:14px;margin-bottom:18px;min-width:0}
-.kf-career-history-emblem{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid #a6df7855;border-radius:15px;background:#a6df7815}
-.kf-career-history-emblem .store-tile-icon{width:27px;height:27px;background:transparent;color:#b8f374}
-.kf-career-history-title{min-width:0;flex:1}
-.kf-career-history-title h3{margin:3px 0 2px;font-size:clamp(22px,2.4vw,30px);line-height:1.15}
-.kf-career-history-title p{margin:0;line-height:1.4}
-.kf-career-history-count{flex:none;margin-left:auto;padding:7px 11px;border:1px solid #6f935c66;border-radius:20px;background:#0e2119;color:#bde88c;font-size:11px;font-weight:800;white-space:nowrap}
-.kf-career-history-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}
-.kf-career-history-stat{display:grid;gap:3px;min-width:0;padding:12px 14px;border:1px solid #5b795b80;border-radius:12px;background:linear-gradient(135deg,#10251b,#1b3325)}
-.kf-career-history-stat small{color:#a9c1aa;font-size:11px}
-.kf-career-history-stat strong{color:#c3f77e;font-size:clamp(20px,2vw,27px);line-height:1.1;font-variant-numeric:tabular-nums}
-.kf-career-history-stat span{color:#91a996;font-size:10px}
-.kf-career-timeline{position:relative;display:grid;gap:12px;padding-left:28px}
-.kf-career-timeline:before{content:"";position:absolute;left:10px;top:17px;bottom:17px;width:2px;border-radius:2px;background:linear-gradient(180deg,#a8e875,#527451 82%,#294333)}
-.kf-career-record{--career-record-accent:#a8e875;position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:14px;min-width:0;padding:15px 18px;border:1px solid #527252;border-left:3px solid var(--career-record-accent);border-radius:15px;background:linear-gradient(115deg,#203b2c,#15271e 76%);transition:transform .16s,border-color .16s,background .16s}
-.kf-career-record:before{content:"";position:absolute;left:-24px;top:24px;width:12px;height:12px;border:3px solid #15271e;border-radius:50%;background:var(--career-record-accent);box-shadow:0 0 0 2px #527252}
-.kf-career-record[data-kind=season]{--career-record-accent:#e9c66e}
-.kf-career-record[data-kind=legacy]{--career-record-accent:#9bbcf1}
-.kf-career-record[data-state=failed]{--career-record-accent:#f27d82}
-.kf-career-record[data-state=warning]{--career-record-accent:#f1c56d}
-.kf-career-record[data-state=success]{--career-record-accent:#a8e875}
-.kf-career-record:hover{transform:translateY(-1px);border-color:var(--career-record-accent);background:linear-gradient(115deg,#274633,#182d22 76%)}
-.kf-career-record-mark{display:grid;place-items:center;width:52px;height:52px;border:1px solid #ffffff18;border-radius:14px;background:#0d211a;color:var(--career-record-accent)}
-.kf-career-record-mark>.store-tile-icon{width:29px;height:29px;background:transparent;color:inherit}
-.kf-career-record-mark>.online-crest{display:grid;place-items:center;width:44px;height:44px;flex:none}
-.kf-career-record-mark .online-crest-img,.kf-career-record-mark .online-crest svg{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
-.kf-career-record-body{display:grid;gap:7px;min-width:0}
-.kf-career-record-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.kf-career-record-type{color:var(--career-record-accent);font-size:10px;font-weight:850;letter-spacing:.11em;text-transform:uppercase}
-.kf-career-record-status{padding:5px 9px;border:1px solid #ffffff18;border-radius:20px;background:#0b1c15;color:var(--career-record-accent);font-size:10px;font-weight:800;line-height:1.2}
-.kf-career-record h4{margin:0;color:#f0f7ed;font-size:clamp(16px,1.5vw,20px);line-height:1.25;overflow-wrap:anywhere}
-.kf-career-record-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.kf-career-record-meta span{padding:5px 8px;border:1px solid #ffffff12;border-radius:7px;background:#0c2018;color:#b7c9b8;font-size:10px;line-height:1.25}
-.kf-career-record-result{margin:0;color:#e0ebdf;font-size:13px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
-.kf-career-record-detail{color:var(--career-record-accent);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
-.kf-career-history-empty{display:grid;justify-items:center;gap:9px;padding:32px 18px;border:1px dashed #5d805e;border-radius:14px;background:#10231a;text-align:center}
-.kf-career-history-empty>.store-tile-icon{width:42px;height:42px;color:#b6f66c;background:#294432}
-.kf-career-history-empty strong{font-size:16px;color:#edf6e9}
-.kf-career-history-empty p{max-width:440px;margin:0;line-height:1.5}
-@media(max-width:650px){
- .kf-career-history-head{gap:10px;align-items:flex-start;flex-wrap:wrap}
- .kf-career-history-emblem{width:42px;height:42px;border-radius:12px}
- .kf-career-history-emblem .store-tile-icon{width:23px;height:23px}
- .kf-career-history-count{margin-left:auto;padding:6px 8px;font-size:10px}
- .kf-career-history-stats{gap:6px;margin-bottom:15px}
- .kf-career-history-stat{gap:3px;padding:9px 8px;border-radius:10px}
- .kf-career-history-stat small{font-size:9px;line-height:1.25}
- .kf-career-history-stat strong{font-size:20px}
- .kf-career-history-stat span{font-size:9px;line-height:1.25}
- .kf-career-timeline{gap:9px;padding-left:22px}
- .kf-career-timeline:before{left:8px}
- .kf-career-record{grid-template-columns:40px minmax(0,1fr);gap:10px;padding:12px;border-radius:12px}
- .kf-career-record:before{left:-20px;top:20px;width:10px;height:10px}
- .kf-career-record-mark{width:40px;height:40px;border-radius:11px}
- .kf-career-record-mark>.store-tile-icon{width:24px;height:24px}
- .kf-career-record-mark>.online-crest{width:34px;height:34px}
- .kf-career-record-body{gap:6px}
- .kf-career-record h4{font-size:15px}
- .kf-career-record-meta{gap:5px}
- .kf-career-record-meta span{padding:4px 6px;font-size:9px}
- .kf-career-record-result{font-size:12px}
-}
-@media(max-width:380px){.kf-career-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kf-career-history-stat:last-child{grid-column:1/-1}}
-@media(prefers-reduced-motion:reduce){.kf-career-record{transition:none}.kf-career-record:hover{transform:none}}
-
-/* Premium personal shop and salary-wallet funding. */
+/* Shop tab for free specialists. */
 .kf-personal-shop{display:grid;gap:clamp(12px,1.4vw,20px);width:100%;min-width:0}
-.kf-personal-shop-hero{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:16px;padding:clamp(16px,2vw,26px);border:1px solid #6f9d625c;border-radius:18px;background:radial-gradient(ellipse at 12% 100%,#6cae3b2b,transparent 58%),linear-gradient(120deg,#294b36,#172e24 68%,#1d3a2b);box-shadow:0 12px 30px #0002}
+.kf-personal-shop-hero{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:16px;padding:clamp(16px,2vw,26px);border:1px solid #6f9d625c;border-radius:18px;background:radial-gradient(ellipse at 12% 100%,#6cae3b2b,transparent 58%),linear-gradient(120deg,#294b36,#172e24 68%,#1d3a2b);box-shadow:0 12px 30px #0002}
 .kf-personal-shop-hero>.store-tile-icon{display:grid;place-items:center;width:54px;height:54px;border:1px solid #a8e87566;border-radius:15px;background:#a8e87516;color:#b8f374}
 .kf-personal-shop-hero>.store-tile-icon:before{width:28px;height:28px}
 .kf-personal-shop-copy{min-width:0}
 .kf-personal-shop-copy h2{margin:4px 0;font-size:clamp(22px,2.4vw,31px);line-height:1.15}
 .kf-personal-shop-copy p{margin:0;color:#b9cbbd;line-height:1.45}
-.kf-personal-shop-hero>.button{white-space:nowrap;min-height:42px}
 .kf-personal-funding{display:grid;gap:12px;padding:clamp(14px,1.7vw,22px);border:1px solid #628e5b;border-radius:17px;background:linear-gradient(130deg,#203e2e,#152b21 70%);box-shadow:0 9px 24px #0002;scroll-margin-top:12px}
 .kf-personal-funding-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .kf-personal-funding-copy{display:grid;gap:4px;min-width:0}
@@ -3968,7 +3899,6 @@ body .kf-calendar-pause-dialog {
  .kf-personal-shop-hero{grid-template-columns:42px minmax(0,1fr);gap:10px;padding:13px}
  .kf-personal-shop-hero>.store-tile-icon{width:40px;height:40px;border-radius:11px}
  .kf-personal-shop-hero>.store-tile-icon:before{width:21px;height:21px}
- .kf-personal-shop-hero>.button{grid-column:1/-1;justify-self:start}
  .kf-personal-funding-head{align-items:flex-start}
  .kf-personal-funding-wallet{width:100%;box-sizing:border-box}
  .kf-personal-shop-grid{grid-template-columns:1fr}
