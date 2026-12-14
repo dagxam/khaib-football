@@ -2116,7 +2116,7 @@ function kf_refresh_jobs(array &$w,string $uid,?int $now=null): bool {
  }
  if($day<(int)$p['nextJobDay'])return $changed;
  foreach($w['employmentOffers']??[] as $o)if($o['uid']===$uid&&$o['status']==='pending'&&$o['expires']>$day)return $changed;
- $role=kf_next_job_role($p);$first=!kf_had_club($w,$uid);$allowed=kf_career_divisions($w,$uid,$role);
+ $role=kf_next_job_role($p);$first=$role==='coach'&&!kf_had_club($w,$uid);$allowed=kf_career_divisions($w,$uid,$role);
  $available=array_keys(array_filter($w['clubs'],function($c,$club)use($w,$first,$allowed){if($c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned']))return false;if($first)return kf_career_start_club_allowed($w,(string)$club);return empty($c['customLeagueOnly'])&&in_array((int)$c['level'],$allowed,true);},ARRAY_FILTER_USE_BOTH));
  if(!$available)return $changed;
  if(count($available)>1&&isset($p['lastJobClub']))$available=array_values(array_diff($available,[$p['lastJobClub']]));
