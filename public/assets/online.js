@@ -2854,13 +2854,51 @@ function specialtyCards(p){
  return grid;
 }
 function freeCareerHistory(p){
- const box=node('section','kf-profile-card');box.append(node('h3','','История карьеры'));
- const rows=p.careerAppointments||[],legacy=p.employmentHistory||[],seasons=p.history||[];
- if(!rows.length&&!legacy.length&&!seasons.length)box.append(node('p','muted','История будет пополняться после назначений и завершения контрактов.'));
- const list=node('div','kf-career-timeline');
- for(const r of [...rows].reverse()){const item=node('article','kf-career-record'),c=club(r.club);if(c)item.append(clubCrest(c));const copy=node('div');copy.append(node('strong','',r.name||c?.name||'Клуб'),node('small','muted',specialtyName(r.role)+' · сезон '+r.season+' · день '+r.startDay+(r.endDay!==undefined?' — '+r.endDay:'')),node('span','',r.reason||'Назначение'));item.append(copy);list.append(item);}
- for(const r of [...legacy].reverse()){const item=node('article','kf-career-record'),copy=node('div');copy.append(node('strong','',r.name||club(r.club)?.name||'Клуб'),node('small','muted',specialtyName(r.role)+' · сезон '+r.season),node('span','',r.reason||'Договор завершён'));item.append(copy);list.append(item);}
- for(const r of [...seasons].reverse()){const item=node('article','kf-career-record'),copy=node('div');copy.append(node('strong','',club(r.club)?.name||'Клуб'),node('small','muted','Итоги сезона '+r.season+' · '+specialtyName(r.role)),node('span','','Место '+r.rank+' · цель '+r.target+(r.dismissed?' · контракт расторгнут':'')));item.append(copy);list.append(item);}box.append(list);return box;
+ const rows=Array.isArray(p.careerAppointments)?p.careerAppointments:[],legacy=Array.isArray(p.employmentHistory)?p.employmentHistory:[],seasons=Array.isArray(p.history)?p.history:[];
+ const total=rows.length+legacy.length+seasons.length,seasonValues=[...rows,...legacy,...seasons].map(r=>r.season).filter(v=>v!==undefined&&v!==null),seasonCount=new Set(seasonValues.map(String)).size;
+ const box=node('section','kf-profile-card kf-career-history'),header=node('header','kf-career-history-head'),emblem=node('span','kf-career-history-emblem'),heading=node('div','kf-career-history-title');
+ emblem.append(tileIcon('trophy'));
+ heading.append(node('small','kf-profile-kicker','КАРЬЕРНАЯ ЛЕТОПИСЬ'),node('h3','','История карьеры'),node('p','muted small','Назначения, завершённые контракты и результаты сезонов.'));
+ const word=n=>{const x=n%100;if(x>=11&&x<=14)return 'записей';switch(n%10){case 1:return 'запись';case 2:case 3:case 4:return 'записи';default:return 'записей';}};
+ header.append(emblem,heading,node('span','kf-career-history-count',total+' '+word(total)));box.append(header);
+ if(!total){
+  const empty=node('div','kf-career-history-empty');empty.append(tileIcon('trophy'),node('strong','','Пока нет записей'),node('p','muted small','Здесь появятся назначения, история договоров и результаты завершённых сезонов.'));
+  box.append(empty);return box;
+ }
+ const stats=node('div','kf-career-history-stats');
+ for(const [label,value,hint] of [['Периоды работы',rows.length+legacy.length,'назначения и договоры'],['Итоги сезонов',seasons.length,'место и цель'],['Сезонов',seasonCount,'в карьерной истории']]){
+  const metric=node('div','kf-career-history-stat');metric.append(node('small','',label),node('strong','',value),node('span','',hint));stats.append(metric);
+ }
+ box.append(stats);
+ const list=node('div','kf-career-timeline');list.setAttribute('aria-label','Хронология карьеры');
+ function addRecord(data){
+  const item=node('article','kf-career-record');item.dataset.kind=data.kind;item.dataset.state=data.state;
+  const mark=node('div','kf-career-record-mark'),c=data.club?club(data.club):null;
+  mark.append(c?clubCrest(c):tileIcon(data.icon||'trophy'));
+  const body=node('div','kf-career-record-body'),top=node('div','kf-career-record-top'),meta=node('div','kf-career-record-meta');
+  top.append(node('span','kf-career-record-type',data.type),node('span','kf-career-record-status',data.status));
+  const title=node('h4','',data.title||c?.name||'Клуб');
+  for(const value of data.meta||[])if(value!==undefined&&value!==null&&value!=='')meta.append(node('span','',value));
+  body.append(top,title);if(meta.childElementCount)body.append(meta);
+  if(data.result)body.append(node('p','kf-career-record-result',data.result));
+  if(data.detail)body.append(node('small','kf-career-record-detail',data.detail));
+  item.append(mark,body);list.append(item);
+ }
+ for(const r of [...rows].reverse()){
+  const ended=r.endDay!==undefined&&r.endDay!==null,day=r.startDay!==undefined&&r.startDay!==null?'Игровой день '+r.startDay+(ended?' — '+r.endDay:''):ended?'Игровой день '+r.endDay:'';
+  addRecord({kind:'appointment',club:r.club,title:r.name||club(r.club)?.name||'Клуб',type:'Назначение',status:ended?'Завершено':'В работе',state:ended?'closed':'active',icon:'football-pitch',meta:[specialtyName(r.role??r.profession),r.season!=null?'Сезон '+r.season:'',day],result:r.reason||(ended?'Контракт завершён':'Назначение оформлено')});
+ }
+ for(const r of [...legacy].reverse()){
+  const ended=r.endDay!==undefined&&r.endDay!==null,day=r.startDay!==undefined&&r.startDay!==null?'Игровой день '+r.startDay+(ended?' — '+r.endDay:''):ended?'Игровой день '+r.endDay:'';
+  addRecord({kind:'legacy',club:r.club,title:r.name||club(r.club)?.name||'Клуб',type:'Предыдущий договор',status:ended?'Завершён':'В архиве',state:'legacy',icon:'briefcase',meta:[specialtyName(r.role??r.profession),r.season!=null?'Сезон '+r.season:'',day],result:r.reason||'Договор завершён'});
+ }
+ for(const r of [...seasons].reverse()){
+  const rank=Number(r.rank),target=Number(r.target),hasRank=Number.isFinite(rank)&&rank>0,hasTarget=Number.isFinite(target)&&target>0,reached=hasRank&&hasTarget&&rank<=target;
+  const state=r.dismissed?'failed':r.salaryCut?'warning':reached?'success':'neutral',status=r.dismissed?'Контракт расторгнут':r.salaryCut?'Ставка снижена':reached?'Цель выполнена':'Сезон завершён';
+  const details=[];if(Number(r.bonus)>0)details.push('Премия +'+stadiumNumber(r.bonus)+' личных ед.');if(r.previousSalary!=null&&r.nextSalary!=null)details.push('Ставка '+stadiumNumber(r.previousSalary)+' → '+stadiumNumber(r.nextSalary)+' ед.');
+  addRecord({kind:'season',club:r.club,title:club(r.club)?.name||'Клуб',type:'Итоги сезона',status,state,icon:'trophy',meta:[specialtyName(r.role),r.season!=null?'Сезон '+r.season:''],result:'Место '+(r.rank??'—')+' · цель '+(r.target??'—'),detail:details.join(' · ')});
+ }
+ box.append(list);return box;
 }
 const KF_PROFILE_SPECIALTIES={
  coach:{title:'Тренер',icon:'football-pitch',description:'Тактика · состав · подготовка',skills:[['football-pitch','Тактика','Схема, состав, прессинг и темп игры'],['bolt','Подготовка','Командные и индивидуальные тренировки'],['bullseye','Мотивация','Подготовка команды к матчам'],['seedling','Молодёжь','Развитие состава U19'],['shield-halved','Дисциплина','Контроль состояния и состава'],['compass','Анализ соперника','Оценка сильных и слабых сторон команды']]},
