@@ -384,7 +384,7 @@ function kf_auto_season_rosters(array &$w): void {
 }
 function kf_power(array $w,string $id): float {return kf_team_attributes($w,$id)['overall'];}
 function kf_schedule(array $ids): array {sort($ids,SORT_STRING);$rounds=[];$n=count($ids);for($r=0;$r<$n-1;$r++){$pairs=[];for($i=0;$i<$n/2;$i++){$a=$ids[$i];$b=$ids[$n-1-$i];$pairs[]=($r+$i)%2?[$b,$a]:[$a,$b];}$rounds[]=$pairs;$last=array_pop($ids);array_splice($ids,1,0,[$last]);}return array_merge($rounds,array_map(function($pairs){return array_map(function($p){return [$p[1],$p[0]];},$pairs);},$rounds));}
-function kf_rows(array $w,int $level): array {$rows=[];foreach($w['clubs'] as $id=>$c)if($c['level']===$level)$rows[$id]=['id'=>$id,'p'=>0,'w'=>0,'d'=>0,'l'=>0,'gf'=>0,'ga'=>0,'pts'=>0];
+function kf_rows(array $w,int $level): array {$rows=[];foreach($w['clubs'] as $id=>$c)if($c['level']===$level&&empty($c['customLeagueOnly']))$rows[$id]=['id'=>$id,'p'=>0,'w'=>0,'d'=>0,'l'=>0,'gf'=>0,'ga'=>0,'pts'=>0];
  $events=$w['results'];if($w['event']&&!$w['event']['complete']&&!isset($w['event']['extra'])&&empty($w['event']['friendly']))$events[]=$w['event'];foreach($events as $e)if($e['type']==='league')foreach($e['matches'] as $m){$a=$m['home'];$b=$m['away'];if($m['hg']===null||!isset($rows[$a],$rows[$b]))continue;$hg=$m['hg'];$ag=$m['ag'];$rows[$a]['p']++;$rows[$b]['p']++;$rows[$a]['gf']+=$hg;$rows[$a]['ga']+=$ag;$rows[$b]['gf']+=$ag;$rows[$b]['ga']+=$hg;if($hg===$ag){$rows[$a]['d']++;$rows[$b]['d']++;$rows[$a]['pts']++;$rows[$b]['pts']++;}else{$winner=$hg>$ag?$a:$b;$loser=$hg>$ag?$b:$a;$rows[$winner]['w']++;$rows[$winner]['pts']+=3;$rows[$loser]['l']++;}}
  $rows=array_values($rows);usort($rows,function($a,$b){return $b['pts']<=>$a['pts']?:($b['gf']-$b['ga'])<=>($a['gf']-$a['ga'])?:$b['gf']<=>$a['gf']?:strcmp($a['id'],$b['id']);});return $rows;
 }
@@ -395,7 +395,7 @@ function kf_kh_group_mode(array $w): bool {
  return !empty($w['sharedCareerVersion'])&&(!empty($w['khGroupStages'])||(!count($w['cup'])&&!(($w['event']['type']??null)==='cup'&&empty($w['event']['khGroup'])&&!isset($w['event']['extra']))));
 }
 function kf_kh_groups(array $w): array {
- $ids=kf_shuffle(array_keys($w['clubs']),$w['seed'].'|kh-groups|'.$w['season']);return array_chunk($ids,5);
+ $ids=kf_shuffle(array_keys(array_filter($w['clubs'],fn($c)=>empty($c['customLeagueOnly']))),$w['seed'].'|kh-groups|'.$w['season']);return array_chunk($ids,5);
 }
 function kf_kh_group_public(array $w): array {
  if(!kf_kh_group_mode($w)&&empty($w['khGroupStages']))return [];
@@ -410,7 +410,7 @@ function kf_draw(array $w,string $type): ?array {$stages=$w[$type];$index=count(
  $groupMode=$type==='cup'&&kf_kh_group_mode($w);if($groupMode&&count($w['khGroupStages']??[])<5)return kf_kh_group_draw($w);
  if($type==='super'&&$w['round']<30)return null;
  if($last){$ids=$last['byes'];foreach($last['matches'] as $m)$ids[]=$m['winner'];}
- else if($groupMode)$ids=array_map(fn($g)=>$g['rows'][0]['id'],kf_kh_group_public($w));else if($type==='cup')$ids=array_keys($w['clubs']);else {
+ else if($groupMode)$ids=array_map(fn($g)=>$g['rows'][0]['id'],kf_kh_group_public($w));else if($type==='cup')$ids=array_keys(array_filter($w['clubs'],fn($c)=>empty($c['customLeagueOnly'])));else {
   $top=array_column(array_slice(kf_rows($w,1),0,4),'id');
   return ['type'=>'super','label'=>'Полуфинал','pairs'=>[[$top[0],$top[3]],[$top[1],$top[2]]],'byes'=>[]];
  }
@@ -418,11 +418,11 @@ function kf_draw(array $w,string $type): ?array {$stages=$w[$type];$index=count(
  return ['type'=>$type,'label'=>$type==='cup'?KF_CUP_LABELS[$index+($groupMode?3:0)]:(count($ids)>4?'Четвертьфинал':(count($ids)===4?'Полуфинал':'Финал')),'pairs'=>$pairs,'byes'=>array_slice($ids,$games*2)];
 }
 function kf_next(array $w): ?array {if(!empty($w['sharedCareerVersion'])&&($extra=kf_extra_next($w)))return $extra;foreach(['cup','super'] as $type){$d=kf_draw($w,$type);if($d&&($type==='super'||$w['round']>=($type==='cup'&&kf_kh_group_mode($w)?([2,4,6,8,10,14,18,22,26][count($w['khGroupStages']??[])+count($w['cup'])]??30):KF_CUP_AFTER[count($w['cup'])])))return $d;}
- if($w['round']>=30)return kf_playoff_draw($w);$pairs=[];for($l=1;$l<=5;$l++){$ids=[];foreach($w['clubs'] as $id=>$c)if($c['level']===$l)$ids[]=$id;$pairs=array_merge($pairs,kf_schedule($ids)[$w['round']]);}return ['type'=>'league','label'=>'Тур '.($w['round']+1),'pairs'=>$pairs,'byes'=>[]];}
+ if($w['round']>=30)return kf_playoff_draw($w);$pairs=[];for($l=1;$l<=5;$l++){$ids=[];foreach($w['clubs'] as $id=>$c)if($c['level']===$l&&empty($c['customLeagueOnly']))$ids[]=$id;$pairs=array_merge($pairs,kf_schedule($ids)[$w['round']]);}return ['type'=>'league','label'=>'Тур '.($w['round']+1),'pairs'=>$pairs,'byes'=>[]];}
 function kf_goals(string $key,float $mean): int {$p=exp(-$mean);$v=(kf_rand($key,1000000)+.5)/1000000;$sum=$p;$k=0;while($v>$sum&&$k<8){$k++;$p*=$mean/$k;$sum+=$p;}return $k;}
 function kf_sim(array $w,array $e,array $m): array {if(!empty($w['sharedCareerVersion'])&&!isset($e['scale']))return kf_play_fixture($w,$e,$m);$a=$m['home'];$b=$m['away'];$key=$w['seed'].'|'.$w['season'].'|'.$e['id'].'|'.$a.'|'.$b;$pa=kf_team_attributes($w,$a);$pb=kf_team_attributes($w,$b);foreach(['home'=>&$pa,'away'=>&$pb] as $side=>&$strength){$penalty=$e['redPenalty'][$m[$side]]??1;foreach(['attack','defense','control','overall'] as $keyStat)$strength[$keyStat]*=$penalty;}unset($strength);
  $edge=function($x,$y){return ($x['attack']-.65*$y['defense']-.35*$y['keeping'])/38+($x['control']-$y['control'])/82+($x['overall']-$y['overall'])/100;};$attack=['balanced'=>1,'attack'=>1.2,'defense'=>.83];$defense=['balanced'=>1,'attack'=>.86,'defense'=>1.2];$sa=$m['styles'][$a]??$w['tactics'][$a]['style']??'balanced';$sb=$m['styles'][$b]??$w['tactics'][$b]['style']??'balanced';$fa=kf_tactic_factors($w['tactics'][$a]??[]);$fb=kf_tactic_factors($w['tactics'][$b]??[]);$hg=kf_goals($key.'h',max(.1,min(3.8,(1.35+$edge($pa,$pb))*$attack[$sa]*$fa['attack']/($defense[$sb]*$fb['defense'])))*($e['scale']??1));$ag=kf_goals($key.'a',max(.1,min(3.8,(1.1+$edge($pb,$pa))*$attack[$sb]*$fb['attack']/($defense[$sa]*$fa['defense'])))*($e['scale']??1));$m['hg']=$hg;$m['ag']=$ag;$m['winner']=$hg>$ag?$a:($ag>$hg?$b:null);$m['penalties']=null;if(!$m['winner']&&!in_array($e['type'],['league','playoff'],true)&&empty($e['khGroup'])){$m['winner']=kf_rand($key.'pen',2)?$a:$b;$m['penalties']=$m['winner']===$a?[5,4]:[4,5];}return $m;}
-function kf_start(array &$w,array $next,int $now): void {$w['serial']++;$e=['id'=>'s'.$w['season'].'-e'.$w['serial'],'type'=>$next['type'],'label'=>$next['label'],'start'=>$now,'deadline'=>$now+KF_WINDOW,'byes'=>$next['byes'],'matches'=>[],'complete'=>false];if(!empty($next['friendly']))$e['friendly']=true;if(isset($next['extra']))$e['extra']=$next['extra'];if(!empty($next['khGroup']))$e['khGroup']=true;
+function kf_start(array &$w,array $next,int $now): void {$w['serial']++;$e=['id'=>'s'.$w['season'].'-e'.$w['serial'],'type'=>$next['type'],'label'=>$next['label'],'start'=>$now,'deadline'=>$now+KF_WINDOW,'byes'=>$next['byes'],'matches'=>[],'complete'=>false];if(!empty($next['friendly']))$e['friendly']=true;if(isset($next['extra']))$e['extra']=$next['extra'];if(!empty($next['khGroup']))$e['khGroup']=true;if(isset($next['extraPhase']))$e['extraPhase']=$next['extraPhase'];
  foreach($next['pairs'] as $p){$a=$p[0];$b=$p[1];$humans=[];foreach($p as $id)if($w['clubs'][$id]['owner']!==null)$humans[]=$id;$m=['home'=>$a,'away'=>$b,'humans'=>$humans,'styles'=>[],'hg'=>null,'ag'=>null,'winner'=>null,'penalties'=>null];if(!$humans)$m=kf_sim($w,$e,$m);$e['matches'][]=$m;}$w['event']=$e;}
 // Temperament is stable for an existing player, even before the first roster save.
 // It is independent of rating, potential, training and match awards.
@@ -756,7 +756,7 @@ function kf_cup_calendar(array $w): array {
  foreach($w['results'] as $e)if(in_array($e['type'],['cup','super','playoff'],true)&&empty($e['extra']))$add($e['type'],$e['label'],null,'finished',$e['start']);
  $event=$w['event'];if($event&&!$event['complete']&&empty($event['extra'])&&empty($event['friendly'])){if(in_array($event['type'],['cup','super','playoff'],true))$add($event['type'],$event['label'],$c['day'],'playing',$event['start']);if($event['type']==='cup')$index++;if($event['type']==='league')$round++;if($event['type']==='super')$superStage=$event['label']==='Финал'?2:1;if($event['type']==='playoff')$legs++;}
  // Count remaining additional fixtures, including the current committed plan.
- $extra=0;foreach($w['extraTournaments']??[] as $t)if($t['status']==='active'){$n=count($t['participants']);$total=$t['format']==='league'?2*($n-1):(int)ceil(log(max(2,$n),2));$extra+=max(0,$total-count($t['stages']));}
+ $extra=0;foreach($w['extraTournaments']??[] as $t)if($t['status']==='active'){$n=count($t['seasonParticipants']??$t['participants']);$total=$t['format']==='league'?2*($n-1):(int)ceil(log(max(2,$n),2));$remaining=max(0,$total-count($t['stages']));if($t['format']==='league'&&!empty($t['promoteTo'])&&($t['playoffCount']??0)>0&&count($t['stages'])>=$total)$remaining+=max(0,2-count($t['playoffStages']??[]));$extra+=$remaining;}
  if($plan){$d=$plan['draw'];if(isset($d['extra']))$extra=max(0,$extra-1);elseif($d['type']==='cup'){$add('cup',$d['label'],$day,'scheduled');$index++;}elseif($d['type']==='super'){$add('super',$d['label'],$day,'scheduled');$superStage=$d['label']==='Финал'?2:1;}elseif($d['type']==='playoff'){$add('playoff',$d['label'],$day,'scheduled');$legs++;}else $round++;$day+=4;}
  $day+=4*$extra;
  for($i=0;$i<60;$i++){if(isset($labels[$index])&&$round>=$after[$index]){$add('cup',$labels[$index],$day,'planned');$index++;}elseif($round<30)$round++;elseif($superStage<2){$add('super',$superStage?'Финал':'Полуфинал',$day,'planned');$superStage++;}elseif($legs<2){$add('playoff',$legs?'Ответные матчи':'Первые матчи',$day,'planned');$legs++;}else break;$day+=4;}
@@ -2116,15 +2116,14 @@ function kf_refresh_jobs(array &$w,string $uid,?int $now=null): bool {
  }
  if($day<(int)$p['nextJobDay'])return $changed;
  foreach($w['employmentOffers']??[] as $o)if($o['uid']===$uid&&$o['status']==='pending'&&$o['expires']>$day)return $changed;
- $role=kf_next_job_role($p);
- $allowed=[5];
- $available=array_keys(array_filter($w['clubs'],fn($c)=>$c['owner']===null&&empty($c['bankrupt'])&&empty($c['bankOwned'])&&in_array((int)$c['level'],$allowed,true)));
+ $role=kf_next_job_role($p);$first=!kf_had_club($w,$uid);$allowed=kf_career_divisions($w,$uid,$role);
+ $available=array_keys(array_filter($w['clubs'],function($c,$club)use($w,$first,$allowed){if($c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned']))return false;if($first)return kf_career_start_club_allowed($w,(string)$club);return empty($c['customLeagueOnly'])&&in_array((int)$c['level'],$allowed,true);},ARRAY_FILTER_USE_BOTH));
  if(!$available)return $changed;
- $division=min(array_map(fn($id)=>(int)$w['clubs'][$id]['level'],$available));
- $available=array_values(array_filter($available,fn($id)=>(int)$w['clubs'][$id]['level']===$division));
  if(count($available)>1&&isset($p['lastJobClub']))$available=array_values(array_diff($available,[$p['lastJobClub']]));
+ if(!$available)return $changed;
  kf_job_archive($p);
  $id=kf_shuffle($available,$w['seed'].'|weekly-job|'.$uid.'|'.$day)[0];
+ $division=(int)$w['clubs'][$id]['level'];
  $key='job-week-'.$day.'-'.$id.'-'.((int)($p['jobOfferCount']??0)+1);
  $p['jobOfferCount']=(int)($p['jobOfferCount']??0)+1;
  $o=['role'=>$role,'club'=>$id,'name'=>$w['clubs'][$id]['name'],'target'=>kf_target($w,$id),'salary'=>10+5*kf_specialty_level($p,$role)+5*(5-$w['clubs'][$id]['level']),'mailId'=>$key,'expires'=>$day+7,'expiresAt'=>$now+KF_JOB_OFFER_SECONDS];
@@ -2498,7 +2497,7 @@ function kf_found_shared(array &$w,string $uid,array $v): string {
  $name=kf_text($v['name']??null,120);$city=kf_text($v['city']??null,100);$color=kf_color($v['color']??null);
  foreach($w['clubs'] as $club)if($club['name']===$name)throw new DomainException('Такое название клуба уже занято.');
  $id=$v['club']??null;
- if(!is_string($id)||!isset($w['clubs'][$id])||$w['clubs'][$id]['owner']!==null||!empty($w['clubs'][$id]['bankrupt'])||!empty($w['clubs'][$id]['bankOwned']))throw new DomainException('Выберите свободный клуб.');
+ if(!is_string($id)||!isset($w['clubs'][$id])||!empty($w['clubs'][$id]['customLeagueOnly'])||$w['clubs'][$id]['owner']!==null||!empty($w['clubs'][$id]['bankrupt'])||!empty($w['clubs'][$id]['bankOwned']))throw new DomainException('Выберите свободный клуб.');
  if(kf_loan_involved($w,$id))throw new DomainException('Клуб участвует в аренде. Выбери другой слот.');if((int)$w['clubs'][$id]['level']!==5)throw new DomainException('Новый клуб можно создать только в низшем дивизионе.');
  // Preserve slot, standings and match identifiers. Regenerate the new club roster independently.
  if(array_key_exists('logo',$v)||array_key_exists('customLogo',$v))throw new DomainException('Своя эмблема доступна только после покупки услуги в магазине.');$crest=kf_found_crest($v['crest']??null,$color);$nameMode=$v['nameMode']??'auto';if(!in_array($nameMode,['auto','caucasus','russia','world'],true))throw new DomainException('Выбери стиль генерации имён.');$old=$w['clubs'][$id];$backup=['club'=>$old,'data'=>[],'founder'=>$uid];foreach(['extraPlayers','wallets','inventory','rosterOverrides','youthOverrides','injuries','medicalStaff','tactics','youthTactics','trainingUsed','clubXP','scoutStaff','youthGraduates','teamChemistry','trainingReports','freeTeamTraining','playerSettlements','stadiums','hotels','clubFinance'] as $key)if(isset($w[$key][$id]))$backup['data'][$key]=$w[$key][$id];$w['foundedBackups'][$id]=$backup;$w['clubs'][$id]=['id'=>$id,'name'=>$name,'city'=>$city,'level'=>$old['level'],'origin'=>$old['level'],'color'=>$crest['primary'],'crest'=>$crest,'nameMode'=>$nameMode,'owner'=>$uid,'president'=>true,'profession'=>'president','rosterSeed'=>bin2hex(random_bytes(16))];

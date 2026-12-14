@@ -316,3 +316,55 @@ $attrs=kf_coach_attributes();check(count($attrs)===6&&array_sum($attrs)===100&&m
 $p=['xp'=>0];kf_xp_init($p,$attrs);check(kf_xp_total($p)===100&&kf_xp_spent($p)===100&&kf_xp_available($p)===0&&kf_manager_level($p)===1,'starting XP allocated');kf_specialty_award($p,'coach',20,true);check(kf_xp_total($p)===120&&kf_xp_available($p)===20,'reward becomes spendable');kf_xp_spend($p,['role'=>'coach','skill'=>'preparation','amount'=>10,'expected'=>0]);check(kf_xp_total($p)===120&&kf_xp_available($p)===10&&$p['skillAttributes']['coach']['preparation']===10,'spending preserves total');$before=$p;foreach([['role'=>'coach','skill'=>'preparation','amount'=>11,'expected'=>10],['role'=>'coach','skill'=>'preparation','amount'=>10,'expected'=>0],['role'=>'coach','skill'=>'tactics','amount'=>1,'expected'=>100]] as $bad){try{kf_xp_spend($p,$bad);throw new RuntimeException('invalid spend accepted');}catch(DomainException $e){}}check($p===$before,'invalid spends do not mutate');kf_xp_spend($p,['role'=>'manager','skill'=>'budget','amount'=>10,'expected'=>0]);check(kf_xp_available($p)===0&&$p['skillAttributes']['manager']['budget']===10,'shared XP across specialties');kf_specialty_award($p,'manager',80);check(kf_manager_level($p)===2&&kf_xp_total($p)===200&&kf_xp_available($p)===80,'level two at 200 lifetime XP');echo "PASS career XP allocation, migration, shared spending, replay protection and level thresholds\n";
 
 $noticeWorld=['managers'=>['11'=>['mail'=>[['id'=>'injury-a','read'=>false],['id'=>'scout-a','read'=>false],['id'=>'injury-b','read'=>false]]],'22'=>['mail'=>[['id'=>'injury-a','read'=>false]]]]];kf_manager_mail_update($noticeWorld,'11','manager-read',['ids'=>['injury-a','injury-b']]);check($noticeWorld['managers']['11']['mail'][0]['read']&&$noticeWorld['managers']['11']['mail'][2]['read']&&!$noticeWorld['managers']['11']['mail'][1]['read']&&!$noticeWorld['managers']['22']['mail'][0]['read'],'batch acknowledges only selected personal messages');$before=$noticeWorld;try{kf_manager_mail_update($noticeWorld,'11','manager-read',['ids'=>['all']]);throw new RuntimeException('wildcard accepted in batch');}catch(DomainException $e){}check($before===$noticeWorld,'invalid batch is atomic');echo "PASS section notification batch read and account isolation\n";
+
+
+$leagueWorld=kf_init('custom-league-promotion-test');kf_store_init($leagueWorld);kf_enable_shared_career($leagueWorld);
+kf_extra_create($leagueWorld,['name'=>'Высшая лига тест','format'=>'league','limit'=>4,'teamMode'=>'generate','teamLevel'=>2,'nameMode'=>'caucasus','entryFee'=>0,'participation'=>10,'winReward'=>20,'prizes'=>[1000,500,250]]);
+$upperId=array_key_first($leagueWorld['extraTournaments']);
+kf_extra_create($leagueWorld,['name'=>'Первая лига тест','format'=>'league','limit'=>4,'teamMode'=>'generate','teamLevel'=>5,'nameMode'=>'russia','entryFee'=>0,'participation'=>10,'winReward'=>20,'prizes'=>[800,400,200],'promoteTo'=>$upperId,'promoteCount'=>1,'playoffCount'=>1]);
+$lowerId=array_key_last($leagueWorld['extraTournaments']);
+check(count($leagueWorld['clubs'])===88,'custom leagues generate additional club records');
+check(count(kf_rows($leagueWorld,2))===16&&count(kf_rows($leagueWorld,5))===16,'generated league clubs do not alter the five official divisions');
+check(count(kf_kh_groups($leagueWorld))===16&&count(array_merge(...kf_kh_groups($leagueWorld)))===80,'official cup groups exclude custom league-only clubs');
+foreach($leagueWorld['extraTournaments'] as $league)check(count($league['participants'])===4,'generated league roster is filled');
+$generatedClub=$leagueWorld['extraTournaments'][$lowerId]['participants'][0];check(count(kf_roster($leagueWorld,$generatedClub))===23,'generated league team receives a full squad');
+kf_extra_admin($leagueWorld,['id'=>$lowerId,'mode'=>'start','clubs'=>[]]);
+for($round=0;$round<6;$round++){
+ $draw=kf_extra_next($leagueWorld);check($draw['type']==='league'&&$draw['extra']===$lowerId,'double round-robin league schedule');
+ $event=['id'=>'extra-league-round-'.$round,'type'=>'league','extra'=>$lowerId,'label'=>$draw['label'],'byes'=>[],'matches'=>[],'complete'=>true];
+ foreach($draw['pairs'] as $pair)$event['matches'][]=['home'=>$pair[0],'away'=>$pair[1],'hg'=>2,'ag'=>0,'winner'=>$pair[0]];
+ kf_extra_finish($leagueWorld,$event);
+}
+$lowerRanking=array_column(kf_extra_rows($leagueWorld['extraTournaments'][$lowerId]),'id');
+$upperRanking=array_column(kf_extra_current_rows($leagueWorld['extraTournaments'][$upperId]),'id');
+$firstPlayoff=kf_extra_next($leagueWorld);check($firstPlayoff['type']==='playoff'&&$firstPlayoff['extraPhase']==='playoff'&&count($firstPlayoff['pairs'])===1,'league creates two-leg promotion playoff');
+$firstEvent=['id'=>'extra-league-playoff-first','type'=>'playoff','extra'=>$lowerId,'extraPhase'=>'playoff','label'=>$firstPlayoff['label'],'byes'=>[],'matches'=>[],'complete'=>true];
+foreach($firstPlayoff['pairs'] as $pair)$firstEvent['matches'][]=['home'=>$pair[0],'away'=>$pair[1],'hg'=>1,'ag'=>0,'winner'=>$pair[0]];
+kf_extra_finish($leagueWorld,$firstEvent);
+$secondPlayoff=kf_extra_next($leagueWorld);check($secondPlayoff['type']==='playoff'&&$secondPlayoff['pairs'][0][0]===$firstPlayoff['pairs'][0][1]&&$secondPlayoff['pairs'][0][1]===$firstPlayoff['pairs'][0][0],'playoff second leg reverses home and away');
+$secondEvent=['id'=>'extra-league-playoff-second','type'=>'playoff','extra'=>$lowerId,'extraPhase'=>'playoff','label'=>$secondPlayoff['label'],'byes'=>[],'matches'=>[],'complete'=>true];
+foreach($secondPlayoff['pairs'] as $pair)$secondEvent['matches'][]=['home'=>$pair[0],'away'=>$pair[1],'hg'=>0,'ag'=>1,'winner'=>$pair[1]];
+kf_extra_finish($leagueWorld,$secondEvent);
+check($leagueWorld['extraTournaments'][$lowerId]['status']==='finished','custom league season finishes after playoffs');
+check($leagueWorld['extraTournaments'][$lowerId]['champion']===$lowerRanking[0],'league champion is taken from the final standings');
+check(in_array($lowerRanking[0],$leagueWorld['extraTournaments'][$upperId]['participants'],true),'league winner moves directly to the target league');
+check(in_array($upperRanking[count($upperRanking)-1],$leagueWorld['extraTournaments'][$lowerId]['participants'],true),'bottom target club moves down after direct promotion');
+check(in_array($lowerRanking[1],$leagueWorld['extraTournaments'][$upperId]['participants'],true),'playoff winner moves to the upper league');
+check(in_array($upperRanking[count($upperRanking)-2],$leagueWorld['extraTournaments'][$lowerId]['participants'],true),'playoff loser from the upper league moves down');
+check(count($leagueWorld['extraTournaments'][$lowerId]['lastMoves'])===4,'promotion and playoff movements are audited in league history');
+$leaguePublic=kf_extra_public($leagueWorld);check(count($leaguePublic[1]['playoffStages'])===2&&count($leaguePublic[1]['table'])===4,'game API exposes custom league table and playoff legs');
+kf_extra_admin($leagueWorld,['id'=>$lowerId,'mode'=>'restart']);check($leagueWorld['extraTournaments'][$lowerId]['status']==='open'&&$leagueWorld['extraTournaments'][$lowerId]['stages']===[],'finished custom league can be restarted with its new roster');
+echo "PASS custom generated leagues, double round-robin, two-leg promotion playoffs, transfers and restart\\n";
+
+$careerLeagueWorld=kf_init('coach-start-custom-league-test');kf_store_init($careerLeagueWorld);kf_enable_shared_career($careerLeagueWorld);
+kf_extra_create($careerLeagueWorld,['name'=>'Лига для старта тренеров','format'=>'league','limit'=>4,'teamMode'=>'generate','teamLevel'=>5,'nameMode'=>'auto','entryFee'=>0,'participation'=>0,'winReward'=>0,'prizes'=>[0,0,0]]);
+$startLeagueId=array_key_first($careerLeagueWorld['extraTournaments']);
+kf_admin_change($careerLeagueWorld,['op'=>'coach-start','divisions'=>[],'leagues'=>[$startLeagueId]]);
+check(kf_career_start_divisions($careerLeagueWorld)===[]&&kf_career_start_leagues($careerLeagueWorld)===[$startLeagueId],'admin can restrict new coaches to a custom league only');
+$coachUid='97001';kf_manager_ensure($careerLeagueWorld,$coachUid);check(kf_refresh_jobs($careerLeagueWorld,$coachUid),'initial coach job search scheduled');
+$careerLeagueWorld['calendar']['day']=kf_clock($careerLeagueWorld)+1;check(kf_refresh_jobs($careerLeagueWorld,$coachUid),'initial coach receives a league vacancy');
+$coachOffer=kf_job_offers($careerLeagueWorld,$coachUid)[0];$coachClub=$coachOffer['club'];
+check(!empty($careerLeagueWorld['clubs'][$coachClub]['customLeagueOnly'])&&$careerLeagueWorld['clubs'][$coachClub]['customLeagueId']===$startLeagueId,'new coach receives a club from the admin-selected league');
+kf_job_reply($careerLeagueWorld,$coachUid,$coachClub,true);
+check(kf_mine($careerLeagueWorld,$coachUid)===$coachClub&&$careerLeagueWorld['clubs'][$coachClub]['customLeagueOnly'],'coach can accept a generated custom league club');
+echo "PASS admin-selected leagues for a new coach's first club\\n";
