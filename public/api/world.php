@@ -796,12 +796,15 @@ function kf_calendar_public(array $w): array {
  return ['status'=>$c['status'],'day'=>$c['day'],'startAt'=>$c['startAt'],'nextAt'=>$c['nextAt'],'lastTick'=>$c['lastTick'],
   'daySeconds'=>KF_GAME_DAY_SECONDS,'matchDay'=>$p['day']??null,
   'matchAt'=>$p&&$c['nextAt']?$c['nextAt']+KF_GAME_DAY_SECONDS*($p['day']-$c['day']-1):null,
-  'label'=>$p['draw']['label']??null,'pausePending'=>isset($c['pauseAt'])];
+  'label'=>$p['draw']['label']??null,'pausePending'=>isset($c['pauseAt']),
+  'pauseId'=>$c['status']==='paused'?($c['pauseId']??'legacy:'.$c['day'].':'.($c['startAt']??0)):null];
 }
 function kf_calendar_finish_pause(array &$w): bool {
  $c=&$w['calendar'];
  if(!isset($c['pauseAt'])||$c['nextAt']<=$c['pauseAt'])return false;
  $c['remaining']=max(1,min(KF_GAME_DAY_SECONDS,$c['nextAt']-$c['pauseAt']));
+ $c['pauseSerial']=1+(int)($c['pauseSerial']??0);
+ $c['pauseId']=$c['pauseAt'].'-'.$c['pauseSerial'];
  $c['status']='paused';$c['nextAt']=null;unset($c['pauseAt']);
  return true;
 }
@@ -810,7 +813,7 @@ function kf_calendar_control(array &$w,array $v,int $now): void {
  if($mode==='start'&&$c['status']!=='running'){
   $c['status']='running';$c['startAt']=$c['startAt']??$now;
   $c['nextAt']=$now+max(1,min(KF_GAME_DAY_SECONDS,$c['remaining']??KF_GAME_DAY_SECONDS));
-  unset($c['remaining'],$c['pauseAt']);$w['calendar']=$c;
+  unset($c['remaining'],$c['pauseAt'],$c['pauseId']);$w['calendar']=$c;
   if(empty($w['event'])||$w['event']['complete'])kf_calendar_plan($w);
  }elseif($mode==='pause'&&$c['status']==='running'){
   $w['calendar']=$c;
@@ -2612,7 +2615,12 @@ try {
    $current=$db->query('SELECT version FROM kf_online_world WHERE id=1')->fetchColumn();
    if($current!==false&&(string)$current===($_GET['version']??null))kf_reply(200,['ok'=>true,'unchanged'=>true,'version'=>(int)$current,'serverTime'=>time()]);
    $snapshot=kf_world_snapshot($db);
-   if($snapshot)kf_reply_world($db,json_decode($snapshot['world_json'],true,512,JSON_THROW_ON_ERROR),$uid,$csrf,(int)$snapshot['version']);
+   if($snapshot){
+    $committed=json_decode($snapshot['world_json'],true,512,JSON_THROW_ON_ERROR);
+    $revision=(int)$snapshot['version'];
+    if(($_GET['notice']??null)==='calendar')kf_reply(200,['ok'=>true,'version'=>$revision,'calendar'=>kf_calendar_public($committed)]);
+    kf_reply_world($db,$committed,$uid,$csrf,$revision);
+   }
   }else{
    // One polling connection advances the world. The others can read a committed snapshot.
    $lockName="CONCAT('kf-world-',LEFT(SHA2(DATABASE(),256),40))";

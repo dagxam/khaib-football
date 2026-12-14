@@ -61,10 +61,18 @@ for($i=0;$i<30&&$cal['calendar']['status']==='running';$i++){
 }
 verify_sync($cal['calendar']['status']==='paused'&&kf_clock($cal)===14,'Pause failed to catch up to the shared day');
 verify_sync($cal['calendar']['remaining']===91&&!isset($cal['calendar']['pauseAt']),'Pause lost wall-time remainder');
+$pause=kf_calendar_public($cal);
+verify_sync($pause['status']==='paused'&&$pause['day']===14&&!$pause['pausePending']&&is_string($pause['pauseId']),'Public pause announcement differs from the committed calendar');
+$legacy=$cal;unset($legacy['calendar']['pauseId'],$legacy['calendar']['pauseSerial']);
+verify_sync(kf_calendar_public($legacy)['pauseId']==='legacy:14:1000','Older save needs a stable pause identity');
 kf_tick($cal,$check+30);
 verify_sync(kf_clock($cal)===14,'Paused clock advanced');
+verify_sync(kf_calendar_public($cal)['pauseId']===$pause['pauseId'],'Read or tick generated a duplicate pause');
 kf_calendar_control($cal,['mode'=>'start'],$check+40);
 verify_sync($cal['calendar']['nextAt']===$check+40+91,'Resume reset the current day');
+verify_sync(kf_calendar_public($cal)['pauseId']===null,'Resume retained the public pause identity');
+$again=$cal;kf_calendar_control($again,['mode'=>'pause'],$check+41);
+verify_sync(kf_clock($again)===14&&kf_calendar_public($again)['pauseId']!==$pause['pauseId'],'Another pause on the same day needs a new identity');
 verify_sync(kf_world_next_sync($cal,$check+40)===$check+64,'Idle check cadence');
 verify_sync(kf_world_next_sync($cal,$cal['calendar']['nextAt']-2)===$cal['calendar']['nextAt'],'Next day advances at its wall-time boundary');
 kf_tick($cal,$cal['calendar']['nextAt']);

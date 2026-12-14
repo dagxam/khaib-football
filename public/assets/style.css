@@ -3845,3 +3845,8 @@ html:not(.kf-can-install) [data-kf-install] {display:none!important}
  .kf-broadcast-v2 .match-field .match-shirt {width:clamp(13px,4.9vw,21px)}
  .kf-broadcast-v2 .kf-broadcast-team-name small {font-size:8px}
 }
+
+body .kf-calendar-pause-dialog {
+ max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+}
+.kf-calendar-pause-dialog .kf-notice-actions .button { min-height:44px }
