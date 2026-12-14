@@ -28,7 +28,7 @@ $db=null;try{
     $rate=kf_economy($w)['salaryPerKC'];if(($v['rate']??null)!==$rate)throw new DomainException('Курс изменился. Обнови магазин.');
     $pack=kf_kc_purchase($w,$v);$units=$pack['kc']*$rate;$balance=(int)($w['managers'][$uid]['wallet']??0);
     if($balance+$units>100000000)throw new DomainException('Превышен лимит личного счёта.');
-    $metadata=['order'=>$id,'target'=>'personal','rate'=>$rate,'units'=>$units];
+    $metadata=['order'=>$id,'target'=>'personal','rate'=>(string)$rate,'units'=>(string)$units];
     $returnTab=$club?'manager&section=personal':'shop';
     $desc='Личные средства тренера KHAIB FOOTBALL · '.$units.' ед.';
    }else{
