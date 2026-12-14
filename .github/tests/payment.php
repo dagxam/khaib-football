@@ -18,6 +18,19 @@ kf_release_manager($world,$uid);kf_claim($world,$uid,'kf-5-02');
 verify(kf_payment_target($world,$order)===null,'no transfer of payments to another club');
 echo "PASS club binding and private receipt address\n";
 
+// A hired manager may top up the club, while a coach cannot buy club KC.
+$managerWorld=kf_init('manager-payment-target');kf_store_init($managerWorld);kf_enable_shared_career($managerWorld);
+$owner='4103';$manager='4104';$managerClub='kf-5-03';kf_claim($managerWorld,$owner,$managerClub);
+$managerWorld['employees'][$managerClub]['manager']=['uid'=>$manager,'login'=>'Manager','role'=>'manager','salaryKC'=>20,'target'=>5,'seasons'=>1];
+$managerOrder=['account_id'=>$manager,'kc'=>500,'request_json'=>json_encode(['metadata'=>['club'=>$managerClub,'target'=>'club']])];
+verify(kf_payment_target($managerWorld,$managerOrder)===$managerClub,'manager may top up assigned club');
+verify(kf_store_public($managerWorld,$manager)['canTopUp']===true,'manager top-up permission exposed');
+$managerWorld['employees'][$managerClub]['manager']['role']='coach';
+verify(kf_payment_target($managerWorld,$managerOrder)===null,'coach cannot top up club wallet');
+verify(kf_store_public($managerWorld,$manager)['canTopUp']===false,'coach top-up permission hidden');
+echo "PASS manager and president club-wallet permissions; coach club top-up rejected\n";
+
+
 $tiers=kf_economy([])['packages'];verify(count($tiers)===7,'seven tiers');
 $legacy=['economy'=>['packages'=>array_slice($tiers,0,4)]];$legacy['economy']['packages'][0]['rub']=89;
 verify(count(kf_economy($legacy)['packages'])===7&&kf_kc_quote(kf_economy($legacy)['packages'],500)['rub']===89,'legacy price');
@@ -65,6 +78,22 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $saved=kf_world_row($db,false);
  verify((int)$saved['version']===2&&kf_balance(json_decode($saved['world_json'],true),$target)===100700,'one credit despite repeated events');
  echo "PASS unpaid, rollback and triple notification to a single club wallet\n";
+ // Personal wallet purchases use the same verified YooKassa order, but credit the manager's salary balance.
+ $db->exec("INSERT INTO kf_accounts VALUES(4104)");
+ $personalWorld=kf_init('personal-wallet-payment');kf_store_init($personalWorld);kf_manager_ensure($personalWorld,'4104');$personalWorld['managers']['4104']['wallet']=845;
+ $db->prepare('UPDATE kf_online_world SET world_json=?,version=version+1 WHERE id=1')->execute([kf_world_payload($personalWorld)]);
+ $personalBody=['metadata'=>['order'=>'order2','target'=>'personal','rate'=>5,'units'=>25000]];
+ $db->prepare("INSERT INTO kf_payment_orders VALUES('order2',4104,'pid2',5000,999,'live','pending',?,NULL,NULL)")->execute([json_encode($personalBody)]);
+ $personalOrder=kf_payment_order($db,'order2');$personalEvent=array_replace($event,['id'=>'pid2','amount'=>['value'=>'999.00','currency'=>'RUB'],'metadata'=>['order'=>'order2']]);
+ verify(kf_payment_public($personalOrder)['amount']===25000&&kf_payment_public($personalOrder)['unit']==='ед.','personal payment display amount');
+ verify(kf_payment_settle($db,$personalOrder,$personalEvent)['status']==='credited','personal wallet credited');
+ $personalSaved=json_decode(kf_world_row($db,false)['world_json'],true);
+ verify($personalSaved['managers']['4104']['wallet']===25845,'personal salary wallet amount');
+ verify(kf_payment_settle($db,$personalOrder,$personalEvent)['status']==='credited','personal payment replay');
+ $personalSaved=json_decode(kf_world_row($db,false)['world_json'],true);
+ verify($personalSaved['managers']['4104']['wallet']===25845,'personal wallet not double credited');
+ echo "PASS personal salary wallet credit, public amount and idempotent settlement\n";
+
 }
 
 
