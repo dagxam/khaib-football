@@ -1435,7 +1435,7 @@ function kf_extra_configure(array &$w,array $v): void {
  $t=&$w['extraTournaments'][$id];if(($t['format']??null)!=='league'||$t['status']!=='open')throw new DomainException('Настройки можно менять только до запуска лиги.');
  $rules=kf_extra_rule_values($w,$id,$v,(int)$t['limit']);$prizes=[];foreach([0,1,2] as $i)$prizes[]=kf_int($v['prizes'][$i]??null,0,100000);
  if($prizes[1]>$prizes[0]||$prizes[2]>$prizes[1])throw new DomainException('Призы должны уменьшаться от первого места к третьему.');
- $t+=$rules;$t['promoteTo']=$rules['promoteTo'];$t['promoteCount']=$rules['promoteCount'];$t['playoffCount']=$rules['playoffCount'];$t['relegateTo']=$rules['relegateTo'];$t['relegateCount']=$rules['relegateCount'];$t['prizes']=$prizes;
+ $t['name']=kf_text($v['name']??$t['name'],120);$t+=$rules;$t['promoteTo']=$rules['promoteTo'];$t['promoteCount']=$rules['promoteCount'];$t['playoffCount']=$rules['playoffCount'];$t['relegateTo']=$rules['relegateTo'];$t['relegateCount']=$rules['relegateCount'];$t['prizes']=$prizes;
  $t['entryFee']=kf_int($v['entryFee']??0,0,100000);$t['participation']=kf_int($v['participation']??0,0,100000);$t['winReward']=kf_int($v['winReward']??0,0,100000);
  kf_audit($w,'admin-league-config',$id,'Обновлены правила лиги · '.$t['name']);
 }
