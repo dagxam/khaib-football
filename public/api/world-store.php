@@ -500,7 +500,7 @@ function kf_career_divisions(array $w,?string $uid,string $role='coach'): array 
 }
 function kf_career_division_require(array $w,string $uid,string $id,string $role='coach'): void {
  if(!isset($w['clubs'][$id]))throw new DomainException('Клуб не найден.');
- if(!kf_had_club($w,$uid)){if(!kf_career_start_club_allowed($w,$id))throw new DomainException('Этот клуб не входит в список лиг, доступных для начала карьеры.');return;}
+ if($role==='coach'&&!kf_had_club($w,$uid)){if(!kf_career_start_club_allowed($w,$id))throw new DomainException('Этот клуб не входит в список лиг, доступных для начала карьеры.');return;}
  if(!empty($w['clubs'][$id]['customLeagueOnly'])||!in_array((int)$w['clubs'][$id]['level'],kf_career_divisions($w,$uid,$role),true))throw new DomainException('Этот дивизион пока недоступен для выбранной должности.');
 }
 function kf_career_claim(array &$w,string $uid,string $id,string $role='coach',?array $weeklyOffer=null): void {
