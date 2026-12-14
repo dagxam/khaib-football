@@ -1,0 +1,25 @@
+name: Validate custom league changes
+on:
+  push:
+    branches:
+      - feature/admin-custom-leagues-career-start-20261214
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate public source and all regression suites
+        run: |
+          node --check public/assets/admin.js
+          node --check public/assets/online.js
+          php -l public/api/world.php
+          php -l public/api/world-store.php
+          php -l public/api/admin.php
+          php .github/tests/online-world.php
+          php .github/tests/admin-store.php
+          node .github/tests/admin-interface.cjs
+          node .github/tests/unified-entry.cjs
+          node .github/tests/competitions.cjs
