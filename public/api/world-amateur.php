@@ -26,14 +26,14 @@ function kf_enable_amateur_league(array &$w): bool {
  $shapes=['shield','round','diamond','hex','classic','oval','pennant','diamond-dynamo'];
  $symbols=['mountain','star','bolt','fire','tree','horse-head','sun','compass','anchor','gem','futbol','tower-observation','volcano','moon','dove','wind'];
  $patterns=['stripe','diagonal','split','hoops','quarters','chevron','center','sash'];$used=array_column($w['clubs'],'name');
- foreach($names as $i=>$name){
+ foreach(array_slice($names,0,8) as $i=>$name){
   $id='kf-6-'.str_pad((string)($i+1),2,'0',STR_PAD_LEFT);
   if(isset($w['clubs'][$id]))throw new LogicException('Amateur club ID already exists');
   while(in_array($name,$used,true))$name.=' 6';$used[]=$name;
   $color=$colors[$i%count($colors)];$crest=kf_found_crest(['primary'=>$color,'secondary'=>$i%2?'#f2ce75':'#e9edf0','ink'=>'#ffffff','border'=>'#f0e5c4','shape'=>$shapes[$i%8],'pattern'=>$patterns[($i+intdiv($i,8))%8],'symbol'=>$symbols[$i]],$color);
   $w['clubs'][$id]=['id'=>$id,'name'=>$name,'level'=>6,'origin'=>6,'color'=>$color,'crest'=>$crest,'nameMode'=>'auto','owner'=>null];
  }
- $w['amateurLeagueVersion']=1;$w['divisionNames'][6]='Любительская лига';
+ $w['amateurLeagueVersion']=1;$w['amateurEightDefaultSet']=1;$w['divisionNames'][6]='Любительская лига';
  $w['coachStartDivisions']=[6];$w['coachStartLeagues']=[];
  // Preserve correspondence; withdraw outdated offers only for users who have never had a club.
  foreach(array_keys($w['managers']??[]) as $uid){$uid=(string)$uid;if(kf_had_club($w,$uid)||kf_mine($w,$uid))continue;
@@ -74,6 +74,17 @@ function kf_official_rule(array $w,int $level,bool $pending=false): array {
 function kf_official_rules(array $w,bool $pending=false): array {
  $out=[];for($l=1;$l<=kf_max_division($w);$l++)$out[$l]=kf_official_rule($w,$l,$pending);
  return $out;
+}
+function kf_official_amateur_eight_migration(array &$w): bool {
+ if(empty($w['amateurLeagueVersion'])||!empty($w['amateurEightDefaultSet']))return false;
+ $count=count(kf_official_ids($w,6));if($count>8){
+  $source=$w['officialLeaguePending'][6]??$w['officialLeagueRules'][6]??[];
+  $rule=array_replace(['teams'=>8,'firstRound'=>1,'lastRound'=>14,'up'=>2,'playoffs'=>2,'homeWin'=>null,'awayWin'=>null,'draw'=>null,'loss'=>null],$source);
+  $rule['teams']=8;$rule['lastRound']=max((int)$rule['lastRound'],(int)$rule['firstRound']+13);
+  $w['officialLeaguePending'][6]=$rule;
+  kf_audit($w,'admin-official-league','','Любительская лига · сокращение до 8 клубов со следующего сезона');
+ }
+ $w['amateurEightDefaultSet']=1;return true;
 }
 function kf_official_rounds(array $w): int {
  return max(30,...array_column(kf_official_rules($w),'lastRound'));
@@ -129,6 +140,7 @@ function kf_official_retire(array &$w,string $id): void {
  if(!isset($w['clubs'][$id])||!empty($w['clubs'][$id]['retired']))return;
  $uid=$w['clubs'][$id]['owner']??null;
  $employees=array_column($w['employees'][$id]??[],'uid');
+ foreach(array_keys($w['employees'][$id]??[]) as $role)kf_employment_end($w,$id,(string)$role,'Клуб исключён из чемпионата');
  if($uid!==null)kf_release_manager($w,(string)$uid,false);
  foreach(array_unique(array_filter(array_merge([$uid],$employees),fn($u)=>$u!==null)) as $person)if(isset($w['managers'][$person])){
   kf_manager_mail($w,(string)$person,'retired-'.$w['season'].'-'.$id,'Клуб покинул чемпионат','Клуб '.$w['clubs'][$id]['name'].' исключён по итогам сезона. Ваша личная карьера, опыт и средства сохранены.');
@@ -156,14 +168,22 @@ function kf_official_rollover(array &$w,array $tables): void {
  $pending=$w['officialLeaguePending']??[];$rules=kf_official_rules($w,true);
  foreach($rules as $l=>$r){
   $ids=kf_official_ids($w,$l);$target=$r['teams'];
-  // Administrative reduction may only retire AI clubs; never confiscate a human club.
   if(count($ids)>$target){
-   $available=array_values(array_filter($ids,fn($id)=>$w['clubs'][$id]['owner']===null&&empty($w['employees'][$id])&&!kf_loan_involved($w,$id)));
+   // Keep freshly generated replacement clubs first, then preserve managed careers where possible,
+   // then fill remaining places with the best-ranked AI clubs.
    $rank=array_flip(array_column($tables[$l]??[],'id'));
-   usort($available,fn($a,$b)=>($rank[$b]??-1)<=>($rank[$a]??-1)?:strcmp($a,$b));
-   $need=count($ids)-$target;
-   if(count($available)>=$need)foreach(array_slice($available,0,$need) as $id){kf_official_retire($w,$id);$retired[]=$id;}
-   else{$target=count($ids);$w['officialLeaguePending'][$l]=$r;}
+   $newIds=array_values(array_filter($created,fn($id)=>isset($w['clubs'][$id])&&$w['clubs'][$id]['level']===$l&&empty($w['clubs'][$id]['retired'])));
+   $newIds=array_slice($newIds,0,$target);$keep=$newIds;$slots=max(0,$target-count($keep));
+   $managed=array_values(array_filter($ids,fn($id)=>!in_array($id,$keep,true)&&(($w['clubs'][$id]['owner']??null)!==null||!empty($w['employees'][$id]))));
+   usort($managed,fn($a,$b)=>($rank[$a]??PHP_INT_MAX)<=>($rank[$b]??PHP_INT_MAX)?:strcmp($a,$b));
+   $picked=array_slice($managed,0,$slots);$keep=array_merge($keep,$picked);$slots=max(0,$target-count($keep));
+   $ai=array_values(array_filter($ids,fn($id)=>!in_array($id,$keep,true)));
+   usort($ai,fn($a,$b)=>($rank[$a]??PHP_INT_MAX)<=>($rank[$b]??PHP_INT_MAX)?:strcmp($a,$b));
+   $keep=array_merge($keep,array_slice($ai,0,$slots));
+   $retireNow=array_values(array_filter($ids,fn($id)=>!in_array($id,$keep,true)));
+   foreach($w['playerLoans']??[] as $pid=>$loan)if(in_array($loan['from'],$retireNow,true)||in_array($loan['to'],$retireNow,true))$w['playerLoans'][$pid]['until']=min($loan['until'],kf_clock($w));
+   kf_return_loans($w);
+   foreach($retireNow as $id){kf_official_retire($w,$id);$retired[]=$id;}
   }
   while(count(kf_official_ids($w,$l))<$target)$created[]=kf_official_generate($w,$l);
   $actual=count(kf_official_ids($w,$l));$r['teams']=$actual;$r['lastRound']=max($r['lastRound'],$r['firstRound']+2*($actual-1)-1);
