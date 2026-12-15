@@ -75,7 +75,7 @@ function kf_league_bonus(array &$w,string $id,string $uid,array $event,bool $win
  kf_manager_mail($w,$uid,'streak-'.$event['id'],'Премия от президента','Побед подряд в чемпионате — '.$contract['streak'].'. Начислено '.$personal.' личных ед.');
 }
 function kf_division_pay(int $level,int $base): int {
- return (int)round($base*([1=>2.2,2=>1.8,3=>1.5,4=>1.25,5=>1][$level]??1));
+ return (int)round($base*([1=>2.2,2=>1.8,3=>1.5,4=>1.25,5=>1,6=>.8][$level]??1));
 }
 function kf_division_rates(array $w,int $level): array {
  $e=kf_economy($w);$out=[];
@@ -435,7 +435,7 @@ function kf_bank_legacy(array &$w): bool {
 function kf_bank_restart(array $w,?string $uid): ?array {
  if($uid===null||!isset($w['bankRestart'][$uid])||kf_mine($w,$uid)!==null)return null;
  $previous=$w['bankRestart'][$uid]['club'];$best=null;$slot=null;
- foreach(kf_rows($w,5) as $row){
+ foreach(kf_rows($w,kf_max_division($w)) as $row){
   $id=$row['id'];$c=$w['clubs'][$id];
   if($id===$previous||$c['owner']!==null||!empty($c['bankOwned'])||!empty($c['bankrupt'])||!empty($w['employees'][$id])||
      kf_loan_involved($w,$id)||kf_club_live($w,$id))continue;
@@ -476,9 +476,9 @@ function kf_specialty_level(array $profile,string $role): int {
  return 1+intdiv(max(0,(int)($profile['specialties'][$role]['xp']??0)),100);
 }
 function kf_career_start_divisions(array $w): array {
- $values=$w['coachStartDivisions']??[5];$out=[];
- if(is_array($values))foreach($values as $value){$level=is_int($value)?$value:(is_string($value)&&ctype_digit($value)?(int)$value:0);if($level>=1&&$level<=5)$out[]=$level;}
- $out=array_values(array_unique($out));sort($out);return array_key_exists('coachStartDivisions',$w)?$out:($out?:[5]);
+ $values=$w['coachStartDivisions']??[kf_max_division($w)];$out=[];
+ if(is_array($values))foreach($values as $value){$level=is_int($value)?$value:(is_string($value)&&ctype_digit($value)?(int)$value:0);if($level>=1&&$level<=kf_max_division($w))$out[]=$level;}
+ $out=array_values(array_unique($out));sort($out);return array_key_exists('coachStartDivisions',$w)?$out:($out?:[kf_max_division($w)]);
 }
 function kf_career_start_leagues(array $w): array {
  $values=$w['coachStartLeagues']??[];$out=[];
@@ -495,8 +495,8 @@ function kf_career_start_club_allowed(array $w,string $id): bool {
 }
 function kf_career_divisions(array $w,?string $uid,string $role='coach'): array {
  $level=kf_specialty_level($w['managers'][$uid]??[],$role);
- $best=match(true){$level>=15=>1,$level>=10=>2,$level>=6=>3,$level>=3=>4,default=>5};
- return range(5,$best);
+ $max=kf_max_division($w);$best=match(true){$level>=15=>1,$level>=10=>2,$level>=6=>3,$level>=3=>4,$level>=2=>5,default=>$max};
+ return range($max,$best);
 }
 function kf_career_division_require(array $w,string $uid,string $id,string $role='coach'): void {
  if(!isset($w['clubs'][$id]))throw new DomainException('Клуб не найден.');
@@ -1245,7 +1245,7 @@ function kf_admin_account_action(array &$w,string $uid,array $v,$initialAttribut
  $trial['adminAccountActions']=array_slice($trial['adminAccountActions'],-1000,null,true);
  $w=$trial;
 }
-function kf_admin_change(array &$w,array $v): void {$op=$v['op']??'';$id=$v['club']??'';if($op==='calendar'){kf_enable_shared_career($w);kf_calendar_control($w,$v,time());return;}if($op==='economy'){kf_economy_change($w,$v);return;}if($op==='extra-create'){kf_extra_create($w,$v);return;}if($op==='extra-update'){kf_extra_configure($w,$v);return;}if($op==='extra-manage'){kf_extra_admin($w,$v);return;}if($op==='coach-start'){$divisions=$v['divisions']??null;$leagues=$v['leagues']??[];if(!is_array($divisions)||!is_array($leagues)||count($divisions)>5||count($leagues)>100)throw new DomainException('Проверь список стартовых лиг.');$levels=[];foreach($divisions as $level){if(!is_int($level)||$level<1||$level>5)throw new DomainException('Выбран неизвестный дивизион.');$levels[]=$level;}$leagueIds=[];foreach($leagues as $league){if(!is_string($league)||($w['extraTournaments'][$league]['format']??null)!=='league')throw new DomainException('Выбрана неизвестная лига.');$leagueIds[]=$league;}$levels=array_values(array_unique($levels));$leagueIds=array_values(array_unique($leagueIds));if(!$levels&&!$leagueIds)throw new DomainException('Выбери хотя бы одну стартовую лигу.');$w['coachStartDivisions']=$levels;$w['coachStartLeagues']=$leagueIds;kf_audit($w,'admin-career-start','', 'Стартовые лиги тренеров · '.count($levels).' дивизионов · '.count($leagueIds).' лиг');return;}if($op==='division'){$l=kf_int($v['level']??null,1,5);$name=kf_text($v['name']??null,120);foreach($w['divisionNames'] as $n=>$existing)if((int)$n!==$l&&$existing===$name)throw new DomainException('Такое название уже используется.');$w['divisionNames'][$l]=$name;kf_audit($w,'admin-division','', $name);return;}if($op==='product'){$pid=$v['id']??null;if($pid!==null&&!isset($w['shop'][$pid]))throw new DomainException('Товар не найден.');$product=kf_shop_item($v,$pid);if($pid!==null&&$w['shop'][$pid]['type']!==$product['type'])throw new DomainException('Тип существующего товара нельзя менять.');if($product['type']==='player'&&$pid!==null&&$w['shop'][$pid]['stock']===0)$product['stock']=0;if($pid===null&&count($w['shop'])>=200)throw new DomainException('Лимит 200 товаров.');$w['shop'][$product['id']]=$product;kf_audit($w,'admin-product','',$product['name']);return;}if(!is_string($id)||!isset($w['clubs'][$id]))throw new DomainException('Клуб не найден.');if($op==='club'){$name=kf_text($v['name']??null,160);foreach($w['clubs'] as $other=>$c)if($other!==$id&&$c['name']===$name)throw new DomainException('Такой клуб уже существует.');$w['clubs'][$id]['name']=$name;kf_audit($w,'admin-club',$id,$name);}elseif($op==='money'){$amount=kf_int($v['amount']??null,1,10000000);$next=kf_balance($w,$id)+$amount;if($next>100000000)throw new DomainException('Превышен лимит баланса.');$w['wallets'][$id]=$next;kf_audit($w,'admin-money',$id,'Пополнение администратором',$amount);}elseif($op==='money-remove'){$amount=kf_int($v['amount']??null,1,100000000);$balance=kf_balance($w,$id);if($amount>$balance)throw new DomainException('Недостаточно KC для списания.');$reason=kf_text($v['reason']??null,400);if(($v['expectedBalance']??null)!==$balance)throw new DomainException('Баланс изменился. Обнови данные и подтверди списание заново.');$w['wallets'][$id]=$balance-$amount;kf_audit($w,'admin-money-remove',$id,'Списание администратором · '.$reason,-$amount);}elseif($op==='grant'){kf_deliver($w,$id,(string)($v['product']??''),true);}elseif($op==='crest'){kf_crest_change($w,$id,$v,true);}else throw new DomainException('Неизвестная операция.');}
+function kf_admin_change(array &$w,array $v): void {$op=$v['op']??'';$id=$v['club']??'';if($op==='calendar'){kf_enable_shared_career($w);kf_calendar_control($w,$v,time());return;}if($op==='economy'){kf_economy_change($w,$v);return;}if($op==='extra-create'){kf_extra_create($w,$v);return;}if($op==='extra-update'){kf_extra_configure($w,$v);return;}if($op==='extra-manage'){kf_extra_admin($w,$v);return;}if($op==='coach-start'){$divisions=$v['divisions']??null;$leagues=$v['leagues']??[];if(!is_array($divisions)||!is_array($leagues)||count($divisions)>kf_max_division($w)||count($leagues)>100)throw new DomainException('Проверь список стартовых лиг.');$levels=[];foreach($divisions as $level){if(!is_int($level)||$level<1||$level>kf_max_division($w))throw new DomainException('Выбран неизвестный дивизион.');$levels[]=$level;}$leagueIds=[];foreach($leagues as $league){if(!is_string($league)||($w['extraTournaments'][$league]['format']??null)!=='league')throw new DomainException('Выбрана неизвестная лига.');$leagueIds[]=$league;}$levels=array_values(array_unique($levels));$leagueIds=array_values(array_unique($leagueIds));if(!$levels&&!$leagueIds)throw new DomainException('Выбери хотя бы одну стартовую лигу.');$w['coachStartDivisions']=$levels;$w['coachStartLeagues']=$leagueIds;kf_audit($w,'admin-career-start','', 'Стартовые лиги тренеров · '.count($levels).' дивизионов · '.count($leagueIds).' лиг');return;}if($op==='division'){$l=kf_int($v['level']??null,1,kf_max_division($w));$name=kf_text($v['name']??null,120);foreach($w['divisionNames'] as $n=>$existing)if((int)$n!==$l&&$existing===$name)throw new DomainException('Такое название уже используется.');$w['divisionNames'][$l]=$name;kf_audit($w,'admin-division','', $name);return;}if($op==='product'){$pid=$v['id']??null;if($pid!==null&&!isset($w['shop'][$pid]))throw new DomainException('Товар не найден.');$product=kf_shop_item($v,$pid);if($pid!==null&&$w['shop'][$pid]['type']!==$product['type'])throw new DomainException('Тип существующего товара нельзя менять.');if($product['type']==='player'&&$pid!==null&&$w['shop'][$pid]['stock']===0)$product['stock']=0;if($pid===null&&count($w['shop'])>=200)throw new DomainException('Лимит 200 товаров.');$w['shop'][$product['id']]=$product;kf_audit($w,'admin-product','',$product['name']);return;}if(!is_string($id)||!isset($w['clubs'][$id]))throw new DomainException('Клуб не найден.');if($op==='club'){$name=kf_text($v['name']??null,160);foreach($w['clubs'] as $other=>$c)if($other!==$id&&$c['name']===$name)throw new DomainException('Такой клуб уже существует.');$w['clubs'][$id]['name']=$name;kf_audit($w,'admin-club',$id,$name);}elseif($op==='money'){$amount=kf_int($v['amount']??null,1,10000000);$next=kf_balance($w,$id)+$amount;if($next>100000000)throw new DomainException('Превышен лимит баланса.');$w['wallets'][$id]=$next;kf_audit($w,'admin-money',$id,'Пополнение администратором',$amount);}elseif($op==='money-remove'){$amount=kf_int($v['amount']??null,1,100000000);$balance=kf_balance($w,$id);if($amount>$balance)throw new DomainException('Недостаточно KC для списания.');$reason=kf_text($v['reason']??null,400);if(($v['expectedBalance']??null)!==$balance)throw new DomainException('Баланс изменился. Обнови данные и подтверди списание заново.');$w['wallets'][$id]=$balance-$amount;kf_audit($w,'admin-money-remove',$id,'Списание администратором · '.$reason,-$amount);}elseif($op==='grant'){kf_deliver($w,$id,(string)($v['product']??''),true);}elseif($op==='crest'){kf_crest_change($w,$id,$v,true);}else throw new DomainException('Неизвестная операция.');}
 function kf_hotel_catalog(): array {
  return [1=>[1000,8],2=>[2800,21],3=>[6000,45],4=>[13500,95],5=>[25000,180]];
 }
@@ -1363,7 +1363,7 @@ const KF_KC_TIERS=[['id'=>'starter','kc'=>500,'rub'=>99],['id'=>'club','kc'=>120
 function kf_economy(array $w): array {
  $e=$w['economy']??[];
  // Keep the four existing prices when upgrading saved seasons.
- $e['packages']=array_replace(KF_KC_TIERS,$e['packages']??[]);
+ $e['packages']=array_replace(KF_KC_TIERS,$e['packages']??[]);if(kf_max_division($w)===6){$e['leaguePrizes']??=[1=>[5000,3000,1800],2=>[3000,1800,1000],3=>[1800,1100,650],4=>[1100,650,400],5=>[700,400,250]];$e['leaguePrizes'][6]??=[500,280,150];}
  return $e+['scoutRegionRates'=>KF_SCOUT_REGION_RATES,'presidentPrice'=>2000,'salaryPerKC'=>5,'trainPlayer'=>48,'trainTeam'=>160,'masseur'=>150,'therapist'=>300,'surgeon'=>500,'transferPercent'=>70,'matchWin'=>100,'matchDraw'=>50,'matchLoss'=>20,'khGroupWin'=>100,'cupParticipation'=>0,'cupPrizes'=>[100,150,250,400,650,1000,2500],'superPrizes'=>['Четвертьфинал'=>400,'Полуфинал'=>750,'Финал'=>2000],'leaguePrizes'=>[1=>[5000,3000,1800],2=>[3000,1800,1000],3=>[1800,1100,650],4=>[1100,650,400],5=>[700,400,250]],'youthPrizes'=>[300,180,100],'scoutBasicHire'=>250,'scoutProHire'=>900,'scoutEliteHire'=>2500,'scoutBasicFee'=>100,'scoutProFee'=>240,'scoutEliteFee'=>600];}
 function kf_economy_change(array &$w,array $v): void {$e=kf_economy($w);if(array_key_exists('presidentPrice',$v))$e['presidentPrice']=kf_int($v['presidentPrice'],1,100000);foreach(['salaryPerKC'=>[1,1000],'trainPlayer'=>[1,100000],'trainTeam'=>[1,100000],'masseur'=>[1,100000],'therapist'=>[1,100000],'surgeon'=>[1,100000],'transferPercent'=>[10,200]] as $k=>[$lo,$hi])$e[$k]=kf_int($v[$k]??null,$lo,$hi);$packs=$v['packages']??null;if(!is_array($packs)||!array_is_list($packs)||count($packs)!==count(KF_KC_TIERS))throw new DomainException('Обнови страницу и проверь семь тарифов.');
  $lastKc=0;$lastRub=0;
@@ -1433,7 +1433,7 @@ function kf_extra_create(array &$w,array $v): void {
  if($prizes[1]>$prizes[0]||$prizes[2]>$prizes[1]||($type==='cup'&&$prizes[2]!==0))throw new DomainException('Проверь распределение призов (для кубка — первое и второе место).');
  $entry=kf_int($v['entryFee']??0,0,100000);$participation=kf_int($v['participation']??0,0,100000);$win=kf_int($v['winReward']??0,0,100000);
  $id='extra-'.bin2hex(random_bytes(8));$mode=$type==='league'?($v['teamMode']??'select'):'select';if(!in_array($mode,['select','generate'],true))throw new DomainException('Выбери способ формирования состава лиги.');
- $teamLevel=$type==='league'?kf_int($v['teamLevel']??5,1,5):5;$nameMode=$v['nameMode']??'auto';if(!in_array($nameMode,['auto','caucasus','russia','world'],true))throw new DomainException('Выбери стиль генерации игроков.');
+ $teamLevel=$type==='league'?kf_int($v['teamLevel']??kf_max_division($w),1,kf_max_division($w)):5;$nameMode=$v['nameMode']??'auto';if(!in_array($nameMode,['auto','caucasus','russia','world'],true))throw new DomainException('Выбери стиль генерации игроков.');
  $rules=$type==='league'?kf_extra_rule_values($w,$id,$v,$limit):['promoteTo'=>'','promoteCount'=>0,'playoffCount'=>0,'relegateTo'=>'','relegateCount'=>0];
  $selected=$v['clubs']??[];if(!is_array($selected)||count($selected)>$limit)throw new DomainException('Некорректный список участников.');$selected=array_values(array_unique($selected));
  if($mode==='generate'&&$selected)throw new DomainException('Для генерации новых команд не выбирай существующие клубы.');

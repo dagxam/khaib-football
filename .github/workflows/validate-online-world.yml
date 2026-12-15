@@ -24,5 +24,10 @@ jobs:
         run: |
           php -l public/api/world.php
           php -l .github/tests/calendar-sync.php
+          php -l public/api/world-amateur.php
+          php -l public/api/world-store.php
           php .github/tests/calendar-sync.php
+          php .github/tests/amateur-league.php
+          node --check public/assets/admin.js
+          node .github/tests/admin-interface.cjs
           php .github/tests/online-world.php

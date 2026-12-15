@@ -98,7 +98,9 @@ jobs:
           node --check public/assets/admin.js
           node .github/tests/admin-interface.cjs
           php .github/tests/online-world.php
+          php -l public/api/world-amateur.php
           php .github/tests/calendar-sync.php
+          php .github/tests/amateur-league.php
           node --check public/assets/online.js
           node .github/tests/online-world-ui.cjs
           node .github/tests/unified-entry.cjs
