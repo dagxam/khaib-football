@@ -100,6 +100,7 @@ jobs:
           php .github/tests/online-world.php
           php .github/tests/calendar-sync.php
           node --check public/assets/online.js
+          node .github/tests/online-world-ui.cjs
           node .github/tests/unified-entry.cjs
           node .github/tests/cloud-entry.cjs
           node .github/tests/entry-design.cjs

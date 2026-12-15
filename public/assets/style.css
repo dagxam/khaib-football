@@ -2128,7 +2128,7 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
     padding: clamp(5px, .7vw, 14px);
     box-sizing: border-box;
 }
-.matchday-wait { align-self: center; width: min(100%, 480px); margin: auto; text-align: center; }
+.matchday-wait{display:grid;align-content:start;gap:clamp(12px,1.5vw,22px);width:100%;height:100%;max-width:none;min-height:0;margin:0;padding:clamp(10px,1.5vw,24px);box-sizing:border-box;text-align:left;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#2c503b 0,transparent 58%),linear-gradient(145deg,#1d3428,#14251c);border:1px solid #45694b;border-radius:14px;}
 #shared-career-window[data-view="matchday"] .kf-match-stadium {
     width: 100%;
     height: 100%;
@@ -4171,3 +4171,93 @@ body .kf-calendar-pause-dialog {
  .kf-season-featured .kf-goal-options>.button {min-height:44px;white-space:normal}
  .kf-season-grid .manager-card {min-height:0}
 }
+
+
+/* Expanded matchday lobby: real-player readiness, team cards and touch-friendly controls. */
+.matchday-wait-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:4px 2px 12px;border-bottom:1px solid #45654a}
+.matchday-wait-head>div:first-child{display:grid;gap:4px;min-width:0}
+.matchday-wait-head small{color:#b6f66c;font-size:10px;font-weight:850;letter-spacing:.13em}
+.matchday-wait-head h2{margin:0;color:#f0f8eb;font-size:clamp(20px,2.1vw,32px);line-height:1.15}
+.matchday-wait-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#b8d0bc;font-size:12px}
+.matchday-wait-meta .store-tile-icon{width:28px;height:28px;background:#385a3b;color:#c9f49c}
+.matchday-wait-meta strong{padding:7px 10px;border:1px solid #527456;border-radius:8px;background:#172d22;color:#e3f7d3;font-variant-numeric:tabular-nums}
+.matchday-fixture-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,.22fr) minmax(0,1fr);gap:clamp(8px,1.3vw,20px);align-items:stretch}
+.matchday-team-card{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(8px,1vw,14px);min-width:0;padding:clamp(12px,1.5vw,24px);border:1px solid #4c7352;border-radius:13px;background:linear-gradient(145deg,#294b36,#1a3024);box-shadow:0 12px 26px #07140c33}
+.matchday-team-card[data-side=away]{background:linear-gradient(215deg,#294b36,#1a3024)}
+.matchday-team-side{color:#a9c8ac;font-size:10px;font-weight:850;letter-spacing:.12em}
+.matchday-team-identity{display:grid;justify-items:center;align-content:center;gap:10px;min-width:0;text-align:center}
+.matchday-team-identity>.kf-club-crest{width:clamp(64px,8vw,112px);height:clamp(64px,8vw,112px);filter:drop-shadow(0 7px 9px #0005)}
+.matchday-team-identity>strong{max-width:100%;color:#f2f8ee;font-size:clamp(16px,1.7vw,25px);line-height:1.2;overflow-wrap:anywhere}
+.matchday-team-meta{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.matchday-team-meta span{padding:5px 8px;border:1px solid #527456;border-radius:7px;background:#172d22;color:#bfd6bf;font-size:11px}
+.matchday-team-state{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px;border:1px solid #536e52;border-radius:8px;background:#172d22;color:#c9d9c6;font-size:12px;font-weight:750;text-align:center}
+.matchday-team-state .store-tile-icon{width:22px;height:22px;background:#36543a;color:#c4ef98}
+.matchday-team-card[data-status=ready] .matchday-team-state{border-color:#6b9b59;background:#274832;color:#d9ffb9}
+.matchday-team-card[data-status=waiting] .matchday-team-state{border-color:#927b4b;background:#3a3425;color:#f3d995}
+.matchday-versus{display:grid;align-content:center;justify-items:center;gap:8px;color:#c8e3c3;font-size:clamp(19px,2vw,28px);font-weight:950;letter-spacing:.04em}
+.matchday-versus:before,.matchday-versus:after{content:"";width:1px;height:clamp(18px,4vh,42px);background:linear-gradient(transparent,#779b70,transparent)}
+.matchday-readiness{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:clamp(12px,1.5vw,22px);padding:clamp(12px,1.5vw,22px);border:1px solid #60814f;border-radius:13px;background:linear-gradient(120deg,#263f2b,#1a3024 72%);box-shadow:0 12px 28px #07140c33}
+.matchday-readiness-main{display:grid;align-content:start;gap:10px;min-width:0}
+.matchday-readiness-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.matchday-readiness-head>div:first-child{display:grid;gap:4px;min-width:0}
+.matchday-readiness-head small,.matchday-ready-actions>small{color:#b6f66c;font-size:10px;font-weight:850;letter-spacing:.1em}
+.matchday-readiness-head h2{margin:0;color:#eff8e8;font-size:clamp(17px,1.6vw,23px)}
+.matchday-clock-box{display:grid;justify-items:end;gap:3px;flex:none;padding:7px 12px;border:1px solid #5b7d4d;border-radius:9px;background:#13271d}
+.matchday-clock-box small{color:#b6cba9;font-size:9px;letter-spacing:.04em}
+.matchday-countdown{color:#c6fa8b;font-size:clamp(22px,2.2vw,34px);font-variant-numeric:tabular-nums;line-height:1}
+.matchday-readiness-track{height:10px;overflow:hidden;border:1px solid #486347;border-radius:10px;background:#102319}
+.matchday-readiness-track>i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#80ba5c,#c5f58a);box-shadow:0 0 12px #a6e87866;transition:width .35s}
+.matchday-readiness-caption{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.matchday-readiness-caption strong{color:#d8f6bb;font-size:13px}
+.matchday-readiness-caption small{font-size:11px}
+.matchday-participants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.matchday-participant{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0;padding:8px 10px;border:1px solid #455f49;border-radius:8px;background:#172d22}
+.matchday-participant>.kf-club-crest{width:30px;height:30px}
+.matchday-participant>span:nth-child(2){min-width:0;color:#e6f0e2;font-size:11px;font-weight:750;overflow-wrap:anywhere}
+.matchday-participant>small{padding:4px 6px;border-radius:6px;background:#344532;color:#c5d8bd;font-size:10px;white-space:nowrap}
+.matchday-participant[data-ready=true]>small{background:#3a5b35;color:#d5ffb2}
+.matchday-participant[data-kind=ai]>small{background:#273c40;color:#b9dbe1}
+.matchday-ready-actions{display:grid;align-content:center;gap:9px;padding:clamp(10px,1.2vw,17px);border:1px solid #49684b;border-radius:10px;background:#152a20}
+.matchday-ready-actions>.button{width:100%;min-height:46px;justify-content:center}
+.matchday-ready-actions>.matchday-confirm{background:linear-gradient(110deg,#b9ef7b,#8bc95a);border-color:#c3f59a;color:#14251b;font-weight:900}
+.matchday-ready-actions>.matchday-confirm:disabled{opacity:.55}
+.matchday-readiness-note{margin:0;color:#b7cbb4;font-size:11px;line-height:1.5}
+.matchday-next-preview{display:grid;gap:9px;padding:clamp(12px,1.4vw,20px);border:1px solid #4c6d4e;border-radius:12px;background:#1a3024}
+.matchday-next-preview>strong{color:#d8f4bd;font-size:17px}
+.matchday-next-preview>p{margin:0;color:#b9cbb6;font-size:12px}
+.matchday-next-actions{display:flex;gap:8px;flex-wrap:wrap}
+.matchday-next-actions>.button{min-height:44px}
+.matchday-wait-empty{width:44px;height:44px;border-radius:12px;background:#35583b}
+.matchday-wait>h2,.matchday-wait>p{margin:0}
+@media(max-width:900px){
+ .matchday-readiness{grid-template-columns:minmax(0,1fr)}
+ .matchday-ready-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .matchday-ready-actions>small,.matchday-readiness-note{grid-column:1/-1}
+ .matchday-team-identity>.kf-club-crest{width:72px;height:72px}
+}
+@media(max-width:620px){
+ .matchday-wait{padding:10px;gap:10px}
+ .matchday-fixture-stage{grid-template-columns:minmax(0,1fr);gap:8px}
+ .matchday-versus{display:flex;min-height:28px;font-size:16px}
+ .matchday-versus:before,.matchday-versus:after{width:36px;height:1px;background:linear-gradient(90deg,transparent,#779b70,transparent)}
+ .matchday-team-card{gap:7px;padding:11px}
+ .matchday-team-identity{grid-template-columns:54px minmax(0,1fr);justify-items:start;text-align:left;gap:9px}
+ .matchday-team-identity>.kf-club-crest{width:54px;height:54px}
+ .matchday-team-identity>strong{font-size:16px}
+ .matchday-team-meta{justify-content:flex-start}
+ .matchday-team-state{font-size:11px}
+ .matchday-readiness{padding:10px;gap:9px}
+ .matchday-readiness-head{align-items:flex-start;flex-wrap:wrap}
+ .matchday-clock-box{justify-items:start}
+ .matchday-participants{grid-template-columns:minmax(0,1fr)}
+ .matchday-ready-actions{grid-template-columns:minmax(0,1fr)}
+ .matchday-ready-actions>small,.matchday-readiness-note{grid-column:auto}
+ .matchday-next-actions>.button{flex:1 1 100%}
+}
+
+/* Calendar workspace uses the full modal width; club fixtures and cups share two balanced columns. */
+.kf-calendar-workspace{width:100%;max-width:none;margin:0;box-sizing:border-box}
+.kf-calendar-body:has(>.kf-calendar-group:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:clamp(12px,1.4vw,22px)}
+.kf-calendar-body:has(>.kf-calendar-group:nth-child(2))>.kf-calendar-group{align-content:start;min-width:0;min-height:100%;padding:clamp(10px,1vw,16px);border:1px solid #3c5a43;border-radius:12px;background:linear-gradient(145deg,#1d3428,#192c21)}
+.kf-calendar-body:has(>.kf-calendar-group:nth-child(2)) .kf-calendar-fixture{padding:clamp(10px,.9vw,15px)}
+@media(max-width:900px){.kf-calendar-body:has(>.kf-calendar-group:nth-child(2)){grid-template-columns:minmax(0,1fr)}}

@@ -110,3 +110,44 @@ kf_training($reset,$club,['scope'=>'team','skill'=>'session','payment'=>'free','
 verify_sync(kf_training_public($reset,$club)['teamDays']===['main'=>null,'youth'=>2],'Training marks only its associated squad');
 try{kf_assert_fixture_training($reset,$club,'8331',true,$day);throw new RuntimeException('Duplicate fixture training accepted');}catch(DomainException $e){}
 echo "PASS duration, game reset, and independent fixture training completion\n";
+
+
+$joinAt=(new DateTimeImmutable('2026-09-21 12:00:00',new DateTimeZone('Europe/Moscow')))->getTimestamp();
+$join=kf_init('new-account-continues-shared-world',$joinAt);kf_store_init($join);kf_enable_shared_career($join);
+$club='kf-5-01';$old='4301';$new='4302';kf_claim($join,$old,$club,'coach');
+$join['round']=1;
+$join['results']=[['id'=>'history-before-new-manager','type'=>'league','label'=>'Тур 1','complete'=>true,'matches'=>[
+ ['home'=>$club,'away'=>'kf-5-02','hg'=>2,'ag'=>0,'winner'=>$club],
+ ['home'=>'kf-5-03','away'=>'kf-5-04','hg'=>1,'ag'=>1,'winner'=>null]
+]]];
+$historyBefore=$join['results'];$tableBefore=kf_rows($join,5);$rosterBefore=kf_roster($join,$club);$youthBefore=kf_youth_roster($join,$club);
+kf_release_manager($join,$old,false);kf_manager_ensure($join,$new);
+verify_sync(kf_calendar_date($join,kf_clock($join))==='21.09.2026','A new account must inherit the existing server-world date');
+verify_sync(kf_clock($join)===0&&$join['round']===1,'Account creation must not advance or reset the shared season');
+verify_sync($join['results']===$historyBefore&&kf_rows($join,5)===$tableBefore,'A new account must see the club history and standings already earned');
+kf_claim($join,$new,$club,'coach');
+verify_sync(kf_calendar_date($join,kf_clock($join))==='21.09.2026'&&$join['managers'][$new]['contract']['startDay']===0,'The new manager starts on the exact current server date');
+verify_sync($join['results']===$historyBefore&&kf_rows($join,5)===$tableBefore,'Taking over an AI or formerly managed club must preserve all previous results');
+verify_sync(kf_roster($join,$club)===$rosterBefore&&kf_youth_roster($join,$club)===$youthBefore,'Taking over a club must preserve its main and U19 players');
+echo "PASS new accounts inherit the live world date and continue the existing club history without a reset\n";
+
+$nextWorld=kf_init('next-fixture-after-own-match',1000);kf_store_init($nextWorld);kf_enable_shared_career($nextWorld);
+$uid='4401';$club='kf-5-01';kf_claim($nextWorld,$uid,$club,'coach');
+$nextWorld['round']=4;$nextWorld['calendar']['status']='running';$nextWorld['calendar']['day']=20;$nextWorld['calendar']['daySeconds']=120;$nextWorld['calendar']['nextAt']=1120;$nextWorld['calendar']['plan']=null;
+$ids=array_keys(array_filter($nextWorld['clubs'],fn($c)=>$c['level']===5));
+$schedule=kf_schedule($ids);$currentPair=null;$nextPair=null;
+foreach($schedule[4] as $pair)if(in_array($club,$pair,true)){$currentPair=$pair;break;}
+foreach($schedule[5] as $pair)if(in_array($club,$pair,true)){$nextPair=$pair;break;}
+verify_sync(is_array($currentPair)&&is_array($nextPair),'Test schedule must contain current and next fixtures');
+$otherPair=null;foreach($schedule[4] as $pair)if(!in_array($club,$pair,true)){$otherPair=$pair;break;}
+$nextWorld['event']=['id'=>'active-round-five','type'=>'league','label'=>'Тур 5','day'=>20,'scheduled'=>true,'complete'=>false,'matches'=>[
+ ['home'=>$currentPair[0],'away'=>$currentPair[1],'hg'=>null,'ag'=>null,'winner'=>null],
+ ['home'=>$otherPair[0],'away'=>$otherPair[1],'hg'=>null,'ag'=>null,'winner'=>null]
+]];
+$waiting=kf_dashboard_next($nextWorld,$uid);
+verify_sync($waiting['next']===null,'Do not skip the manager\'s own unfinished fixture');
+$nextWorld['event']['matches'][0]['hg']=1;$nextWorld['event']['matches'][0]['ag']=0;$nextWorld['event']['matches'][0]['winner']=$club;
+$projected=kf_dashboard_next($nextWorld,$uid)['next'];
+verify_sync(is_array($projected)&&$projected['home']===$nextPair[0]&&$projected['away']===$nextPair[1],'Show the club\'s next fixture immediately after its own match finishes, even if other matches remain');
+verify_sync($projected['label']==='Тур 6'&&$projected['day']===24&&$projected['at']===1480,'Projected next fixture must use the next calendar date, not wait for the full league round');
+echo "PASS next league fixture appears as soon as the user's own match is complete\n";

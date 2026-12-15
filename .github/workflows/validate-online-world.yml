@@ -1,0 +1,28 @@
+name: Validate KHAIB online-world changes
+on:
+  push:
+    branches:
+      - 'codex/**'
+    paths:
+      - 'public/assets/online.js'
+      - 'public/assets/style.css'
+      - 'public/api/world.php'
+      - '.github/tests/**'
+      - '.github/workflows/validate-online-world.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate online-world interface
+        run: |
+          node --check public/assets/online.js
+          node .github/tests/online-world-ui.cjs
+      - name: Validate server world and calendar continuity
+        run: |
+          php -l public/api/world.php
+          php -l .github/tests/calendar-sync.php
+          php .github/tests/calendar-sync.php
+          php .github/tests/online-world.php

@@ -2791,22 +2791,32 @@ function kf_ready(array &$w,string $uid,string $event,string $style,?int $now=nu
 function kf_dashboard_next(array $w,?string $uid): array {
  $id=kf_mine($w,$uid);if(!$id)return ['next'=>null,'youthNext'=>null];
  $e=$w['event'];$c=kf_calendar_public($w);$plan=$w['calendar']['plan']??null;
- $active=$e&&!$e['complete'];$next=null;$youth=null;
- $draw=$plan['draw']??(!$active?kf_next($w):null);
- if($draw)foreach($draw['pairs'] as [$a,$b])if($a===$id||$b===$id){
-  $next=['home'=>$a,'away'=>$b,'type'=>$draw['type'],'extra'=>$draw['extra']??null,'label'=>kf_extra_label($w,$draw),'day'=>$c['matchDay'],'at'=>$c['matchAt']];break;
+ $active=$e&&!$e['complete'];$ownMatch=null;
+ if($active)foreach($e['matches']??[] as $candidate)if(in_array($id,[$candidate['home']??null,$candidate['away']??null],true)){$ownMatch=$candidate;break;}
+ $ownFinished=$ownMatch!==null&&($ownMatch['hg']??null)!==null;
+ $activeLeague=$active&&($e['type']??null)==='league'&&empty($e['friendly'])&&!isset($e['extra']);
+ $next=null;$youth=null;$draw=$plan['draw']??(!$active?kf_next($w):null);
+ $day=$c['matchDay'];
+ if($day===null&&(!$active||($activeLeague&&$ownFinished))){
+  $anchor=!empty($e['scheduled'])?($e['day']??$c['day']):$c['day'];
+  $day=max((int)$anchor+4,(int)$c['day']+3);
  }
- // If the club is sitting out a cup round, project the next league date from the same calendar.
- $round=$w['round']+(int)($active&&$e['type']==='league'&&empty($e['friendly'])&&!isset($e['extra']));
+ if($draw)foreach($draw['pairs'] as [$a,$b])if($a===$id||$b===$id){
+  $next=['home'=>$a,'away'=>$b,'type'=>$draw['type'],'extra'=>$draw['extra']??null,'label'=>kf_extra_label($w,$draw),'day'=>$day,'at'=>$day!==null&&$c['nextAt']?$c['nextAt']+$c['daySeconds']*($day-$c['day']-1):null];break;
+ }
+ // If the club has finished its match, show its next league fixture immediately;
+ // do not make it wait for unrelated matches in the same division to finish.
+ $round=$w['round']+(int)$activeLeague;
  if($round<30&&empty($w['clubs'][$id]['customLeagueOnly'])){
   $ids=array_keys(array_filter($w['clubs'],fn($c)=>empty($c['customLeagueOnly'])&&$c['level']===$w['clubs'][$id]['level']));
-  $schedule=kf_schedule($ids);$day=$c['matchDay'];$skip=[];
+  $schedule=kf_schedule($ids);$skip=[];
   if($day!==null&&!isset($draw['extra'])){
    foreach(kf_cup_calendar($w) as $fixture)if($fixture['day']!==null)$skip[$fixture['day']]=true;
    while(isset($skip[$day]))$day+=4;
   }else $day=null;
   $date=fn($d)=>$d!==null&&$c['nextAt']?$c['nextAt']+$c['daySeconds']*($d-$c['day']-1):null;
-  if(!$next&&!$active)foreach($schedule[$round]??[] as [$a,$b])if($a===$id||$b===$id){
+  $canProjectLeague=!$active||($activeLeague&&$ownFinished);
+  if(!$next&&$canProjectLeague)foreach($schedule[$round]??[] as [$a,$b])if($a===$id||$b===$id){
    $next=['home'=>$a,'away'=>$b,'type'=>'league','label'=>'Тур '.($round+1),'day'=>$day,'at'=>$date($day)];break;
   }
   if(isset($w['youthRounds'][$round])||($w['youthEvent']['round']??null)===$round){
