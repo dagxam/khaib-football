@@ -23,7 +23,7 @@ function adminEmpty(list,text){list.append(el('div','adm-empty',text));}
 function adminListControls(list,rows,draw,page,limit=12){const pages=Math.max(1,Math.ceil(rows.length/limit));page=Math.max(1,Math.min(pages,page));if(pages<2)return;const nav=el('div','adm-pagination');nav.setAttribute('aria-label','Страницы списка');const prev=btn('← Назад',()=>draw(page-1),true),next=btn('Далее →',()=>draw(page+1),true);prev.disabled=page<=1;next.disabled=page>=pages;nav.append(prev,el('small','muted','Страница '+page+' из '+pages),next);list.append(nav);}
 
 async function change(v){if(busy)return;busy=true;try{const x=await api('change',v);data=x.data;lastSync=Date.now();dialog.close();render();message('Изменения сохранены на сервере.','success');}catch(e){const status=$('adm-form-error');if(dialog.open&&status)status.textContent=e.message;else message(e.message,'error');}finally{busy=false;}}
-function modal(title,build,submit){$('adm-dialog-title').textContent=title;form.replaceChildren();build(form);const err=el('p','adm-status kf-form-error');err.id='adm-form-error';err.setAttribute('role','alert');const b=el('button','button','Сохранить');b.type='submit';const actions=el('div','adm-modal-actions');const cancel=btn('Отмена',()=>{if(!busy)dialog.close();},true);actions.append(cancel,b);form.append(err,actions);form.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;b.disabled=true;cancel.disabled=true;err.textContent='';const label=b.textContent;b.textContent='Выполняется…';try{await submit(new FormData(form));}catch(e){err.textContent=e.message;}finally{b.disabled=false;cancel.disabled=false;b.textContent=label;}};dialog.showModal();}
+function modal(title,build,submit){$('adm-dialog-title').textContent=title;form.replaceChildren();build(form);dialog.classList.toggle('adm-league-designer',!!form.querySelector('.adm-league-visual'));const err=el('p','adm-status kf-form-error');err.id='adm-form-error';err.setAttribute('role','alert');const b=el('button','button','Сохранить');b.type='submit';const actions=el('div','adm-modal-actions');const cancel=btn('Отмена',()=>{if(!busy)dialog.close();},true);actions.append(cancel,b);form.append(err,actions);form.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;b.disabled=true;cancel.disabled=true;err.textContent='';const label=b.textContent;b.textContent='Выполняется…';try{await submit(new FormData(form));}catch(e){err.textContent=e.message;}finally{b.disabled=false;cancel.disabled=false;b.textContent=label;}};dialog.showModal();}
 async function image(file){if(!file)throw Error('Выбери файл.');const bmp=await createImageBitmap(file);const canvas=document.createElement('canvas');canvas.width=canvas.height=144;const x=canvas.getContext('2d'),s=Math.min(144/bmp.width,144/bmp.height);x.drawImage(bmp,(144-bmp.width*s)/2,(144-bmp.height*s)/2,bmp.width*s,bmp.height*s);bmp.close();return canvas.toDataURL('image/webp',.8);}
 function clubEdit(c){modal('Клуб · '+c.name,f=>field(f,'Название клуба','name',c.name),v=>change({op:'club',club:c.id,name:v.get('name')}));}
 const careerRoles={coach:'Главный тренер',manager:'Менеджер',president:'Президент',free:'Без клуба'};
@@ -414,12 +414,14 @@ function leagueEditor(existing=null){
    const list=el('div','adm-team-picker');for(const c of clubRows){const row=el('label','adm-team-choice'),box=el('input');box.type='checkbox';box.name='clubs';box.value=c.id;box.onchange=()=>{if(box.checked)selected.add(c.id);else selected.delete(c.id);countLabel.textContent='Выбрано: '+selected.size;};row.append(box,el('span','',c.name+' · '+(data.divisions[c.level]||('Уровень '+c.level))+(c.managed?' · под управлением':'')));list.append(row);}picker.append(list);f.append(picker);
    const updateMode=()=>{const generated=mode.value==='generate';picker.hidden=generated;level.closest('label').hidden=!generated;nameMode.closest('label').hidden=!generated;};mode.onchange=updateMode;updateMode();
   }
+  const identity=el('section','adm-league-designer-section adm-league-identity');identity.append(el('h3','','01 · Команды и название'),...Array.from(f.children));f.append(identity);
   const prices=existing?.prizes||[1500,750,0];const fee=field(f,'Вступительный взнос, KC','entryFee',existing?.entryFee??0,'number');fee.min=0;fee.max=100000;
   const participation=field(f,'Награда за участие в матче, KC','participation',existing?.participation??0,'number');participation.min=0;participation.max=100000;
   const win=field(f,'Награда за победу в матче, KC','winReward',existing?.winReward??100,'number');win.min=0;win.max=100000;
   for(let i=0;i<3;i++){const prize=field(f,(i+1)+' место · приз KC','prize'+i,prices[i]??0,'number');prize.min=0;prize.max=100000;}
+  const finance=el('section','adm-league-designer-section adm-league-finance');finance.append(el('h3','','03 · Экономика лиги'),...Array.from(f.children).filter(x=>x!==identity));
   const options=[['','Не выбрано'],...other.map(t=>[t.id,t.name+' · '+t.participants.length+'/'+t.limit])];
-  const ruleBox=el('section','adm-league-rules');ruleBox.append(el('h3','','Переходы между лигами'),el('p','muted small','При прямом повышении и победе в стыках команда занимает место в целевой лиге, а выбывшая команда переходит обратно.'));
+  const ruleBox=el('section','adm-league-rules');ruleBox.append(el('h3','','02 · Переходы между лигами'),el('p','muted small','При прямом повышении и победе в стыках команда занимает место в целевой лиге, а выбывшая команда переходит обратно.'));
   const promote=field(ruleBox,'Лига для повышения','promoteTo',existing?.promoteTo||'','select',options);promote.required=false;
   const direct=field(ruleBox,'Прямое повышение, мест','promoteCount',existing?.promoteCount??0,'number');direct.min=0;direct.max=10;direct.step=1;
   const playoff=field(ruleBox,'Стыковые места, мест','playoffCount',existing?.playoffCount??0,'number');playoff.min=0;playoff.max=10;playoff.step=1;
@@ -428,7 +430,7 @@ function leagueEditor(existing=null){
   const preview=el('section','adm-league-visual'),caption=el('div','adm-league-visual-title'),board=el('div','adm-league-position-board'),legend=el('div','adm-league-legend'),warning=el('p','adm-league-preview-warning');
   caption.append(el('strong','','Схема переходов'),el('small','muted','Выбери тип перехода и нажми на место, чтобы изменить границу зоны.'));preview.append(caption,board,legend,warning);
   const countField=f.querySelector('[name="limit"]');
-  const currentCount=()=>Math.max(4,Math.min(20,Number(countField?.value||existing?.limit||8)));
+  const currentCount=()=>Math.max(4,Math.min(20,Math.floor(Number(countField?.value||existing?.limit||8))));
   let activeZone='up';
   for(const [key,title,icon] of [['up','Повышение','↑'],['playoff','Стыки','↔'],['down','Вылет','↓']]){
    const control=btn(icon+' '+title,()=>{activeZone=key;paint();},true);control.dataset.zone=key;legend.append(control);
@@ -448,8 +450,17 @@ function leagueEditor(existing=null){
    for(const b of legend.children)b.setAttribute('aria-pressed',String(b.dataset.zone===activeZone));
    warning.textContent=up+po+low>n?'Зоны пересекаются — уменьши число мест.':(!promote.value&&!relegate.value?'Выбери соседние лиги, чтобы настроить переходы.':'Прямые переходы и стыки рассчитаны по выбранным местам.');
   };
+  const counterGrid=el('div','adm-league-counter-grid');
+  for(const [key,title,input] of [['up','Напрямую вверх',direct],['playoff','Стыковые места',playoff],['down','Напрямую вниз',down]]){
+   const box=el('div','adm-league-counter');box.dataset.zone=key;
+   const control=el('div','adm-league-counter-controls'),dec=btn('−',()=>{input.value=Math.max(0,Number(input.value)-1);paint();},true),inc=btn('+',()=>{input.value=Math.min(10,Number(input.value)+1);paint();},true);
+   dec.setAttribute('aria-label','Уменьшить: '+title);inc.setAttribute('aria-label','Увеличить: '+title);input.setAttribute('aria-label',title);
+   const original=input.closest('label');control.append(dec,input,inc);original.remove();box.append(el('strong','',title),control);counterGrid.append(box);
+  }
+  promote.addEventListener('change',()=>{if(!promote.value){direct.value=0;playoff.value=0;}paint();});
+  relegate.addEventListener('change',()=>{if(!relegate.value)down.value=0;paint();});
   for(const input of [countField,promote,direct,playoff,relegate,down])input?.addEventListener('input',paint);
-  ruleBox.append(preview);f.append(ruleBox);paint();
+  ruleBox.append(counterGrid,preview);f.append(ruleBox,finance);paint();
  },v=>{
   const payload={op:isEdit?'extra-update':'extra-create',format:'league',name:v.get('name'),entryFee:Number(v.get('entryFee')),participation:Number(v.get('participation')),winReward:Number(v.get('winReward')),prizes:[0,1,2].map(i=>Number(v.get('prize'+i))),promoteTo:v.get('promoteTo')||'',promoteCount:Number(v.get('promoteCount')),playoffCount:Number(v.get('playoffCount')),relegateTo:v.get('relegateTo')||'',relegateCount:Number(v.get('relegateCount'))};
   if(isEdit)payload.id=existing.id;else{payload.limit=Number(v.get('limit'));payload.teamMode=v.get('teamMode');payload.teamLevel=Number(v.get('teamLevel'));payload.nameMode=v.get('nameMode');payload.clubs=v.getAll('clubs');}

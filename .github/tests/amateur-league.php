@@ -28,3 +28,18 @@ amateur_check(kf_rows($late,6)[0]['p']===1&&count(kf_cup_club_ids($late))===80,'
 $before=$late['results'];$oldDate=$late['calendar'];kf_career_claim($late,'8301','kf-6-01','coach');
 amateur_check($late['results']===$before&&$late['calendar']===$oldDate&&kf_mine($late,'8301')==='kf-6-01','career begins at current date without resetting history');
 echo "PASS amateur league generation, migration, calendar, squads, career and playoff schedule\n";
+
+ // Exercise season promotion with a synthetic final table and two-leg playoff results.
+ $end=kf_init('amateur-rollover');kf_store_init($end);kf_enable_amateur_league($end);
+ $low=kf_rows($end,6);$up=kf_rows($end,5);$play=kf_playoff_draw($end);
+ $one=[];$two=[];foreach($play['pairs'] as [$a,$b]){
+  $one[]=['home'=>$a,'away'=>$b,'hg'=>2,'ag'=>0,'winner'=>$a,'penalties'=>null];
+  $two[]=['home'=>$b,'away'=>$a,'hg'=>1,'ag'=>1,'winner'=>null,'penalties'=>null,'qualified'=>$a,'aggregate'=>[1,3]];
+ }
+ $end['round']=30;$end['playoff']=[['matches'=>$one],['matches'=>$two]];
+ $end['cup']=[['champion'=>'kf-1-01']];$end['super']=[['label'=>'Финал','champion'=>'kf-1-01','matches'=>[]]];
+ kf_new_season($end);
+ foreach([0,1,2,3] as $i)amateur_check($end['clubs'][$low[$i]['id']]['level']===5,'promoted amateur '.($i+1));
+ foreach([12,13,14,15] as $i)amateur_check($end['clubs'][$up[$i]['id']]['level']===6,'relegated fifth tier '.($i+1));
+ amateur_check(count(kf_rows($end,5))===16&&count(kf_rows($end,6))===16&&$end['season']===2,'balanced divisions after rollover');
+ echo "PASS amateur direct promotion and two-leg playoff swaps preserve 16 teams per division\n";

@@ -242,13 +242,14 @@ def main():
         if exists(public_config): print('::warning::A configuration filename remains in public root; remove or move the public copy manually')
         print('Private configuration visible via FTP: '+str(exists(private_config)))
         sync_asset(ftp,'api/db-bootstrap.php',(ROOT/'api/db-bootstrap.php').read_bytes())
-        sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
+        sync_asset(ftp,'api/world-amateur.php',(ROOT/'api/world-amateur.php').read_bytes())
         sync_asset(ftp,'api/world-store.php',(ROOT/'api/world-store.php').read_bytes())
+        sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
+        sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
         sync_asset(ftp,'api/payment-lib.php',(ROOT/'api/payment-lib.php').read_bytes())
         sync_asset(ftp,'api/payments.php',(ROOT/'api/payments.php').read_bytes())
         sync_asset(ftp,'api/requisites-lib.php',(ROOT/'api/requisites-lib.php').read_bytes())
         sync_asset(ftp,'api/admin.php',(ROOT/'api/admin.php').read_bytes())
-        sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
         for attempt in range(6):
             try:
                 health=json.loads(get('api/account.php'))
