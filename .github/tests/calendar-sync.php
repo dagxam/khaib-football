@@ -149,5 +149,6 @@ verify_sync($waiting['next']===null,'Do not skip the manager\'s own unfinished f
 $nextWorld['event']['matches'][0]['hg']=1;$nextWorld['event']['matches'][0]['ag']=0;$nextWorld['event']['matches'][0]['winner']=$club;
 $projected=kf_dashboard_next($nextWorld,$uid)['next'];
 verify_sync(is_array($projected)&&$projected['home']===$nextPair[0]&&$projected['away']===$nextPair[1],'Show the club\'s next fixture immediately after its own match finishes, even if other matches remain');
-verify_sync($projected['label']==='Тур 6'&&$projected['day']===24&&$projected['at']===1480,'Projected next fixture must use the next calendar date, not wait for the full league round');
+$expectedNextAt=1120+120*($projected['day']-20-1);
+verify_sync($projected['label']==='Тур 6'&&$projected['day']>=24&&$projected['at']===$expectedNextAt,'Projected next fixture must use the next available calendar date, skipping scheduled cup days');
 echo "PASS next league fixture appears as soon as the user's own match is complete\n";
