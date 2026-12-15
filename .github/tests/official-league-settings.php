@@ -22,6 +22,15 @@ $roundTrip=json_decode(kf_world_payload($w),true,512,JSON_THROW_ON_ERROR);
 league_check(($roundTrip['officialLeaguePending'][6]['teams']??null)===8,'saved rule survives world JSON serialization');
 kf_official_configure($w,['level'=>6,'teams'=>10,'firstRound'=>1,'lastRound'=>18,'up'=>2,'playoffs'=>2,'homeWin'=>123,'awayWin'=>155,'draw'=>47,'loss'=>10]);
 league_check(!kf_official_amateur_eight_migration($w)&&kf_official_rule($w,6,true)['teams']===10,'migration does not overwrite later admin changes');
+$expand=kf_init('amateur-expand-ten');kf_store_init($expand);kf_enable_amateur_league($expand);kf_enable_shared_career($expand);
+$expandInput=['level'=>6,'teams'=>10,'firstRound'=>1,'lastRound'=>18,'up'=>2,'playoffs'=>2,'homeWin'=>123,'awayWin'=>155,'draw'=>47,'loss'=>10];
+kf_admin_change($expand,['op'=>'official-league']+$expandInput);
+league_check((kf_admin_view($expand)['officialLeagues'][6]['pending']['teams']??null)===10,'admin can save a ten-team amateur league');
+$expandTables=[];for($l=1;$l<=6;$l++)$expandTables[$l]=kf_rows($expand,$l);
+$expand['last']=['season'=>$expand['season']];kf_official_rollover($expand,$expandTables);
+league_check(count(kf_official_ids($expand,6))===10,'admin increase generates the requested amateur teams');
+league_check(count($expand['last']['newClubs'])===4,'expansion retains two annual replacements and adds two teams');
+league_check(count(kf_official_schedule($expand,6))===18,'ten-team amateur season has eighteen rounds');
 kf_admin_change($w,['op'=>'official-league']+$input);
 try{kf_official_configure($w,array_replace($input,['lastRound'=>13]));throw new RuntimeException('invalid schedule accepted');}catch(DomainException $e){}
 try{kf_official_configure($w,array_replace($input,['teams'=>17]));throw new RuntimeException('odd team count accepted');}catch(DomainException $e){}
