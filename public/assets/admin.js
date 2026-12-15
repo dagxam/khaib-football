@@ -518,6 +518,9 @@ function officialLeagueEditor(level){
   const last=field(identity,'Последний тур общего календаря','lastRound',r.lastRound,'number');last.min=1;last.max=80;
   const stepper=el('div','adm-official-stepper');
   stepper.append(btn('−',()=>{teams.value=Math.max(8,Number(teams.value)-2);teams.dispatchEvent(new Event('input'));},true),el('strong','','Количество команд'),btn('+',()=>{teams.value=Math.min(20,Number(teams.value)+2);teams.dispatchEvent(new Event('input'));},true));identity.append(stepper);
+  const slots=(data.officialCalendarSlots||[]).map(x=>[x.round,x.date+' · тур '+x.round]);
+  const startDate=slots.length?field(identity,'Плановая дата начала','startDateSlot',r.firstRound,'select',slots):null;
+  const endDate=slots.length?field(identity,'Плановая дата окончания','endDateSlot',r.lastRound,'select',slots):null;
   const timeline=el('div','adm-official-timeline'),timelineTitle=el('strong'),track=el('div','adm-official-track'),calendarNote=el('small','muted');timeline.append(timelineTitle,track,calendarNote);identity.append(timeline);f.append(identity);
   const rewards=el('section','adm-league-designer-section adm-official-rewards');rewards.append(el('h3','','02 · Вознаграждения за матч'));
   const multipliers=[0,2.2,1.8,1.5,1.25,1,.8],base=k=>Math.round((data.economy?.[k]||0)*(multipliers[level]||1));
@@ -542,7 +545,9 @@ function officialLeagueEditor(level){
    const v=vals(),n=v.teams,rounds=2*(n-1),span=v.lastRound-v.firstRound+1,valid=n%2===0&&span>=rounds&&v.lastRound<=80&&v.firstRound>=1&&v.up+v.playoffs+v.down+v.downPlayoffs+v.retire<=n;
    timelineTitle.textContent=rounds+' матчей на клуб · '+(n*(n-1))+' матчей в лиге';
    track.replaceChildren();const horizon=Math.max(30,v.lastRound);const fill=el('i');fill.style.left=100*(v.firstRound-1)/horizon+'%';fill.style.width=Math.max(0,100*span/horizon)+'%';track.append(fill);
-   calendarNote.textContent='Старт: тур '+v.firstRound+' · финиш: тур '+v.lastRound+' · '+Math.max(0,span-rounds)+' свободных интервалов. Даты и время рассчитывает общий серверный календарь.';
+   if(startDate)startDate.value=String(v.firstRound);if(endDate)endDate.value=String(v.lastRound);
+   const from=data.officialCalendarSlots?.find(x=>x.round===v.firstRound)?.date,to=data.officialCalendarSlots?.find(x=>x.round===v.lastRound)?.date;
+   calendarNote.textContent='Старт: '+(from?from+' · ':'')+'тур '+v.firstRound+' · финиш: '+(to?to+' · ':'')+'тур '+v.lastRound+' · '+Math.max(0,span-rounds)+' свободных интервалов. Даты плановые, могут сдвигаться при изменении общего календаря.';
    for(const b of legend.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.zone===zone));
    board.replaceChildren();
    const upperTeams=above?officialLeagueSettings(level-1).teams:0,lowerTeams=below?officialLeagueSettings(level+1).teams:0;
@@ -565,6 +570,7 @@ function officialLeagueEditor(level){
   }
   teams.addEventListener('input',()=>{const min=Number(first.value)+2*(Number(teams.value)-1)-1;if(Number(last.value)<min)last.value=Math.min(80,min);paint();});
   first.addEventListener('input',()=>{const min=Number(first.value)+2*(Number(teams.value)-1)-1;if(Number(last.value)<min)last.value=Math.min(80,min);paint();});
+  startDate?.addEventListener('change',()=>{first.value=startDate.value;first.dispatchEvent(new Event('input'));});endDate?.addEventListener('change',()=>{last.value=endDate.value;paint();});
   for(const x of [last,up,po,down,dp])x.addEventListener('input',paint);paint();
  },v=>change({op:'official-league',level,teams:Number(v.get('teams')),firstRound:Number(v.get('firstRound')),lastRound:Number(v.get('lastRound')),up:Number(v.get('up')||0),playoffs:Number(v.get('playoffs')||0),down:Number(v.get('down')||0),downPlayoffs:Number(v.get('downPlayoffs')||0),homeWin:Number(v.get('homeWin')),awayWin:Number(v.get('awayWin')),draw:Number(v.get('draw')),loss:Number(v.get('loss'))}));
 }

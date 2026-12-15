@@ -28,6 +28,7 @@ jobs:
           php -l public/api/world-store.php
           php .github/tests/calendar-sync.php
           php .github/tests/amateur-league.php
+          php .github/tests/official-league-settings.php
           node --check public/assets/admin.js
           node .github/tests/admin-interface.cjs
           php .github/tests/online-world.php

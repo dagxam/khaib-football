@@ -94,10 +94,17 @@ function kf_official_configure(array &$w,array $v): void {
  $rule=['teams'=>$teams,'firstRound'=>$first,'lastRound'=>$last,'up'=>$up,'playoffs'=>$playoffs];
  foreach(['homeWin','awayWin','draw','loss'] as $key)$rule[$key]=($v[$key]??null)===null?null:kf_int($v[$key],0,100000);
  $rules[$level]=$rule;
+ if($level<kf_max_division($w)){
+  $lower=$rules[$level+1];
+  if(array_key_exists('down',$v))$lower['up']=kf_int($v['down'],0,4);
+  if(array_key_exists('downPlayoffs',$v))$lower['playoffs']=kf_int($v['downPlayoffs'],0,4);
+  $rules[$level+1]=$lower;
+ }
  foreach($rules as $l=>$r){$below=$rules[$l+1]??null;$occupied=$r['up']+$r['playoffs']+($below?$below['up']+$below['playoffs']:($l===6?2:0));
   if($occupied>$r['teams'])throw new DomainException('Зоны повышения, стыков и вылета пересекаются в дивизионе '.$l.'.');
  }
  $w['officialLeaguePending'][$level]=$rule;
+ if($level<kf_max_division($w)&&$rules[$level+1]!==kf_official_rule($w,$level+1,true))$w['officialLeaguePending'][$level+1]=$rules[$level+1];
  kf_audit($w,'admin-official-league','',($w['divisionNames'][$level]??KF_NAMES[$level]??'Дивизион').' · настройки следующего сезона');
 }
 function kf_official_match_income(array $w,array $event,array $m,string $id): int {
@@ -130,6 +137,7 @@ function kf_official_retire(array &$w,string $id): void {
  foreach($w['transferOffers']??[] as $key=>$offer)if($offer['status']==='pending'&&($offer['buyer']===$id||$offer['seller']===$id))$w['transferOffers'][$key]['status']='closed';
  foreach($w['friendlies']??[] as $key=>$f)if(in_array($id,[$f['from'],$f['to']],true)&&in_array($f['status'],['scheduled','pending'],true))$w['friendlies'][$key]['status']='expired';
  foreach($w['extraTournaments']??[] as $key=>$t)if(($t['status']??null)==='open'){
+  if(!empty($t['paid'][$id]))$w['wallets'][$id]=kf_balance($w,$id)+(int)$t['paid'][$id];
   $w['extraTournaments'][$key]['participants']=array_values(array_diff($t['participants']??[],[$id]));
   unset($w['extraTournaments'][$key]['invitations'][$id],$w['extraTournaments'][$key]['paid'][$id]);
  }
@@ -166,5 +174,16 @@ function kf_official_rollover(array &$w,array $tables): void {
 }
 function kf_official_public(array $w): array {
  $out=[];foreach(kf_official_rules($w) as $l=>$r){$below=$l<kf_max_division($w)?kf_official_rule($w,$l+1):null;$r['down']=$below['up']??0;$r['downPlayoffs']=$below['playoffs']??0;$r['retire']=$l===6?2:0;$r['rounds']=2*($r['teams']-1);$r['pending']=$w['officialLeaguePending'][$l]??null;$out[$l]=$r;}
+ return $out;
+}
+
+/* Preview next season's available calendar dates, not promises of wall-clock kickoff. */
+function kf_official_calendar_slots(array $w): array {
+ $day=kf_clock($w)+4;
+ foreach(kf_cup_calendar($w) as $fixture)if($fixture['type']==='playoff'&&$fixture['day']!==null)$day=max($day,(int)$fixture['day']+4);
+ $total=array_sum(array_column(kf_official_rules($w,true),'teams'));
+ $maxGroup=(int)ceil($total/16);$groupRounds=$maxGroup%2?$maxGroup:$maxGroup-1;
+ $cup=[];for($i=1;$i<=$groupRounds;$i++)$cup[]=$i*2;for($i=1;$i<=4;$i++)$cup[]=$groupRounds*2+$i*4;
+ $out=[];for($r=1;$r<=80;$r++){$d=$day+4*($r-1+count(array_filter($cup,fn($x)=>$x<$r)));$out[]=['round'=>$r,'date'=>kf_calendar_date($w,$d)];}
  return $out;
 }

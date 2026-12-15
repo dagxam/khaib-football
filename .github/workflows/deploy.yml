@@ -101,6 +101,7 @@ jobs:
           php -l public/api/world-amateur.php
           php .github/tests/calendar-sync.php
           php .github/tests/amateur-league.php
+          php .github/tests/official-league-settings.php
           node --check public/assets/online.js
           node .github/tests/online-world-ui.cjs
           node .github/tests/unified-entry.cjs
