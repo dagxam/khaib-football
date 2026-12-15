@@ -585,7 +585,7 @@ function leaguePanel(){
  for(const [l,name] of levels){
   const rank=Number(l),active=officialLeagueSettings(rank,false),next=officialLeagueSettings(rank),hasPending=!!active.pending,shown=hasPending?next:active,card=el('article','adm-league-tier'),heading=el('div','adm-official-tier-head');
   heading.append(el('strong','',name),el('small','muted',(hasPending?'План следующего сезона: ':'')+shown.teams+' клубов · '+(2*(shown.teams-1))+' туров'));
-  if(hasPending){heading.append(el('small','adm-league-tier-start','СОХРАНЕНО · СЕЗОН '+(data.season+1));}
+  if(hasPending){heading.append(el('small','adm-league-tier-start','СОХРАНЕНО · СЕЗОН '+(data.season+1)));}
   card.append(heading);const slots=el('div','adm-league-tier-slots');slots.style.setProperty('--league-team-count',shown.teams);
   for(let i=1;i<=shown.teams;i++){const cell=el('span','',String(i));cell.dataset.zone=officialZone(i,shown);cell.title=i+' место';slots.append(cell);}card.append(slots);
   if(hasPending)card.append(el('small','muted','Сейчас: '+active.teams+' клубов. После завершения сезона будет: '+next.teams+' клубов · туры '+next.firstRound+'–'+next.lastRound+'.'));
