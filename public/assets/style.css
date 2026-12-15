@@ -4289,3 +4289,19 @@ body .kf-calendar-pause-dialog {
 .kf-league-place[data-zone=up]{box-shadow:inset 3px 0 #a9e76c;color:#b6f66c}
 .kf-league-place[data-zone=playoff-up],.kf-league-place[data-zone=playoff-down]{box-shadow:inset 3px 0 #d9b45f;color:#f1d38e}
 .kf-league-place[data-zone=down]{box-shadow:inset 3px 0 #e57980;color:#ff9ea4}
+
+/* Official league editor: season settings, responsive timeline and interactive rank zones. */
+.adm-official-intro{grid-column:1/-1;display:flex;gap:12px;align-items:center;padding:15px;border:1px solid #71934e;border-radius:12px;background:linear-gradient(125deg,#294934,#162a21)}
+.adm-official-intro h3,.adm-official-intro p{margin:4px 0}.adm-official-intro .adm-icon{font-size:24px}
+.adm-official-identity,.adm-official-rewards{height:100%;box-sizing:border-box}.adm-official-rewards>p{grid-column:1/-1}
+.adm-official-stepper{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}.adm-official-stepper .button{min-width:42px}
+.adm-official-timeline{grid-column:1/-1;display:grid;gap:8px;padding:10px;border:1px solid #47634b;border-radius:9px;background:#102319}
+.adm-official-track{position:relative;height:12px;border:1px solid #547351;border-radius:10px;background:#1f3829;overflow:hidden}.adm-official-track i{position:absolute;height:100%;border-radius:8px;background:linear-gradient(90deg,#7ec35a,#c3f98c);transition:left .2s,width .2s}
+.adm-league-designer .adm-official-transitions{grid-row:3;grid-column:1/-1;margin:0}
+.adm-league-position[data-zone=retire],.adm-league-tier-slots [data-zone=retire]{background:repeating-linear-gradient(135deg,#67323e,#67323e 6px,#4a2630 6px,#4a2630 12px);border-color:#c77080;color:#ffd2d8}
+.adm-official-retire-label{padding:8px 10px;border:1px solid #af606e;border-radius:8px;color:#ffb8bf;background:#432833}
+.adm-league-preview-warning[data-valid=false]{color:#ffb7bd}.adm-league-preview-warning[data-valid=true]{color:#c6efa5}
+.adm-league-tier-slots{grid-template-columns:repeat(var(--league-team-count,16),minmax(0,1fr));grid-row:auto}
+.adm-official-tier-head{display:grid;gap:4px;min-width:0}.adm-official-tier-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.kf-league-place[data-zone=retire]{box-shadow:inset 4px 0 #f1828f;color:#ffb4bc;background:#58323b55}
+@media(max-width:700px){.adm-league-tier-slots{grid-template-columns:repeat(8,minmax(0,1fr))}.adm-league-designer .adm-official-transitions{grid-row:auto}.adm-official-identity,.adm-official-rewards{height:auto}.adm-official-tier-actions .button{flex:1}}

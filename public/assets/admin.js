@@ -493,6 +493,81 @@ function renameLeague(name,target){
   input.maxLength=120;
  },v=>change({...target,name:v.get('name')}));
 }
+function officialLeagueSettings(level,pending=true){
+ const saved=data.officialLeagues?.[level]||{teams:16,firstRound:1,lastRound:30,up:level>1?2:0,playoffs:level>1?2:0,down:level<Math.max(...Object.keys(data.divisions).map(Number))?2:0,downPlayoffs:level<Math.max(...Object.keys(data.divisions).map(Number))?2:0,retire:level===6?2:0};
+ const rule=pending?{...saved,...(saved.pending||{})}:saved,lower=data.officialLeagues?.[level+1];
+ if(pending&&lower?.pending){rule.down=lower.pending.up;rule.downPlayoffs=lower.pending.playoffs;}
+ return rule;
+}
+function officialZone(rank,r){
+ if(rank<=r.up)return 'up';
+ if(rank<=r.up+r.playoffs)return 'playoff';
+ if(rank>r.teams-(r.retire||0))return 'retire';
+ if(rank>r.teams-r.down)return 'down';
+ if(rank>r.teams-r.down-r.downPlayoffs)return 'playoff';
+ return 'stay';
+}
+function officialLeagueEditor(level){
+ const r=officialLeagueSettings(level),name=data.divisions[level],below=data.divisions[level+1],above=data.divisions[level-1];
+ const nextSeason=data.season+1;
+ modal('Настройка · '+name,f=>{
+  const intro=el('section','adm-official-intro'),copy=el('div');copy.append(el('small','eyebrow','СЕЗОН '+nextSeason),el('h3','',name),el('p','muted small','Изменения вступят в силу со следующего сезона. Текущие матчи и таблицы не изменяются.'));intro.append(ico('trophy'),copy);f.append(intro);
+  const identity=el('section','adm-league-designer-section adm-official-identity');identity.append(el('h3','','01 · Состав и календарь'));
+  const teams=field(identity,'Команд в лиге','teams',r.teams,'number');teams.min=8;teams.max=20;teams.step=2;
+  const first=field(identity,'Первый тур общего календаря','firstRound',r.firstRound,'number');first.min=1;first.max=80;
+  const last=field(identity,'Последний тур общего календаря','lastRound',r.lastRound,'number');last.min=1;last.max=80;
+  const stepper=el('div','adm-official-stepper');
+  stepper.append(btn('−',()=>{teams.value=Math.max(8,Number(teams.value)-2);teams.dispatchEvent(new Event('input'));},true),el('strong','','Количество команд'),btn('+',()=>{teams.value=Math.min(20,Number(teams.value)+2);teams.dispatchEvent(new Event('input'));},true));identity.append(stepper);
+  const timeline=el('div','adm-official-timeline'),timelineTitle=el('strong'),track=el('div','adm-official-track'),calendarNote=el('small','muted');timeline.append(timelineTitle,track,calendarNote);identity.append(timeline);f.append(identity);
+  const rewards=el('section','adm-league-designer-section adm-official-rewards');rewards.append(el('h3','','02 · Вознаграждения за матч'));
+  const multipliers=[0,2.2,1.8,1.5,1.25,1,.8],base=k=>Math.round((data.economy?.[k]||0)*(multipliers[level]||1));
+  for(const [key,title,def] of [['homeWin','Победа дома · KC','matchWin'],['awayWin','Победа в гостях · KC','matchWin'],['draw','Ничья · KC','matchDraw'],['loss','Поражение · KC','matchLoss']]){
+   const input=field(rewards,title,key,r[key]??base(def),'number');input.min=0;input.max=100000;
+  }
+  rewards.append(el('p','muted small','Суммы начисляются клубу за матчи основного чемпионата. Кубки и дополнительные турниры сохраняют собственные правила.'));f.append(rewards);
+  const transition=el('section','adm-league-rules adm-official-transitions');transition.append(el('h3','','03 · Переходы между дивизионами'),el('p','muted small',above?'Повышение в «'+above+'». Вылет и стыки нижней зоны связаны с правилами соседней лиги.':'Высший дивизион: повышения нет.'));
+  const up=field(transition,'Напрямую вверх','up',r.up,'number'),po=field(transition,'Стыки за повышение','playoffs',r.playoffs,'number');
+  const down=field(transition,'Прямой вылет','down',r.down,'number'),dp=field(transition,'Стыки за сохранение места','downPlayoffs',r.downPlayoffs,'number');
+  for(const x of [up,po,down,dp]){x.min=0;x.max=4;x.step=1;}
+  if(!above){up.disabled=true;po.disabled=true;}if(!below){down.disabled=true;dp.disabled=true;}
+  const preview=el('section','adm-league-visual'),caption=el('div','adm-league-visual-title'),board=el('div','adm-league-position-board'),legend=el('div','adm-league-legend'),warning=el('p','adm-league-preview-warning');
+  caption.append(el('strong','','Турнирная таблица · схема мест'),el('small','muted','Выбери цвет зоны и нажми на место.'));preview.append(caption,legend,board,warning);transition.append(preview);f.append(transition);
+  let zone=above?'up':below?'down':'stay';
+  for(const [key,label,enabled] of [['up','↑ Повышение',!!above],['playoff-up','↔ Стыки вверх',!!above],['down','↓ Вылет',!!below],['playoff-down','↔ Стыки вниз',!!below]]){
+   const b=btn(label,()=>{zone=key;paint();},true);b.dataset.zone=key;b.disabled=!enabled;legend.append(b);
+  }
+  if(r.retire)legend.append(el('span','adm-official-retire-label','✕ Последние 2 — замена клубов'));
+  const vals=()=>({teams:Math.max(8,Math.min(20,Number(teams.value)||8)),firstRound:Number(first.value)||1,lastRound:Number(last.value)||1,up:Number(up.value)||0,playoffs:Number(po.value)||0,down:Number(down.value)||0,downPlayoffs:Number(dp.value)||0,retire:r.retire||0});
+  function paint(){
+   const v=vals(),n=v.teams,rounds=2*(n-1),span=v.lastRound-v.firstRound+1,valid=n%2===0&&span>=rounds&&v.lastRound<=80&&v.firstRound>=1&&v.up+v.playoffs+v.down+v.downPlayoffs+v.retire<=n;
+   timelineTitle.textContent=rounds+' матчей на клуб · '+(n*(n-1))+' матчей в лиге';
+   track.replaceChildren();const horizon=Math.max(30,v.lastRound);const fill=el('i');fill.style.left=100*(v.firstRound-1)/horizon+'%';fill.style.width=Math.max(0,100*span/horizon)+'%';track.append(fill);
+   calendarNote.textContent='Старт: тур '+v.firstRound+' · финиш: тур '+v.lastRound+' · '+Math.max(0,span-rounds)+' свободных интервалов. Даты и время рассчитывает общий серверный календарь.';
+   for(const b of legend.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.zone===zone));
+   board.replaceChildren();
+   const upperTeams=above?officialLeagueSettings(level-1).teams:0,lowerTeams=below?officialLeagueSettings(level+1).teams:0;
+   for(let rank=1;rank<=n;rank++){
+    const kind=officialZone(rank,v),tile=btn('',()=>{
+     if(zone==='up'&&above)up.value=Math.min(4,rank);
+     if(zone==='playoff-up'&&above)po.value=Math.min(4,Math.max(0,rank-v.up));
+     if(zone==='down'&&below)down.value=Math.min(4,n-rank+1);
+     if(zone==='playoff-down'&&below)dp.value=Math.min(4,Math.max(0,n-rank+1-v.down));
+     paint();
+    },true);tile.className='adm-league-position';tile.dataset.zone=kind;tile.setAttribute('aria-label',rank+' место');
+    let desc=kind==='up'?'↑ Повышение':kind==='down'?'↓ Вылет':kind==='retire'?'✕ Исключение':kind==='playoff'?'↔ Стыки':'Остаётся';
+    tile.append(el('strong','',String(rank).padStart(2,'0')),el('span','',desc));
+    if(kind==='playoff'&&rank<=v.up+v.playoffs&&above)tile.append(el('small','',above+' · '+(upperTeams-rank+1)+' место'));
+    if(kind==='playoff'&&rank>n-v.down-v.downPlayoffs&&below)tile.append(el('small','',below+' · '+(n-rank+1)+' место'));
+    if(kind==='retire')tile.append(el('small','','Новый клуб в следующем сезоне'));board.append(tile);
+   }
+   warning.textContent=valid?'Проверка схемы: зоны не пересекаются.':'Проверь чётность числа клубов, диапазон туров и пересечение зон.';
+   warning.dataset.valid=String(valid);last.setCustomValidity(span<rounds?'Нужно не менее '+rounds+' туров общего календаря.':'');
+  }
+  teams.addEventListener('input',()=>{const min=Number(first.value)+2*(Number(teams.value)-1)-1;if(Number(last.value)<min)last.value=Math.min(80,min);paint();});
+  first.addEventListener('input',()=>{const min=Number(first.value)+2*(Number(teams.value)-1)-1;if(Number(last.value)<min)last.value=Math.min(80,min);paint();});
+  for(const x of [last,up,po,down,dp])x.addEventListener('input',paint);paint();
+ },v=>change({op:'official-league',level,teams:Number(v.get('teams')),firstRound:Number(v.get('firstRound')),lastRound:Number(v.get('lastRound')),up:Number(v.get('up')||0),playoffs:Number(v.get('playoffs')||0),down:Number(v.get('down')||0),downPlayoffs:Number(v.get('downPlayoffs')||0),homeWin:Number(v.get('homeWin')),awayWin:Number(v.get('awayWin')),draw:Number(v.get('draw')),loss:Number(v.get('loss'))}));
+}
 function leaguePanel(){
  const leagues=(data.extraTournaments||[]).filter(t=>t.format==='league');
  const head=el('div','adm-toolbar');head.append(el('div'),btn('+ Создать лигу',()=>leagueEditor()));head.firstChild.append(el('h2','','Лиги чемпионата'),el('p','muted','Создавай отдельные лиги на 4–20 команд, настраивай переходы, стыковые матчи и призовые.'));
@@ -500,9 +575,14 @@ function leaguePanel(){
  const pyramid=el('section','adm-league-pyramid');pyramid.append(el('h3','','Пирамида чемпионата'),el('p','muted small','Основные дивизионы · переходы по итогам сезона'));
  const levels=Object.entries(data.divisions).sort((a,b)=>Number(a[0])-Number(b[0]));
  for(const [l,name] of levels){
-  const rank=Number(l),card=el('article','adm-league-tier');card.append(el('strong','',name),el('small','','16 клубов · 30 туров'));
-  const slots=el('div','adm-league-tier-slots');for(let i=1;i<=16;i++){const cell=el('span','',String(i));cell.dataset.zone=rank>1&&i<=2?'up':rank>1&&i<=4?'playoff':rank<levels.length&&i>=15?'down':rank<levels.length&&i>=13?'playoff':'stay';cell.title=i+' место';slots.append(cell);}card.append(slots);if(rank===levels.length)card.append(el('small','adm-league-tier-start','Стартовая лига'));pyramid.append(card);
-  if(rank<levels.length)pyramid.append(el('div','adm-league-tier-link','↑ 2 напрямую · ↔ 3–4 / 13–14 · ↓ 2 напрямую'));
+  const rank=Number(l),r=officialLeagueSettings(rank,false),next=officialLeagueSettings(rank),card=el('article','adm-league-tier'),heading=el('div','adm-official-tier-head');
+  heading.append(el('strong','',name),el('small','muted',r.teams+' клубов · '+(2*(r.teams-1))+' туров'));if(r.pending)heading.append(el('small','adm-league-tier-start','Настройки на сезон '+(data.season+1)));
+  card.append(heading);const slots=el('div','adm-league-tier-slots');slots.style.setProperty('--league-team-count',r.teams);
+  for(let i=1;i<=r.teams;i++){const cell=el('span','',String(i));cell.dataset.zone=officialZone(i,r);cell.title=i+' место';slots.append(cell);}card.append(slots);
+  const actions=el('div','adm-official-tier-actions');actions.append(btn('Настроить лигу',()=>officialLeagueEditor(rank)),btn('Название',()=>renameLeague(name,{op:'division',level:rank}),true));card.append(actions);
+  if(rank===levels.length)card.append(el('small','adm-league-tier-start','Стартовая лига · 2 клуба заменяются по итогам сезона'));
+  if(r.pending)card.append(el('small','muted','Следующий сезон: '+next.teams+' клубов · туры '+next.firstRound+'–'+next.lastRound));pyramid.append(card);
+  if(rank<levels.length){const lower=officialLeagueSettings(rank+1,false);pyramid.append(el('div','adm-league-tier-link','↑ '+lower.up+' напрямую · ↔ '+lower.playoffs+' стыковых пар · ↓ '+lower.up+' напрямую'));}
  }root.append(pyramid);leagueCareerStartSettings(root,leagues);
  const grid=el('div','adm-products adm-league-grid');if(!leagues.length)adminEmpty(grid,'Лиг пока нет. Создай первую лигу и выбери команды или сгенерируй новые.');
  for(const t of leagues){

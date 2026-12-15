@@ -265,7 +265,9 @@ def main():
         print('Admin database mode: '+str(admin_health.get('mode','unknown'))+'; reason: '+str(admin_health.get('reason','none'))+'; mysql_code: '+str(admin_health.get('mysql_code','none'))+'; configured target matches: '+str(admin_health.get('configuration_target_matches','not reported')))
         if health['mode']=='ready':
             world=json.loads(get('api/world.php?action=release-check', retries=3, timeout=60))
-            if world.get('protocol')!=1 or len(world.get('world',{}).get('clubs',[])) not in (80,96): raise RuntimeError('Shared world verification failed')
+            sizes=world.get('world',{}).get('leagueSizes',{})
+            if isinstance(sizes,dict): sizes=list(sizes.values())
+            if world.get('protocol')!=1 or not sizes or any(not isinstance(n,int) or n<8 or n>20 or n%2 for n in sizes) or len(world.get('world',{}).get('clubs',[]))!=sum(sizes): raise RuntimeError('Shared world verification failed')
             print('PASS read-only shared MySQL world verification:', len(world['world']['clubs']), 'clubs')
         online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
