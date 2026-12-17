@@ -28,3 +28,11 @@ assert.ok(css.includes('min-height:100dvh'));assert.ok(css.includes('--career-un
  assert.ok(removed.includes('route-booting'));
  console.log('PASS signed-in trainer landing links and profile-first career flow');
 }
+
+// Full-page career entry screens share a viewport-relative shell, not modal caps.
+assert.match(css,/\.career-entry-page \.online-main\{box-sizing:border-box;width:96%;max-width:none/);
+assert.match(css,/\.career-entry-page \.career-entry-form\{box-sizing:border-box;width:100%;max-width:none/);
+assert.ok(!css.includes('.career-entry-form[data-entry-kind=contract]{max-width:850px}'));
+assert.ok(!css.includes('.career-entry-form[data-entry-kind=login]{max-width:620px}'));
+assert.ok(fs.readFileSync('public/assets/online.js','utf8').includes("section.dataset.entryKind=entryPage==='create'?'founder':"));
+console.log('PASS fluid founder, login and other career entry screens');
