@@ -195,9 +195,9 @@ function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequ
   kf_board_deal_execute($trial,$id,$deal);
   return [$deal,$p['name'].($deal['loan']?' · аренда на '.$args['term'].' туров':' · выставить на продажу'),$deal['subject']];
  }elseif($action==='academy-hire'){
-  $subject=$args['staff']??null;
-  if(!is_string($subject)||!isset(KF_ACADEMY_STAFF[$subject]))throw new DomainException('Выберите специалиста академии.');
-  $name='Академия · '.KF_ACADEMY_LABELS[$subject];
+  $key=kf_academy_quote($w,$id,$args);
+  $subject='academy-hire:'.$key;
+  return [['action'=>$action,'args'=>$args,'loan'=>false,'subject'=>$subject],'Академия · '.KF_ACADEMY_LABELS[$key].' · '.KF_ACADEMY_STAFF[$key].' KC',$subject];
  }elseif($action==='hotel-buy'){
   $stars=$args['stars']??null;
   if(!is_int($stars)||!isset(kf_hotel_catalog()[$stars]))throw new DomainException('Выберите категорию гостиницы.');
@@ -1807,16 +1807,21 @@ function kf_academy_tick(array &$w,int $now): bool {
  unset($m);kf_live_tick($w,$now,'academyEvent');return $before!==$w['academyEvent'];
 }
 const KF_ACADEMY_LABELS=['red'=>'Красный тренер','green'=>'Зелёный тренер','gold'=>'Золотой тренер','scout'=>'Скаут академии'];
-function kf_academy_hire(array &$w,string $id,array $v): void {
- kf_academy_init($w,$id);$a=&$w['academies'][$id];
+function kf_academy_quote(array $w,string $id,array $v): string {
+ $a=$w['academies'][$id]??[];
   $key=$v['staff']??null;
   if(!is_string($key)||!isset(KF_ACADEMY_STAFF[$key])||isset($a['staff'][$key])||($v['price']??null)!==KF_ACADEMY_STAFF[$key])throw new DomainException('Проверь состав штаба и стоимость найма.');
+ return $key;
+}
+function kf_academy_hire(array &$w,string $id,array $v): void {
+ $key=kf_academy_quote($w,$id,$v);
+ kf_academy_init($w,$id);
  kf_spend($w,$id,KF_ACADEMY_STAFF[$key],'Академия · '.KF_ACADEMY_LABELS[$key]);
- $a['staff'][$key]=true;
+ $w['academies'][$id]['staff'][$key]=true;
 }
 function kf_academy_action(array &$w,string $id,string $uid,array $v): void {
  if(kf_mine($w,$uid)!==$id||($v['club']??null)!==$id)throw new DomainException('Открой академию своего клуба.');
- kf_academy_init($w,$id);$a=&$w['academies'][$id];$op=$v['op']??null;
+ $op=$v['op']??null;
  if($op==='hire'){
   if(!in_array(kf_user_role($w,$id,$uid),['manager','president'],true))throw new DomainException('Специалистов нанимает президент или менеджер.');
   kf_academy_hire($w,$id,$v);return;
@@ -1824,6 +1829,7 @@ function kf_academy_action(array &$w,string $id,string $uid,array $v): void {
 
 
  }
+ kf_academy_init($w,$id);$a=&$w['academies'][$id];
  if(kf_academy_controller($w,$id)!==$uid&&!kf_tactic_editor($w,$id,$uid))throw new DomainException('Нет доступа к академии.');
  foreach($w['academyEvent']['matches']??[] as $m)if(isset($m['live'])&&in_array($id,[$m['home'],$m['away']],true))throw new DomainException('Сначала заверши матч академии.');
  if($op==='tactics'){
