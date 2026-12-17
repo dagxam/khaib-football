@@ -603,7 +603,8 @@ function kf_reserve_players(array $w,string $id): array {
  $extra=count($pool)-KF_MAIN_SQUAD_SIZE;if($extra<=0)return $reserve;
  $xi=array_fill_keys($w['tactics'][$id]['lineup']??[],true);
  $positions=array_count_values(array_column($pool,'position'));
- usort($pool,fn($a,$b)=>(isset($xi[$a['id']])<=>isset($xi[$b['id']]))?:($a['rating']<=>$b['rating'])?:strcmp($a['id'],$b['id']));
+ $overflow=array_fill_keys(array_column(array_slice($pool,KF_MAIN_SQUAD_SIZE),'id'),true);
+ usort($pool,fn($a,$b)=>(isset($xi[$a['id']])<=>isset($xi[$b['id']]))?:(isset($overflow[$b['id']])<=>isset($overflow[$a['id']]))?:($a['rating']<=>$b['rating'])?:strcmp($a['id'],$b['id']));
  foreach($pool as $p){
   $role=$p['position'];if($positions[$role]<=['ВРТ'=>1,'ЗАЩ'=>4,'ПЗ'=>4,'НАП'=>2][$role])continue;
   $reserve[]=$p;$positions[$role]--;if(--$extra===0)break;
@@ -821,7 +822,7 @@ function kf_user_tactics(array &$w,string $id,string $uid,array $v): void {
 function kf_tactic_control(array &$w,string $id,string $uid,array $v): void {
  if(!kf_tactic_editor($w,$id,$uid)||kf_club_live($w,$id))throw new DomainException('Решение принимает президент или менеджер вне матча.');
  $youth=($v['youth']??false)===true;$team=$youth?'youth':'main';$mode=$v['mode']??null;
- if(in_array($mode,['delegate','lock'],true)){if($mode==='lock'&&count($w[$youth?'youthTactics':'tactics'][$id]['lineup']??[])!==11)throw new DomainException('Сначала сохрани состав.');kf_tactic_policy_save($w,$id,$youth,$mode==='lock');return;}
+ if(in_array($mode,['delegate','lock'],true)){kf_tactic_policy_save($w,$id,$youth,$mode==='lock');return;}
  $p=$w['tacticProposals'][$id][$team]??null;$policy=kf_tactic_policy($w,$id,$youth);
  if(!in_array($mode,['approve','reject'],true)||!$p||$p['id']!==($v['id']??null)||$p['status']!=='pending'||$p['owner']!==$policy['owner']||$p['revision']!==$policy['revision']||empty($policy['locked']))throw new DomainException('Предложение устарело.');
  if($mode==='reject'){$w['tacticProposals'][$id][$team]['status']='rejected';return;}

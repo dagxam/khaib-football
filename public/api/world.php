@@ -1047,7 +1047,7 @@ function kf_freeze_club_rosters(array &$w,string $id): void {
  if(!isset($w['rosterOverrides'][$id])||!empty($w['extraPlayers'][$id]))kf_save_roster($w,$id,kf_roster($w,$id));
  if(!isset($w['youthOverrides'][$id]))kf_save_roster($w,$id,kf_youth_roster($w,$id),true);
 }
-function kf_save_roster(array &$w,string $id,array $ps,bool $youth=false): void {$ps=array_map('kf_player_nationality',$ps);if($youth)$w['youthOverrides'][$id]=array_values($ps);else{$w['rosterOverrides'][$id]=array_values($ps);$w['extraPlayers'][$id]=[];if(isset($w['reserveSelection'][$id]))$w['reserveSelection'][$id]=array_values(array_intersect($w['reserveSelection'][$id],array_column($ps,'id')));}}
+function kf_save_roster(array &$w,string $id,array $ps,bool $youth=false): void {$ps=array_map('kf_player_nationality',$ps);if($youth)$w['youthOverrides'][$id]=array_values($ps);else{$w['rosterOverrides'][$id]=array_values($ps);$w['extraPlayers'][$id]=[];if(count($ps)>KF_MAIN_SQUAD_SIZE||isset($w['reserveSelection'][$id]))$w['reserveSelection'][$id]=array_column(kf_reserve_players($w,$id),'id');}}
 function kf_spend(array &$w,string $id,int $amount,string $title): void {$balance=kf_balance($w,$id);if($balance<$amount)throw new DomainException('Недостаточно KC.');$w['wallets'][$id]=$balance-$amount;kf_audit($w,'career-spend',$id,$title,-$amount);}
 function kf_roster_rating(array $p): int {$keys=['ВРТ'=>['keeping','defense'],'ЗАЩ'=>['defense','pace','stamina'],'ПЗ'=>['passing','dribbling','stamina'],'НАП'=>['attack','pace','dribbling']][$p['position']];return (int)round(array_sum(array_map(fn($k)=>$p['skills'][$k],$keys))/count($keys));}
 

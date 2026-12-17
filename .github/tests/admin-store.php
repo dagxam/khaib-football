@@ -43,6 +43,13 @@ foreach([false,true] as $youth){
  ck(kf_tactics_locked($manual,$id,$youth)&&$manual[$youth?'youthTactics':'tactics'][$id]['style']==='attack','manager can set tactics, coach can only propose');
  try{kf_tactic_control($manual,$id,'1003',['youth'=>$youth,'mode'=>'delegate']);throw new RuntimeException('coach unlocked manager tactics');}catch(DomainException $e){}
 }
+foreach(['player-position','reserve-move','youth-promote'] as $action){
+ try{kf_employee_guard($manual,$id,'1003',$action,[]);throw new RuntimeException('coach changed a locked squad');}catch(DomainException $e){}
+}
+foreach([false,true] as $youth)kf_tactic_control($manual,$id,'1002',['mode'=>'delegate','youth'=>$youth]);
+foreach(['player-position','reserve-move','youth-promote'] as $action)kf_employee_guard($manual,$id,'1003',$action,[]);
+kf_user_tactics($manual,$id,'1003',$plan);
+ck($manual['youthTactics'][$id]['style']==='balanced','delegated employee can save tactics');
 echo "PASS hired manager tactical authority and coach lock enforcement\n";
 $b=kf_balance($w,$id);kf_employee_propose($w,$id,'1002','medical',['staff'=>'masseur','mode'=>'hire']);ck(kf_balance($w,$id)===$b,'proposal no charge');$key=array_key_last($w['pendingContracts'][$id]);$w['calendar']['day']=$w['pendingContracts'][$id][$key]['due'];kf_contract_tick($w);kf_contract_sign($w,$id,['id'=>$key,'accept'=>true]);ck(in_array('masseur',$w['medicalStaff'][$id]),'president signs manager proposal');$b=kf_balance($w,$id);$event=['id'=>'employment-test','type'=>'league'];$match=['winner'=>$id];kf_employment_rewards($w,$id,$event,$match);ck(kf_balance($w,$id)===$b-40&&$w['managers']['1002']['wallet']===20*kf_economy($w)['salaryPerKC'],'wages funded by club');kf_employment_rewards($w,$id,$event,$match);ck(kf_balance($w,$id)===$b-40,'no double wages');kf_release_manager($w,'1003');ck(kf_mine($w,'1003')===null&&$w['clubs'][$id]['owner']==='1001'&&kf_mine($w,'1002')===$id,'employee leave independent');$w['wallets'][$id]=0;kf_bankruptcy($w,$id,'1001',['confirm'=>'BANKRUPTCY']);ck(kf_mine($w,'1001')===null&&kf_mine($w,'1002')===null&&!empty($w['clubs'][$id]['bankOwned'])&&count($w['clubs'])===80,'bankruptcy releases staff and keeps slots');try{kf_claim($w,'1004',$id);throw new RuntimeException('bankrupt claim');}catch(DomainException $e){}$old=$w['clubs'][$id]['name'];$w['last']=[];$w['season']++;kf_bank_legacy($w);ck(kf_auto_club($w,$id)&&$w['clubs'][$id]['name']===$old&&count($w['clubs'])===80,'bank management preserves club and calendar slots');echo "PASS multi-account employment, rights, wages, proposals, termination and bankruptcy\n";
 

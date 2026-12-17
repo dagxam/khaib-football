@@ -15,7 +15,7 @@ a.ok(j.includes('function restoredClubHome(target=content)'));a.ok(j.includes('f
 
 a.ok(j.indexOf('const entryPage=')<j.indexOf('if(!entryPage&&!embedded){const header='));console.log('PASS shared header initializes after page mode');
 
-a.ok(j.includes('function openClubTactics(youth=false)'));a.ok(j.includes("dialog.id='store-dialog'"));a.ok(j.includes('clubTacticPositions(formation)'));a.ok(j.includes('b.ondrop=e=>'));a.ok(j.includes("act('tactics',{youth,formation,style:playStyle,press,tempo,lineup:chosen,lock:lock.checked})"));const tacticsCard=j.slice(j.indexOf('function dashboardTactics('),j.indexOf('function restoredClubHome('));a.ok(tacticsCard.includes('openClubTactics(dashboardYouth)'));a.ok(tacticsCard.includes("tactics.setAttribute('role','button')")&&tacticsCard.includes('tactics.onkeydown'));a.ok(tacticsCard.includes('restored-tactics-rating')&&!tacticsCard.includes('restored-power'));a.ok(css.includes('club-tactics-dialog'));console.log('PASS interactive tactical window, drag and drop, server save and mobile layout');
+a.ok(j.includes('function openClubTactics(youth=false)'));a.ok(j.includes("dialog.id='store-dialog'"));a.ok(j.includes('clubTacticPositions(formation)'));a.ok(j.includes('b.ondrop=e=>'));a.ok(j.includes("act('tactics',{youth,formation,style:playStyle,press,tempo,lineup:chosen,lock:!delegate.checked})"));const tacticsCard=j.slice(j.indexOf('function dashboardTactics('),j.indexOf('function restoredClubHome('));a.ok(tacticsCard.includes('openClubTactics(dashboardYouth)'));a.ok(tacticsCard.includes("tactics.setAttribute('role','button')")&&tacticsCard.includes('tactics.onkeydown'));a.ok(tacticsCard.includes('restored-tactics-rating')&&!tacticsCard.includes('restored-power'));a.ok(css.includes('club-tactics-dialog'));console.log('PASS interactive tactical window, drag and drop, server save and mobile layout');
 
 a.ok(j.includes('function openClubOverview(id,youth=false)'));a.ok(j.includes("api('club-overview',{club:id,team:active?'youth':'main'})"));a.ok(j.includes('cell.append(overviewLink(club(r.id),youth))'));a.ok(j.includes("['Результаты U19',true,true]"));a.ok(j.includes('leagueYouth?world.youthTables[level]:world.tables[level]'));a.ok(css.includes('shared-club-overview'));console.log('PASS restored club overview modal, four standings tabs and real shared data');
 
@@ -256,7 +256,7 @@ a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.pay
 
 {for(const feature of ['function scoutHiredCount(','function scoutAvailable(','function reserveMoveButton(','function quickSaleButton(','function contractPlayerCard(','kf-store-sections',"['coach','manager','president']"])a.ok(j.includes(feature),feature);for(const style of ['.kf-store-group','.kf-contract-player','.kf-quick-sale-button','.kf-profile-role-buttons'])a.ok(css.includes(style),style);console.log('PASS career expansion interface and adaptive group styles');}
 
-a.ok(j.includes('kf-awaiting-fixture')&&j.includes('Закрепить состав и тактику')&&j.includes('continue:!live.pause'));
+a.ok(j.includes('kf-awaiting-fixture')&&j.includes('Поручить тренеру состав и тактику')&&j.includes('continue:!live.pause'));
 a.ok(j.includes('scoutHiredCount(t.id)>=2')&&!j.includes('Продажа и аренда пока доступны только для основной команды.'));
 console.log('PASS fixture placeholder, tactics lock, continue and academy interface');
 
