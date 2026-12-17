@@ -541,3 +541,24 @@ kf_xp_init($rw['managers'][$uid]);
 kf_xp_spend($rw['managers'][$uid],['role'=>'president','skill'=>'infrastructure','amount'=>10,'expected'=>0]);
 check($rw['managers'][$uid]['skillAttributes']['president']['infrastructure']===10,'president can spend shared XP on skills');
 echo "PASS multiple scouts, reserve round trip, quick sale gate and independent president development\n";
+
+$demo=$rw;$demo['clubs'][$club]['president']=false;$demo['clubs'][$club]['profession']='coach';
+$demo['clubs'][$club]['coaches']['youth']=['tier'=>'green','enabled'=>true];
+check(kf_youth_controller($demo,$club)===$uid&&!kf_sport_staff($demo,$club,true),'career coach keeps youth authority');
+foreach(['player-position','tactics','train','reserve-move','youth-promote','youth-return'] as $action)kf_employee_guard($demo,$club,$uid,$action,[]);
+$roster=kf_roster($demo,$club);
+while(count($roster)<25){$extra=$roster[4];$extra['id']='overflow-'.count($roster);$extra['number']=80+count($roster)-23;$extra['rating']=15;$roster[]=$extra;}
+kf_save_roster($demo,$club,$roster);$res=kf_reserve_players($demo,$club);
+check(count(kf_active_roster($demo,$club))===23&&count($res)===2,'overflow remains in reserve after manual transfers');
+$swap=kf_active_roster($demo,$club)[4]['id'];kf_reserve_move($demo,$club,$uid,['player'=>$res[0]['id'],'to'=>'main','swap'=>$swap]);
+check(count(kf_active_roster($demo,$club))===23&&in_array($swap,kf_reserve_ids($demo,$club),true)&&!in_array($res[0]['id'],kf_reserve_ids($demo,$club),true),'atomic reserve swap');
+$demo['clubs'][$club]['clubManager']=['tier'=>'red'];foreach(['keeper','reserve'] as $slot)$demo['clubs'][$club]['coaches'][$slot]=['tier'=>'red','enabled'=>true];
+check(kf_staff_growth($demo,$club)===1,'vacancy no bonus');$demo['clubs'][$club]['psychologists']['red']=true;
+check(kf_staff_growth($demo,$club)===2,'full staff doubles development');
+$demo['inventory'][$club]['training']=['player-passing'=>1,'team-session'=>1];
+$ps=kf_youth_roster($demo,$club);$ps[0]['skills']['passing']=20;$ps[0]['potential']=60;kf_save_roster($demo,$club,$ps,true);
+kf_training($demo,$club,['player'=>$ps[0]['id'],'scope'=>'player','skill'=>'passing','payment'=>'inventory','youth'=>true]);
+check(kf_youth_roster($demo,$club)[0]['skills']['passing']===22&&kf_training_inventory($demo,$club)['player-passing']===0,'double gain, one session');
+kf_training($demo,$club,['scope'=>'team','skill'=>'session','payment'=>'inventory','youth'=>true]);
+check($demo['teamChemistry'][$club]['youth'][kf_chemistry_pair($ps[0]['id'],$ps[1]['id'])]===48,'double chemistry');
+echo "PASS career coach, reserve cap and exchange, full staff growth\n";
