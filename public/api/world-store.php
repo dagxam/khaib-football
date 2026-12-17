@@ -139,6 +139,7 @@ function kf_purchase_style(array $w,array $deal): ?string {
 function kf_board_deal_execute(array &$w,string $id,array $deal): string {
  $action=$deal['action'];$args=$deal['args'];$owner=(string)$w['clubs'][$id]['owner'];
  if(kf_club_live($w,$id))throw new DomainException('Сначала заверши текущий матч.');
+ if($action==='academy-hire'){kf_academy_hire($w,$id,$args);return 'Специалист принят в академию.';}
  if($action==='scout-send'){kf_scout_send($w,$owner,$id,$args,time());return 'Скаут отправлен на поиск.';}
  if($action==='scout-sign'){kf_scout_sign($w,$owner,$id,$args);return 'Футболист подписан в U19.';}
  if($action==='player-bonus'){
@@ -172,7 +173,7 @@ function kf_board_deal_execute(array &$w,string $id,array $deal): string {
 }
 function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequest=false): array {
  $action=$v['action']??null;$input=$v['selection']??null;
- $shop=['purchase'=>['product','expectedPrice','candidate','quantity'],'medical'=>['staff','mode','expectedPrice'],'train'=>['mode','scope','skill','expectedPrice','quantity'],'scout-hire'=>['tier','price','quantity'],'scout-send'=>['tier','country','role','price'],'scout-sign'=>['mission','player','price','seasons'],'player-bonus'=>['player','youth','amount']];
+ $shop=['academy-hire'=>['staff','price'],'purchase'=>['product','expectedPrice','candidate','quantity'],'medical'=>['staff','mode','expectedPrice'],'train'=>['mode','scope','skill','expectedPrice','quantity'],'scout-hire'=>['tier','price','quantity'],'scout-send'=>['tier','country','role','price'],'scout-sign'=>['mission','player','price','seasons'],'player-bonus'=>['player','youth','amount']];
  $market=['transfer-request'=>['seller','player','price'],'market-negotiate'=>['seller','player','price'],'prospect-buy'=>['player','price','offer'],
   'market-free-sign'=>['player','price','offer'],'player-rent'=>['seller','player','term','price','offer'],'human-listing-buy'=>['id','price']];
  $options=match($kind){
@@ -193,6 +194,10 @@ function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequ
   $deal=['action'=>$action,'args'=>$args,'loan'=>$args['mode']==='loan','subject'=>'player:'.$player];
   kf_board_deal_execute($trial,$id,$deal);
   return [$deal,$p['name'].($deal['loan']?' · аренда на '.$args['term'].' туров':' · выставить на продажу'),$deal['subject']];
+ }elseif($action==='academy-hire'){
+  $subject=$args['staff']??null;
+  if(!is_string($subject)||!isset(KF_ACADEMY_STAFF[$subject]))throw new DomainException('Выберите специалиста академии.');
+  $name='Академия · '.KF_ACADEMY_LABELS[$subject];
  }elseif($action==='hotel-buy'){
   $stars=$args['stars']??null;
   if(!is_int($stars)||!isset(kf_hotel_catalog()[$stars]))throw new DomainException('Выберите категорию гостиницы.');
@@ -277,7 +282,7 @@ function kf_board_request(array &$w,string $id,string $uid,array $v): string {
  if(!is_string($to)||!is_string($kind)||!isset(kf_board_options($from,$to)[$kind])||!is_string($reason)||strlen($reason)>1200)throw new DomainException('Недопустимый запрос.');
  $day=kf_clock($w);$data=[];$amount=0;$title=kf_board_options($from,$to)[$kind];$detail='';
  $purchase=in_array($kind,['shop','market','scout-shop','business','outgoing-loan','outgoing-sale'],true);$subject=null;
- if($purchase){[$data,$detail,$subject]=kf_board_deal($w,$id,$kind,$v,$from==='coach');if($data['loan']&&$kind==='market')$title='Арендовать футболиста';$title=match($data['action']){'scout-send'=>'Отправить скаута','scout-sign'=>'Подписать футболиста U19','player-bonus'=>'Премировать футболиста',default=>$title};}
+ if($purchase){[$data,$detail,$subject]=kf_board_deal($w,$id,$kind,$v,$from==='coach');if($data['loan']&&$kind==='market')$title='Арендовать футболиста';$title=match($data['action']){'academy-hire'=>'Нанять специалиста академии','scout-send'=>'Отправить скаута','scout-sign'=>'Подписать футболиста U19','player-bonus'=>'Премировать футболиста',default=>$title};}
  elseif($kind==='manager-promotion'){kf_manager_promotion_validate($w,$uid,$id,$v['price']??null);$data=['price'=>KF_MANAGER_PROMOTION_PRICE];$detail=KF_MANAGER_PROMOTION_PRICE.' личных ед. после согласования';}
  elseif($kind==='player'){$pid=$v['player']??null;$mode=$v['market']??null;if(!is_string($pid)||strlen($pid)>150||!is_string($mode))throw new DomainException('Выберите футболиста.');$x=kf_board_player($w,$id,$mode,$pid);$amount=(int)$x['price'];if(($v['price']??null)!==$amount)throw new DomainException('Цена изменилась. Выберите футболиста заново.');$data=['player'=>$pid,'market'=>$mode,'price'=>$amount,'club'=>$x['club'],'marketMode'=>$x['marketMode']];$detail=$x['player']['name'].' · '.$amount.' KC';}
  elseif($kind==='training'){$amount=kf_training_catalog($w)['team-session']['price'];$data=['price'=>$amount];$detail='1 командное занятие · '.$amount.' KC';}
@@ -331,7 +336,7 @@ function kf_board_finish(array &$w,string $id,string $key,bool $accept,string $r
  $q=$w['boardRequests'][$id][$key];if($q['status']!=='pending')throw new DomainException('Запрос уже рассмотрен.');
  if(!$accept){$q['status']='declined';$q['result']=trim($reply)!==''?trim($reply):'Запрос отклонён.';}
  elseif($q['decisionRole']==='manager'&&in_array($q['kind'],['player','training','medical','salary'],true)){$p=kf_board_person($w,$id,'president');$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['due']=kf_clock($w)+1;$q['expires']=kf_clock($w)+7;$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · запрос тренера согласован менеджером. Откройте руководство клуба.');return;}
- elseif($q['decisionRole']==='manager'&&$q['from']!=='president'&&($q['data']['action']??null)!=='scout-send'&&in_array($q['kind'],['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true)&&($p=kf_board_person($w,$id,'president'))['uid']!==null){$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · решение в разделе «Руководство клуба».');return;}
+ elseif($q['decisionRole']==='manager'&&$q['from']!=='president'&&!in_array($q['data']['action']??null,['scout-send','academy-hire'],true)&&in_array($q['kind'],['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true)&&($p=kf_board_person($w,$id,'president'))['uid']!==null){$q['decisionRole']='president';$q['recipient']=$p['identity'];$q['result']='Согласовано менеджером. Передано президенту.';$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$p['uid'],'board-forward-'.$key,'Согласование · '.$q['title'],$q['detail'].' · решение в разделе «Руководство клуба».');return;}
  else{try{$trial=$w;$q['result']=kf_board_apply($trial,$id,$q,$reply);$w=$trial;$q['status']='approved';}catch(DomainException $e){$q['status']='failed';$q['result']=$e->getMessage();}}
  $q['resolvedDay']=kf_clock($w);$w['boardRequests'][$id][$key]=$q;kf_board_mail($w,$id,$q['sender'],'board-result-'.$key,'Ответ руководства · '.$q['title'],$q['result']);kf_audit($w,'board-request',$id,$q['title'].' · '.$q['status']);
 }
@@ -1801,15 +1806,23 @@ function kf_academy_tick(array &$w,int $now): bool {
  foreach($w['academyEvent']['matches'] as &$m)if($m['hg']===null&&!isset($m['live'])&&$now>=$m['readyDeadline'])$m=kf_play_fixture($w,$before,$m);
  unset($m);kf_live_tick($w,$now,'academyEvent');return $before!==$w['academyEvent'];
 }
+const KF_ACADEMY_LABELS=['red'=>'Красный тренер','green'=>'Зелёный тренер','gold'=>'Золотой тренер','scout'=>'Скаут академии'];
+function kf_academy_hire(array &$w,string $id,array $v): void {
+ kf_academy_init($w,$id);$a=&$w['academies'][$id];
+  $key=$v['staff']??null;
+  if(!is_string($key)||!isset(KF_ACADEMY_STAFF[$key])||isset($a['staff'][$key])||($v['price']??null)!==KF_ACADEMY_STAFF[$key])throw new DomainException('Проверь состав штаба и стоимость найма.');
+ kf_spend($w,$id,KF_ACADEMY_STAFF[$key],'Академия · '.KF_ACADEMY_LABELS[$key]);
+ $a['staff'][$key]=true;
+}
 function kf_academy_action(array &$w,string $id,string $uid,array $v): void {
  if(kf_mine($w,$uid)!==$id||($v['club']??null)!==$id)throw new DomainException('Открой академию своего клуба.');
  kf_academy_init($w,$id);$a=&$w['academies'][$id];$op=$v['op']??null;
  if($op==='hire'){
   if(!in_array(kf_user_role($w,$id,$uid),['manager','president'],true))throw new DomainException('Специалистов нанимает президент или менеджер.');
-  $key=$v['staff']??null;
-  if(!is_string($key)||!isset(KF_ACADEMY_STAFF[$key])||isset($a['staff'][$key])||($v['price']??null)!==KF_ACADEMY_STAFF[$key])throw new DomainException('Проверь состав штаба и стоимость найма.');
-  kf_spend($w,$id,KF_ACADEMY_STAFF[$key],'Академия · '.(['red'=>'Красный тренер','green'=>'Зелёный тренер','gold'=>'Золотой тренер','scout'=>'Скаут'][$key]));
-  $a['staff'][$key]=true;return;
+  kf_academy_hire($w,$id,$v);return;
+
+
+
  }
  if(kf_academy_controller($w,$id)!==$uid&&!kf_tactic_editor($w,$id,$uid))throw new DomainException('Нет доступа к академии.');
  foreach($w['academyEvent']['matches']??[] as $m)if(isset($m['live'])&&in_array($id,[$m['home'],$m['away']],true))throw new DomainException('Сначала заверши матч академии.');

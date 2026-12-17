@@ -430,6 +430,15 @@ foreach(['coach'=>$scCoach,'manager'=>$scManager] as $role=>$uid){
  $invite=array_key_last($sc['employmentOffers']);kf_employment_reply($sc,$uid,['id'=>$invite,'accept'=>true]);
 }
 $sc['wallets'][$scClub]=10000;
+$testAc=$sc;$offerAc=['staff'=>'gold','price'=>950,'club'=>$scClub,'op'=>'hire'];
+try{kf_academy_action($testAc,$scClub,$scCoach,$offerAc);throw new RuntimeException('Direct academy hire by coach');}catch(DomainException $ignored){}
+$reqAc=kf_board_request($testAc,$scClub,$scCoach,['to'=>'manager','kind'=>'shop','action'=>'academy-hire','selection'=>$offerAc]);
+check(kf_balance($testAc,$scClub)===10000&&empty($testAc['academies'][$scClub]['staff']['gold']),'No payment before approval');
+kf_board_reply($testAc,$scClub,$scManager,['id'=>$reqAc,'accept'=>true]);
+check(kf_balance($testAc,$scClub)===9050&&!empty($testAc['academies'][$scClub]['staff']['gold']),'Manager approves academy coach once');
+kf_academy_action($testAc,$scClub,$scManager,array_replace($offerAc,['staff'=>'red','price'=>250]));
+check(kf_balance($testAc,$scClub)===8800,'Manager hires directly');
+echo "PASS academy store authorization and payment\n";
 foreach(kf_scout_tiers($sc) as $tier=>$item)kf_scout_hire($sc,$scClub,['tier'=>$tier,'price'=>$item['hire']]);
 $dispatch=function(string $tier,string $country)use($sc): array {
  return ['tier'=>$tier,'country'=>$country,'role'=>'НАП','price'=>kf_scout_fare(kf_scout_tiers($sc)[$tier],kf_scout_region($country),$country)];

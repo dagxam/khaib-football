@@ -806,7 +806,7 @@ body.route-booting .route-loading{display:flex}
    fixed grid tracks do not resize and no text or controls are discarded. */
 .restored-panel-content{display:flow-root;box-sizing:border-box;min-width:0;width:100%}.restored-panel-content>.restored-panel-head{margin-top:0}.restored-panel-content>.button{max-width:100%}.restored-stand-filter>.restored-filter{white-space:nowrap;min-width:0}.restored-stand-filter>.restored-filter select{flex:1;min-width:0}.restored-dashboard .restored-tactics .restored-pitch,.career-work-backdrop .restored-tactics .restored-pitch{height:auto;aspect-ratio:1.65;min-height:0}.restored-dashboard .restored-fixture-sides{padding:clamp(5px,1dvh,12px) 0}.restored-dashboard .restored-fixture-location{margin:clamp(4px,.65dvh,9px) 0}.restored-dashboard .restored-youth-player{padding:clamp(3px,.5dvh,8px) 0}.restored-dashboard .restored-med-row{margin:3px 0;padding:clamp(4px,.55dvh,8px)}
 @media(min-width:1101px){.restored-dashboard .restored-dash-grid .restored-panel.dashboard-fit-active,.restored-workspace .career-work-backdrop .restored-dash-grid .restored-panel.dashboard-fit-active{overflow:hidden;scrollbar-gutter:auto}.restored-dashboard .restored-dash-grid .restored-panel.dashboard-fit-overflow,.restored-workspace .career-work-backdrop .restored-dash-grid .restored-panel.dashboard-fit-overflow{overflow:visible;scrollbar-gutter:auto}.restored-dashboard .restored-dash-grid .restored-panel{padding:clamp(8px,.65vw,18px)}.restored-dashboard .restored-stand-table td,.restored-dashboard .restored-stand-table th{padding-block:clamp(3px,.48dvh,8px)}.restored-dashboard .restored-stand-table .kf-club-crest{width:clamp(15px,1.12vw,25px);height:clamp(15px,1.12vw,25px)}.restored-dashboard .restored-panel-head{padding-bottom:clamp(4px,.55dvh,8px);margin-bottom:clamp(5px,.7dvh,10px)}.restored-dashboard .restored-stand-tabs>.button{min-height:clamp(25px,3dvh,38px)}.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.65;max-height:none}.restored-dashboard .restored-panel-content>.button.secondary{margin-top:4px;padding-block:3px}.restored-dashboard .restored-power{margin-top:5px;padding-block:5px}}
-@media(max-width:1100px){.restored-panel-content{zoom:1!important;width:100%!important}.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.2}}
+@media(max-width:1100px){.restored-panel:not(.dashboard-fit-active)>.restored-panel-content{zoom:1!important;width:100%!important}.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.2}}
 @media(max-width:470px){.restored-dashboard .restored-tactics .restored-pitch{aspect-ratio:1.45}}
 
 /* Shared online rating scale: 0–39 red, 40–64 green, 65–84 silver, 85+ gold. Archived local career remains unchanged. */
@@ -4380,3 +4380,42 @@ body .kf-calendar-pause-dialog {
 .kf-ac-dev progress{width:100%;accent-color:#b3f669;height:.55rem}.kf-ac-dev strong{font-size:.87rem}
 .kf-ac-player{grid-column:1/-1;min-width:0}.kf-ac-player p{padding:0 3%}
 @media(max-width:850px){.restored-team-switch>.restored-team-tabs:has(>button:nth-child(3)){display:grid;width:100%;grid-template-columns:1fr 1.45fr 1fr;gap:1%}.restored-team-switch>.restored-team-tabs>button{min-width:0;padding-inline:1%;font-size:clamp(.68rem,2.85vw,.86rem);white-space:normal}}
+
+.kf-ac-shop{margin-block:1.2%;padding:clamp(10px,1.3%,24px);background:#152c22;border:1px solid #385644;border-radius:12px}
+.kf-ac-shop h3{margin:0}.kf-ac-shop .kf-ac-staff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:clamp(8px,1vw,16px)}
+.kf-ac-shop .kf-ac-staff .kf-ac-hire{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-items:start;gap:10px;padding:14px;white-space:normal;height:auto;line-height:1.4;background:linear-gradient(140deg,#244837,#162e25)}
+.kf-ac-shop .kf-ac-hire span{font-size:1rem}.kf-ac-shop .kf-ac-hire small{font-size:.84rem;font-weight:400}
+.kf-ac-shop .kf-ac-hire b{padding:9px;text-align:center;border-radius:7px;background:#b8f470;color:#172818}
+.kf-ac-shop .kf-ac-hire:disabled b{background:#315442;color:#d4efcf}
+.kf-ac-shop .kf-ac-hire:enabled:is(:hover,:focus-visible){border-color:#b8f470}
+body.restored-dashboard>.online-main{width:100%;max-width:none;box-sizing:border-box;padding:1dvh 1.5% .6dvh;margin:0 auto}
+.restored-dashboard .restored-dash-grid:not(.dashboard-flow-layout){min-height:0;gap:clamp(5px,.75vw,16px);box-sizing:border-box}
+.restored-dashboard .restored-dash-grid.kf-paged{display:grid;grid-template: minmax(0,100%) / minmax(0,100%);align-items:stretch}
+.restored-dashboard .restored-dash-grid.kf-paged>.restored-panel{grid-area:1/1;min-height:0;height:100%;box-sizing:border-box;width:100%;max-width:850px;justify-self:center;overflow:auto;scrollbar-gutter:auto}
+.restored-dashboard .restored-dash-grid.kf-paged>.kf-off-page{display:none!important}
+.kf-dash-pages{display:grid;grid-template-columns:12% 74% 12%;gap:1%;width:min(100%,850px);margin:0 auto .8dvh}
+.kf-dash-pages select,.kf-dash-pages .button{width:100%;min-width:0;min-height:36px;padding:0 4%;text-align:center;font-weight:700;background:#203e30;border:1px solid #496954;color:#dfffc1;border-radius:9px}
+.kf-dash-pages .button{font-size:1.35rem}
+.restored-dashboard .kf-paged .restored-tactics>.restored-panel-content{display:flex;flex-direction:column;height:100%}
+.restored-dashboard .kf-paged .restored-tactics .restored-pitch{flex:1;min-height:205px;width:100%;max-height:100%;aspect-ratio:auto}
+.restored-dashboard .kf-paged .restored-panel-content{box-sizing:border-box}
+.restored-dashboard .kf-ac-staff .kf-ac-hire{white-space:normal;height:auto;line-height:1.25}
+@media(max-width:740px){
+ body.restored-club-session>.shell-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 2%;padding-block:max(4px,env(safe-area-inset-top)) 5px;background:linear-gradient(155deg,#203f2f,#10231c);border-bottom:1px solid #405f4a}
+ #restored-club-header,.restored-club-session #restored-club-header .restored-header-tools{display:contents}
+ #restored-club-header .restored-header-club{grid-area:1/2;width:100%;max-width:100%;min-height:38px;padding:2px 3%;background:#ffffff06}
+ #restored-club-header .restored-header-name{min-width:0}
+ #restored-club-header .restored-header-name :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #restored-club-header .restored-profile-name,#restored-club-header .header-salary-label{display:none}
+ #restored-club-header .restored-header-date,#restored-club-header .restored-header-wallet{min-height:30px;font-size:clamp(10px,2.9vw,13px);padding:0;white-space:nowrap}
+ #restored-club-header .restored-header-nav{grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:0;background:#0b2018;border-radius:10px;padding:2px;box-sizing:border-box}
+ #restored-club-header .restored-header-nav :is(summary,.restored-nav-group),#restored-club-header .restored-header-nav>.button{margin:0;min-width:0}
+ #restored-club-header .restored-header-nav summary,#restored-club-header .restored-header-nav>.button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:44px;padding:2px 0;font-size:clamp(9px,2.36vw,12px);letter-spacing:-.02em;border-radius:8px;line-height:1.15}
+ #restored-club-header .restored-header-nav .store-tile-icon{display:inline-flex;width:16px;height:16px;color:#b8ee93}
+ #restored-club-header .restored-header-nav summary>small{display:none}
+ #restored-club-header .restored-header-nav :is(details[open],.header-active)>summary,#restored-club-header .restored-header-nav>.header-active{background:#335640;color:#c5ff87}
+ #restored-club-header .restored-header-nav details .restored-nav-menu{left:0;right:auto;max-height:58dvh;overflow-y:auto}
+ .restored-dashboard .restored-team-switch{padding:1%;gap:4px;margin-bottom:.7dvh}
+ .restored-dashboard .restored-team-notices:empty{display:none}
+}
+@media(max-width:365px){#restored-club-header .restored-header-nav>.button,#restored-club-header .restored-header-nav summary{font-size:0;gap:0}#restored-club-header .restored-header-nav .store-tile-icon{width:19px;height:19px}}

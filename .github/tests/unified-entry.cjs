@@ -272,3 +272,6 @@ a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes(
 }
 
 a.ok(j.includes("'restored-fixture-label',academy?'Академия · 6–14 лет'"));
+
+a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("['all','staff','academy'].includes(shopGroup)"));
+a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));

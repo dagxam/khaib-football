@@ -373,7 +373,38 @@ function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?
  }
  const scale=dashboardFitScale(apply);return apply(scale);
 }
-function fitDashboardGrid(grid){if(!grid.isConnected)return;const panels=[...grid.querySelectorAll(':scope > .restored-panel')];grid.classList.remove('dashboard-flow-layout');grid.style.removeProperty('height');for(const panel of panels)resetDashboardPanel(panel);if(!matchMedia('(min-width:1101px) and (min-height:600px)').matches||!CSS.supports('zoom','1')){grid.classList.add('dashboard-flow-layout');return;}const main=grid.closest('.online-main'),footer=document.querySelector('.online-footer'),bottom=(footer?.getBoundingClientRect().height||0)+(main?parseFloat(getComputedStyle(main).paddingBottom)||0:0);const top=grid.getBoundingClientRect().top+window.scrollY;const available=Math.floor(window.innerHeight-top-bottom-4);if(available<460){grid.classList.add('dashboard-flow-layout');return;}grid.style.height=available+'px';let fits=true;for(const panel of panels)if(!fitDashboardPanel(panel))fits=false;if(!fits){grid.classList.add('dashboard-flow-layout');grid.style.removeProperty('height');for(const panel of panels)resetDashboardPanel(panel);}}
+let dashboardPage=2;
+function dashboardPages(grid,panels){
+ const bar=node('div','kf-dash-pages'),select=node('select');
+ select.setAttribute('aria-label','Раздел главного экрана');
+ for(const [i,p] of panels.entries()){
+  const opt=node('option','',p.querySelector('h3')?.textContent||String(i+1));opt.value=String(i);select.append(opt);
+ }
+ const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);grid.previousElementSibling?.querySelector('select')?.focus({preventScroll:true});};
+ const prev=button('‹',()=>move(dashboardPage-1),true),next=button('›',()=>move(dashboardPage+1),true);
+ prev.setAttribute('aria-label','Предыдущий раздел');next.setAttribute('aria-label','Следующий раздел');
+ select.onchange=()=>move(Number(select.value));select.value=String(dashboardPage);
+ bar.append(prev,select,next);grid.before(bar);grid.classList.add('kf-paged');
+ panels.forEach((p,i)=>p.classList.toggle('kf-off-page',i!==dashboardPage));
+}
+function fitDashboardGrid(grid){
+ if(!grid.isConnected)return;
+ const panels=[...grid.querySelectorAll(':scope > .restored-panel')];
+ if(grid.previousElementSibling?.matches('.kf-dash-pages'))grid.previousElementSibling.remove();
+ grid.classList.remove('dashboard-flow-layout','kf-paged');grid.style.removeProperty('height');
+ for(const panel of panels){panel.classList.remove('kf-off-page');resetDashboardPanel(panel);}
+ if(!CSS.supports('zoom','1')){grid.classList.add('dashboard-flow-layout');return;}
+ const main=grid.closest('.online-main'),footer=document.querySelector('.online-footer');
+ const bottom=(footer?.getBoundingClientRect().height||0)+(main?parseFloat(getComputedStyle(main).paddingBottom)||0:0)+8;
+ const size=()=>{const offset=Math.ceil(grid.getBoundingClientRect().top+window.scrollY+bottom);grid.style.height='calc(100dvh - '+offset+'px)';};
+ size();
+ if(matchMedia('(min-width:1101px)').matches&&grid.clientHeight>=395&&panels.every(fitDashboardPanel))return;
+ if(grid.closest('.career-work-backdrop')){grid.classList.add('dashboard-flow-layout');return;}
+ for(const p of panels)resetDashboardPanel(p);
+ dashboardPages(grid,panels);size();
+ const p=panels[dashboardPage];
+ if(!fitDashboardPanel(p))p.classList.add('dashboard-fit-overflow');
+}
 function setupDashboardFit(grid){for(const old of dashboardFitPanels)if(!old.isConnected)dashboardFitPanels.delete(old);for(const panel of grid.querySelectorAll(':scope > .restored-panel')){if(panel.firstElementChild?.classList.contains('restored-panel-content'))continue;const inner=node('div','restored-panel-content');inner.append(...panel.childNodes);panel.append(inner);}dashboardFitPanels.add(grid);fitDashboardGrid(grid);if(document.fonts?.ready)document.fonts.ready.then(()=>{if(grid.isConnected)fitDashboardGrid(grid);});}
 let dashboardResizeFrame=0;window.addEventListener('resize',()=>{cancelAnimationFrame(dashboardResizeFrame);dashboardResizeFrame=requestAnimationFrame(()=>{for(const grid of dashboardFitPanels)if(grid.isConnected)fitDashboardGrid(grid);else dashboardFitPanels.delete(grid);});});
 
@@ -833,15 +864,37 @@ function academyStanding(root,own,a){
  if(dashboardResults){
  const rounds=a.rounds.filter(e=>e.matches.length).reverse();dashboardResultPage=Math.max(0,Math.min(dashboardResultPage,rounds.length-1));const e=rounds[dashboardResultPage];if(e){const pager=node('div','dashboard-round-nav'),prev=button('‹',()=>{dashboardResultPage++;render();},true),next=button('›',()=>{dashboardResultPage--;render();},true);prev.disabled=dashboardResultPage>=rounds.length-1;next.disabled=dashboardResultPage===0;prev.setAttribute('aria-label','Предыдущий тур');next.setAttribute('aria-label','Следующий тур');pager.append(prev,node('strong','',e.label),next);root.append(pager);const results=node('div','round-results');for(const m of (league?e.matches:e.matches))results.append(roundResult(m,youth));root.append(results);}else root.append(node('p','muted small','Матчи ещё не сыграны.'));}else{const t=node('table','restored-stand-table'),thead=node('thead'),tr=node('tr');for(const h of ['№','Клуб','И','В','Н','П','М','О'])tr.append(node('th','',h));thead.append(tr);t.append(thead);const tbody=node('tbody');for(const [i,r] of a.rows.entries()){const row=node('tr',r.id===own.id?'own':''),cell=node('td');cell.append(node('span','',club(r.id).name));row.append(node('td','',i+1),cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(v=>node('td','',v)));tbody.append(row);}t.append(tbody);root.append(t);}
 }
-function academyStaff(root,a){
+function academyStaff(root,a,shopView=false){
+ const request=coachBudgetHidden()||!!boardSelection;
  for(const [key,label,days] of [['scout','Скаут академии',8],['red','Красный тренер',8],['green','Зелёный тренер',5],['gold','Золотой тренер',3]]){
-  const price=a.prices[key],hired=a.staff[key],row=button('',async()=>{
-   if(await showGameNotice(label+' · '+price+' КС со счёта клуба. Нанять?',{kind:'confirm',title:'Академия',confirmLabel:'Нанять'}))await act('academy',{op:'hire',club:world.mine,staff:key,price});
+  const price=a.prices[key],hired=a.staff[key],clubId=world.mine;
+  const hint=key==='scout'?'Находит талант каждые 8 дней. Тренеры ускоряют поиск.':'Рост навыков раз в '+days+' дн. при работе без других тренеров.';
+  const row=button('',async()=>{
+   const quote={staff:key,price},to=boardSelection?.to||'manager';
+   const message=label+' · '+price+' КС. '+(request?'Отправить запрос '+(to==='president'?'президенту':'менеджеру')+'? Клуб заплатит после одобрения.':'Нанять за счёт клуба?');
+   if(!await showGameNotice(message,{kind:'confirm',title:'Академия',confirmLabel:request?'Запросить':'Купить'})||world.mine!==clubId)return;
+   if(request){
+    if(await act('board-request',{to,kind:'shop',action:'academy-hire',selection:quote})){boardFilter='outgoing';navigateClub('leadership');}
+   }else await act('academy',{op:'hire',club:clubId,...quote});
   },true);
-  row.title=key==='scout'?'Без тренеров находит одного воспитанника за 8 игровых дней. Тренеры ускоряют поиск.':'Без других тренеров рост навыков раз в '+days+' дн. С тремя тренерами — ежедневно.';row.classList.add('kf-ac-hire',key);row.disabled=!!hired||!a.canHire;
-  row.append(node('span','',label),node('small','',days+' дн.'),node('b','',hired?'В штате':price+' КС'));root.append(row);
+  row.title=hint;row.classList.add('kf-ac-hire',key);row.disabled=!!hired||(!request&&!a.canHire);
+  const cta=hired?'В штате':(request?'Запросить · ':shopView?'Купить · ':'')+price+' КС';
+  row.append(node('span','',label),node('small','',shopView?hint:days+' дн.'),node('b','',cta));root.append(row);
  }
 }
+function academyShop(a){
+ const box=node('section','kf-ac-shop'),cards=node('div','kf-ac-staff');
+ box.append(node('h3','','Академия'),node('p','muted small','С тремя тренерами навыки растут ежедневно. Скаут в таком штабе находит по одному таланту в день, пока есть места.'),cards);
+ academyStaff(cards,a,true);content.append(box);
+}
+
+
+
+
+
+
+
+
 function academyDashboard(grid,own,a){
  academyStanding(dashboardPanel(grid,'Турнирная таблица','trophy','restored-standings'),own,a);
  dashboardTactics(grid,own,world.development,a);
@@ -986,7 +1039,7 @@ function updateClubHeader(){
   const links=choices.filter(([,key])=>key!=='bank'||!coachBudgetHidden());
   const {details,summary,menu}=headerMenuGroup(title);
   details.classList.toggle('header-active',links.some(([,key])=>key===tab)||(title==='Клуб'&&['squad','youth'].includes(tab)));
-  summary.append(tileIcon(icon),node('span','',title),node('small','','⌄'));
+  summary.setAttribute("aria-label",title);summary.title=title;summary.append(tileIcon(icon),node('span','',title),node('small','','⌄'));
   sectionBadge(summary,sections.filter(key=>links.some(link=>link[1]===key)));
   for(const [label,key,youth] of links){
    const b=headerMenuLabel(dashboardAction(label,key,youth??null),label);
@@ -1002,7 +1055,7 @@ function updateClubHeader(){
  }
  for(const [title,key,icon] of [['Трансферы','transfers','compass'],['Скауты','scouts','globe'],['Магазин','shop','gem']]){
   const b=dashboardAction(title,key);
-  b.prepend(tileIcon(icon));
+  b.setAttribute("aria-label",title);b.title=title;b.prepend(tileIcon(icon));
   b.classList.toggle('header-active',tab===key||(key==='transfers'&&tab==='players'));
   b.setAttribute('aria-current',tab===key?'page':'false');
   sectionBadge(b,[key]);
@@ -2088,6 +2141,7 @@ function shop(){
  const toolbar=node('div','store-toolbar'),tabs=node('div','store-categories');
  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Разделы магазина');
  const groups=[['all','Все'],['services','Услуги'],['players','Игроки'],['kits','Комплекты'],['staff','Персонал'],['scouts','Скауты'],['training','Тренировки']];
+ if(world.academy)groups.splice(5,0,['academy','Академия']);
  if(!boardSelection||boardSelection.to==='president')groups.push(['stadiums','Стадионы']);
  for(const [id,label] of groups){
   const b=button(label,()=>{
@@ -2122,6 +2176,8 @@ function shop(){
   else content.append(node('p','muted small','Войди и выбери клуб, чтобы посмотреть доступные стадионы.'));
   return;
  }
+ if(world.academy&&['all','staff','academy'].includes(shopGroup))academyShop(world.academy);
+ if(shopGroup==='academy')return;
  if(shopGroup==='all'||shopGroup==='scouts')scoutShop(content);
  if(shopGroup==='scouts')return;
  if(shopGroup==='all'||shopGroup==='staff'){
