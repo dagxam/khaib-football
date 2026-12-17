@@ -4358,3 +4358,9 @@ body .kf-calendar-pause-dialog {
 .kf-level-effect{margin:12px 0 0;padding:10px;border:1px solid #668653;border-radius:8px;background:#233b26;color:#d7f0bc}
 @media (max-width:900px){.kf-career-header .kf-profile-role-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.kf-role-trigger{min-width:0}.kf-role-trigger .kf-role-copy{min-width:0}.kf-role-trigger .kf-role-arrow{display:none}}
 @media (max-width:620px){.kf-profile-role-buttons,.kf-career-header .kf-profile-role-buttons,.kf-specialty-grid{grid-template-columns:1fr}.kf-store-group .store-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}.kf-store-group .store-tile{min-height:0;padding:9px}.kf-store-group-head{flex-wrap:wrap}.kf-contract-grid,.negotiations-grid{grid-template-columns:1fr}.kf-reserve-row>.kf-squad-move-button{width:100%;margin:0}.kf-contract-player .market-online-identity{align-items:flex-start}}
+
+.restored-next .kf-awaiting-fixture{grid-template-rows:auto 1fr auto;text-align:center}
+.kf-awaiting-center{display:grid;place-content:center;justify-items:center;gap:.55em;min-height:calc(clamp(34px,4.7vw,80px) + 2em);padding:clamp(4px,.9dvh,10px) 0;color:#e2efd9}
+.kf-awaiting-center>*:first-child{width:2em;height:2em;color:#b9f572;font-size:clamp(1.1rem,1.5vw,1.65rem)}
+.club-tactics-settings .kf-tactic-lock{display:flex;align-items:center;gap:4%;padding:3%;border:1px solid #476750;border-radius:.55em;background:#172d22;color:#e3f1df;cursor:pointer;font-size:clamp(.75rem,.78vw,.95rem);line-height:1.25}
+.club-tactics-settings .kf-tactic-lock input{width:1.2em;height:1.2em;min-height:0;flex:none;margin:0;accent-color:#b9f572}

@@ -189,7 +189,7 @@ function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequ
   $player=$args['player']??null;if(!is_string($player)||strlen($player)>150)throw new DomainException('Выберите футболиста из состава.');
   $args['mode']=$kind==='outgoing-loan'?'loan':'sale';
   $args['term']??=10;
-  $p=kf_market_player($w,$id,$player);$trial=$w;
+  $p=kf_outgoing_player($w,$id,$player);$trial=$w;
   $deal=['action'=>$action,'args'=>$args,'loan'=>$args['mode']==='loan','subject'=>'player:'.$player];
   kf_board_deal_execute($trial,$id,$deal);
   return [$deal,$p['name'].($deal['loan']?' · аренда на '.$args['term'].' туров':' · выставить на продажу'),$deal['subject']];
@@ -387,6 +387,8 @@ function kf_coach_paid_action(string $action,array $v): bool {
 }
 function kf_employee_guard(array $w,string $id,string $uid,string $action,array $v): void {
  $role=kf_user_role($w,$id,$uid);
+ if($role==='coach'&&in_array($action,['youth-promote','youth-return'],true)&&kf_tactics_locked($w,$id,$action==='youth-promote'))throw new DomainException('Состав закреплён руководством клуба.');
+ if($action==='tactics'&&kf_tactic_editor($w,$id,$uid))return;
  if($role==='coach'&&kf_coach_paid_action($action,$v))throw new DomainException('Расходы клуба согласует менеджер или президент.');
  if(in_array($role,['president','manager','coach'],true)&&kf_specialist_action($w,$action,$v))return;
  $sport=['ready','live-adjust','tactics','train','youth-promote','youth-return','youth-graduate','reserve-move'];$common=['manager-read','manager-mail-remove','leave','salary-exchange','scout-send','scout-contact','scout-sign','scout-decline'];if(kf_employee($w,$id,$uid)){
@@ -395,7 +397,6 @@ function kf_employee_guard(array $w,string $id,string $uid,string $action,array 
  if($role==='manager'&&in_array($action,['purchase','medical','scout-hire','market-free-sign','prospect-buy','player-rent','human-listing-buy','transfer-request','market-negotiate','outgoing-list','train'],true)&&($action!=='train'||($v['mode']??'')==='buy'))return;
  throw new DomainException('Операция не входит в полномочия твоей должности.');
  }
- if(kf_owner_president($w,$id,$uid)&&$action==='tactics')return;
  if(isset($w['employees'][$id]['coach'])&&in_array($action,$sport,true)&&!($action==='train'&&($v['mode']??'')==='buy'))throw new DomainException('Спортивными решениями управляет нанятый тренер.');
  kf_career_guard($w,$id,$action,$v);
 }
@@ -600,7 +601,7 @@ function kf_reserve_move(array &$w,string $id,string $uid,array $v): void {
  if(($to==='reserve')===$in)throw new DomainException('Футболист уже в выбранной команде.');
  $cfg=$w['tactics'][$id]??[];$line=$cfg['lineup']??[];$starter=array_search($pid,$line,true);
  if($to==='reserve'){
-  if($starter!==false&&kf_tactics_locked($w,$id,false)&&!kf_owner_president($w,$id,$uid))throw new DomainException('Состав утверждён президентом.');
+  if($starter!==false&&kf_tactics_locked($w,$id,false)&&!kf_tactic_editor($w,$id,$uid))throw new DomainException('Состав утверждён президентом.');
   $main=array_values(array_filter($squad,fn($q)=>!in_array($q['id'],$reserve,true)));
   if(!kf_can_sell($main,$p))throw new DomainException('Сохрани в основе не менее 18 футболистов и минимум по позициям.');
   $reserve[]=$pid;
@@ -755,9 +756,12 @@ function kf_coach_catalog(string $team): array {
  return ['red'=>['level'=>1,'name'=>'Тренер Red','price'=>400,'description'=>'Подбирает здоровых игроков, тренирует команду, до 1 замены в перерыве.'],'silver'=>['level'=>2,'name'=>'Тренер Silver','price'=>850,'description'=>'Учитывает усталость, готовит команду и делает до 2 замен.'],'gold'=>['level'=>3,'name'=>'Тренер Gold','price'=>1700,'description'=>'Тактика под соперника, ротация, до 3 замен в перерыве.'],'platinum'=>['level'=>4,'name'=>'Тренер Platinum','price'=>3200,'description'=>'Продвинутый подбор состава, контроль нагрузки, до 5 замен и реакция на счёт.']];
 }
 /* President control is durable, scoped to the current owner and squad. */
+function kf_tactic_editor(array $w,string $id,string $uid): bool {
+ return in_array(kf_user_role($w,$id,$uid),['manager','president'],true);
+}
 function kf_tactic_policy(array $w,string $id,bool $youth): array {
  $team=$youth?'youth':'main';$p=$w['sportPolicies'][$id][$team]??[];
- if(!kf_is_president($w,$id)||($p['owner']??null)!==($w['clubs'][$id]['owner']??null))return ['locked'=>false,'revision'=>0];
+ if(empty($w['clubs'][$id]['owner'])||!in_array(kf_profession($w,$id),['manager','president'],true)||($p['owner']??null)!==($w['clubs'][$id]['owner']??null))return ['locked'=>false,'revision'=>0];
  return $p;
 }
 function kf_tactics_locked(array $w,string $id,bool $youth=false): bool {return !empty(kf_tactic_policy($w,$id,$youth)['locked']);}
@@ -774,24 +778,24 @@ function kf_tactic_propose(array &$w,string $id,bool $youth,array $v,string $sou
  $signature=hash('sha256',json_encode([$policy['revision'],$cfg,$source]));
  if(($old['signature']??null)===$signature||($source==='ai'&&($old['status']??null)==='pending'))return false;
  $ref=bin2hex(random_bytes(12));$w['tacticProposals'][$id][$team]=['id'=>$ref,'owner'=>$policy['owner'],'revision'=>$policy['revision'],'source'=>$source,'status'=>'pending','day'=>kf_clock($w),'signature'=>$signature,'cfg'=>$cfg];
- kf_calendar_mail($w,$id,'tactic-proposal-'.$ref,'Тренер предлагает изменить тактику',($youth?'U19':'Основной состав').' · согласуй изменения в профиле президента.');return true;
+ kf_calendar_mail($w,$id,'tactic-proposal-'.$ref,'Тренер предлагает изменить тактику',($youth?'U19':'Основной состав').' · решение принимает руководство клуба.');return true;
 }
 function kf_user_tactics(array &$w,string $id,string $uid,array $v): void {
  $youth=($v['youth']??false)===true;
- if(kf_owner_president($w,$id,$uid)){kf_set_tactics($w,$id,$v);kf_tactic_policy_save($w,$id,$youth,true);return;}
+ if(kf_tactic_editor($w,$id,$uid)){kf_set_tactics($w,$id,$v);kf_tactic_policy_save($w,$id,$youth,($v['lock']??true)!==false);return;}
  if(kf_tactics_locked($w,$id,$youth)){
-  if(kf_user_role($w,$id,$uid)!=='coach')throw new DomainException('Тактику утвердил президент.');
+  if(kf_user_role($w,$id,$uid)!=='coach')throw new DomainException('Тактика закреплена руководством.');
   if(!kf_tactic_propose($w,$id,$youth,$v,$uid))throw new DomainException('Нет новых изменений для согласования.');
   return;
  }
  kf_set_tactics($w,$id,$v);
 }
 function kf_tactic_control(array &$w,string $id,string $uid,array $v): void {
- if(!kf_owner_president($w,$id,$uid)||kf_club_live($w,$id))throw new DomainException('Решение принимает президент вне матча.');
+ if(!kf_tactic_editor($w,$id,$uid)||kf_club_live($w,$id))throw new DomainException('Решение принимает президент или менеджер вне матча.');
  $youth=($v['youth']??false)===true;$team=$youth?'youth':'main';$mode=$v['mode']??null;
  if(in_array($mode,['delegate','lock'],true)){if($mode==='lock'&&count($w[$youth?'youthTactics':'tactics'][$id]['lineup']??[])!==11)throw new DomainException('Сначала сохрани состав.');kf_tactic_policy_save($w,$id,$youth,$mode==='lock');return;}
  $p=$w['tacticProposals'][$id][$team]??null;$policy=kf_tactic_policy($w,$id,$youth);
- if(!in_array($mode,['approve','reject'],true)||!$p||$p['id']!==($v['id']??null)||$p['status']!=='pending'||$p['owner']!==$uid||$p['revision']!==$policy['revision']||empty($policy['locked']))throw new DomainException('Предложение устарело.');
+ if(!in_array($mode,['approve','reject'],true)||!$p||$p['id']!==($v['id']??null)||$p['status']!=='pending'||$p['owner']!==$policy['owner']||$p['revision']!==$policy['revision']||empty($policy['locked']))throw new DomainException('Предложение устарело.');
  if($mode==='reject'){$w['tacticProposals'][$id][$team]['status']='rejected';return;}
  if($p['source']==='ai'){if(!kf_sport_staff($w,$id,$youth))throw new DomainException('Тренер больше не работает.');}
  elseif(($w['employees'][$id]['coach']['uid']??null)!==$p['source'])throw new DomainException('Тренер больше не работает.');
@@ -819,8 +823,8 @@ function kf_sport_goal_finish(array &$w,array $tables,array $moves): void {
 }
 function kf_sport_control_public(array $w,string $id,string $uid): array {
  $policies=[];foreach(['main'=>false,'youth'=>true] as $team=>$youth){$p=kf_tactic_policy($w,$id,$youth);$policies[$team]=['locked'=>$p['locked'],'revision'=>$p['revision']];}
- $proposals=[];if(kf_owner_president($w,$id,$uid))foreach($w['tacticProposals'][$id]??[] as $team=>$p){if(($p['owner']??null)!==$uid)continue;$proposals[$team]=array_intersect_key($p,array_flip(['id','status','day','cfg']))+['sourceLabel'=>$p['source']==='ai'?'ИИ-тренер':'Главный тренер'];}
- $g=kf_sport_goal($w,$id);if($g)unset($g['owner']);return ['policies'=>$policies,'proposals'=>$proposals,'goal'=>$g,'goals'=>kf_sport_goals()];
+ $proposals=[];if(kf_tactic_editor($w,$id,$uid))foreach($w['tacticProposals'][$id]??[] as $team=>$p){if(($p['owner']??null)!==($w['clubs'][$id]['owner']??null))continue;$proposals[$team]=array_intersect_key($p,array_flip(['id','status','day','cfg']))+['sourceLabel'=>$p['source']==='ai'?'ИИ-тренер':'Главный тренер'];}
+ $g=kf_sport_goal($w,$id);if($g)unset($g['owner']);return ['canEdit'=>kf_tactic_editor($w,$id,$uid),'policies'=>$policies,'proposals'=>$proposals,'goal'=>$g,'goals'=>kf_sport_goals()];
 }
 function kf_task_catalog(): array {return [
  'manager'=>['balanced'=>'Сбалансированное развитие','budget'=>'Экономить бюджет','recruit'=>'Усилить состав','academy'=>'Развивать молодёжь','personnel'=>'Укомплектовать тренерский штаб'],
@@ -1048,7 +1052,7 @@ function kf_contract_execute(array &$w,string $id,string $uid,string $action,arr
  case 'player-rent':kf_rent_player($w,$id,$d);break;
  case 'human-listing-buy':$l=$w['outgoingListings'][$d['id']]??null;if(!$l||!in_array($l['status'],['open','contract'],true))throw new DomainException('Объявление закрыто.');if($l['status']==='contract'){$w['outgoingListings'][$d['id']]['status']='open';$w['outgoingListings'][$d['id']]['dueDay']=max($l['dueDay'],kf_clock($w)+1);}kf_human_listing_buy($w,$id,$d);break;
  case 'accepted-transfer':$o=$w['transferOffers'][$d['id']]??null;if(!$o||$o['buyer']!==$id||!in_array($o['status'],['pending','contract'],true)||($w['clubs'][$o['seller']]['owner']??null)!==$d['sellerOwner'])throw new DomainException('Предложение закрыто.');$w['transferOffers'][$d['id']]['status']='pending';kf_transfer_reply($w,$d['sellerOwner'],['id'=>$d['id'],'accept'=>true]);break;
- case 'outgoing-sale':$l=$w['outgoingListings'][$d['id']]??null;if(!$l||$l['seller']!==$id||!in_array($l['status'],['open','contract'],true)||($w['clubs'][$d['buyer']]['owner']??null)!==null)throw new DomainException('Предложение закрыто.');$w['outgoingListings'][$d['id']]['status']='settling';$p=kf_market_player($w,$id,$l['player']['id']);$base=kf_transfer_quote($p,$w);if($l['mode']==='loan')$base=max(10,(int)ceil($base*$l['term']*.024/5)*5);kf_interest_require($w,$d['buyer'],$p,$id,$d['price'],$base);kf_outgoing_complete($w,$id,$p['id'],$d['buyer'],$l['mode'],$l['term'],$d['price']);$w['outgoingListings'][$d['id']]['status']='completed';$w['outgoingListings'][$d['id']]['winner']=['club'=>$d['buyer'],'price'=>$d['price'],'day'=>kf_clock($w)];break;
+ case 'outgoing-sale':$l=$w['outgoingListings'][$d['id']]??null;if(!$l||$l['seller']!==$id||!in_array($l['status'],['open','contract'],true)||($w['clubs'][$d['buyer']]['owner']??null)!==null)throw new DomainException('Предложение закрыто.');$w['outgoingListings'][$d['id']]['status']='settling';$p=kf_outgoing_player($w,$id,$l['player']['id']);$base=kf_transfer_quote($p,$w);if($l['mode']==='loan')$base=max(10,(int)ceil($base*$l['term']*.024/5)*5);kf_interest_require($w,$d['buyer'],$p,$id,$d['price'],$base);kf_outgoing_complete($w,$id,$p['id'],$d['buyer'],$l['mode'],$l['term'],$d['price']);$w['outgoingListings'][$d['id']]['status']='completed';$w['outgoingListings'][$d['id']]['winner']=['club'=>$d['buyer'],'price'=>$d['price'],'day'=>kf_clock($w)];break;
  default:throw new DomainException('Неизвестный контракт.');
  }
 }
@@ -1056,7 +1060,7 @@ function kf_contract_request(array &$w,string $id,string $action,array $v,bool $
  $uid=$w['clubs'][$id]['owner']??null;if($uid===null)throw new DomainException('Нет владельца клуба.');if(!$approved&&kf_profession($w,$id)==='coach')throw new DomainException('Контракт согласует менеджер клуба.');
  $d=[];$player=null;$name='Контракт';$key='';$kind='hire';
  if($action==='purchase'){$product=$v['product']??null;if(!is_string($product))throw new DomainException('Товар не найден.');$p=$w['shop'][$product]??null;if(!$p)throw new DomainException('Товар не найден.');$d=['product'=>$product,'expectedPrice'=>$v['expectedPrice']??$p['price'],'quantity'=>kf_shop_quantity($p,$v)];$name=$p['name'];$profile=kf_staff_candidate($w,$id,$p,$v['candidate']??null);if($profile!==null){$d['staffProfile']=$profile;$name=$profile['name'].' · '.$p['name'];}$key=$p['type']==='player'?'shop-player:'.$product:'staff:'.$p['type'];$kind=$p['type']==='player'?'buy':'hire';}
- elseif($action==='outgoing-list'){$player=$v['player']??null;if(!is_string($player))throw new DomainException('Нет футболиста.');$d=['player'=>$player,'mode'=>$v['mode']??null,'term'=>$v['term']??10];$name=kf_market_player($w,$id,$player)['name'].' · выставление на рынок';$kind='sell';$key='player:'.$player;}
+ elseif($action==='outgoing-list'){$player=$v['player']??null;if(!is_string($player))throw new DomainException('Нет футболиста.');$d=['player'=>$player,'mode'=>$v['mode']??null,'term'=>$v['term']??10];$name=kf_outgoing_player($w,$id,$player)['name'].' · выставление на рынок';$kind='sell';$key='player:'.$player;}
  elseif($action==='train'){$d=array_intersect_key($v,array_flip(['mode','scope','skill','expectedPrice','quantity','youth']));if(($d['mode']??'')!=='buy')throw new DomainException('Только покупка занятия.');$name='Платное тренировочное занятие';$key='training:'.($d['scope']??'').':'.($d['skill']??'');}
  elseif($action==='medical'){$staff=$v['staff']??null;if(!is_string($staff)||!isset(KF_MEDICS[$staff]))throw new DomainException('Неизвестный специалист.');$d=['staff'=>$staff,'mode'=>$v['mode']??null];$name=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$staff];$key='medical:'.$staff;}
  elseif($action==='scout-hire'){$tier=$v['tier']??null;if(!is_string($tier)||!isset(kf_scout_tiers($w)[$tier]))throw new DomainException('Неизвестный скаут.');$d=['tier'=>$tier,'price'=>$v['price']??null]+array_intersect_key($v,['quantity'=>true]);$name=kf_scout_tiers($w)[$tier]['name'].(isset($v['quantity'])?' × '.$v['quantity']:'');$key='scout:'.$tier;}

@@ -51,7 +51,16 @@ $w=kf_init('development-server');kf_store_init($w);kf_enable_shared_career($w);$
 
 $w=kf_init('transfer-shared');kf_store_init($w);kf_enable_shared_career($w);$a='kf-5-01';$b='kf-5-02';kf_claim($w,'901',$a);kf_claim($w,'902',$b);$p=kf_roster($w,$b)[0];$price=kf_transfer_quote($p);$w['wallets'][$a]=$price+100;kf_transfer_request($w,'901',['seller'=>$b,'player'=>$p['id'],'price'=>$price]);$offer=reset($w['transferOffers']);check(kf_balance($w,$a)===$price+100,'no premature charge');kf_transfer_reply($w,'902',['id'=>$offer['id'],'accept'=>true]);check(in_array($p['id'],array_column(kf_roster($w,$a),'id'),true)&&!in_array($p['id'],array_column(kf_roster($w,$b),'id'),true),'player moved once');check(kf_balance($w,$a)===100&&kf_balance($w,$b)===1000+$price,'atomic finances');echo "PASS shared transfer ownership, seller consent and atomic club finances\n";
 
-$w=kf_init('interactive-shared');kf_store_init($w);kf_enable_shared_career($w);$pair=kf_next($w)['pairs'][0];[$a,$b]=$pair;kf_claim($w,'1001',$a);kf_claim($w,'1002',$b);kf_advance_shared($w,'1001',null,100);$e=$w['event']['id'];kf_ready($w,'1001',$e,'attack',100,'normal');kf_ready($w,'1002',$e,'defense',101,'normal');check(isset($w['event']['matches'][0]['live']),'live kickoff');kf_tick($w,126);check($w['event']['matches'][0]['live']['phase']==='half','server half-time');$line=$w['event']['matches'][0]['live']['lineups'][$a];kf_live_adjust($w,'1001',['event'=>$e,'style'=>'balanced','lineup'=>$line],126);kf_tick($w,171);check($w['event']['matches'][0]['hg']!==null&&isset($w['event']['matches'][0]['report']),'shared final result and report');check($w['round']===1,'one final result');$xp=$w['managers']['1001']['xp'];kf_tick($w,172);check($w['managers']['1001']['xp']===$xp,'no double rewards');echo "PASS live shared match, half-time changes and single reward\n";
+$w=kf_init('interactive-shared');kf_store_init($w);kf_enable_shared_career($w);$pair=kf_next($w)['pairs'][0];[$a,$b]=$pair;kf_claim($w,'1001',$a);kf_claim($w,'1002',$b);kf_advance_shared($w,'1001',null,100);$e=$w['event']['id'];kf_ready($w,'1001',$e,'attack',100,'normal');kf_ready($w,'1002',$e,'defense',101,'normal');check(isset($w['event']['matches'][0]['live']),'live kickoff');kf_tick($w,126);check($w['event']['matches'][0]['live']['phase']==='half','server half-time');$line=$w['event']['matches'][0]['live']['lineups'][$a];kf_live_adjust($w,'1001',['event'=>$e,'style'=>'balanced','lineup'=>$line],126);$solo=$w;$solo['event']['matches'][0]['humans']=[$a];
+$go=['event'=>$e,'style'=>'balanced','lineup'=>$line,'continue'=>true];
+kf_live_adjust($solo,'1001',$go,127);
+$live=$solo['event']['matches'][0]['live'];
+check($live['phase']==='second'&&$live['secondAt']===127&&$live['end']===152&&isset($live['second']),'continue immediately starts a full second half vs AI');
+kf_live_adjust($w,'1001',$go,127);
+check($w['event']['matches'][0]['live']['phase']==='half','other human can finish substitutions');
+kf_live_adjust($w,'1002',['event'=>$e,'style'=>'defense','lineup'=>$w['event']['matches'][0]['live']['lineups'][$b],'continue'=>true],128);
+check($w['event']['matches'][0]['live']['secondAt']===128,'both humans ready');
+kf_tick($w,171);check($w['event']['matches'][0]['hg']!==null&&isset($w['event']['matches'][0]['report']),'shared final result and report');check($w['round']===1,'one final result');$xp=$w['managers']['1001']['xp'];kf_tick($w,172);check($w['managers']['1001']['xp']===$xp,'no double rewards');echo "PASS live shared match, half-time changes and single reward\n";
 
 $w=kf_init('super-seven');kf_store_init($w);kf_enable_shared_career($w);$w['round']=30;$champ='kf-5-01';$w['cup']=[['champion'=>$champ]];$draw=kf_draw($w,'super');$top=array_column(kf_rows($w,1),'id');check($draw['pairs']===[[$top[0],$top[3]],[$top[1],$top[2]]]&&!$draw['byes']&&$draw['label']==='Полуфинал','top four seeded for supercup');echo "PASS shared supercup qualification\n";
 
@@ -491,6 +500,29 @@ check(kf_quick_sale_allowed($rw,$club,$uid)&&kf_manager_negotiation_bonus($rw,$c
 $money=kf_balance($rw,$club);
 kf_quick_sale($rw,$club,$uid,['player'=>$pid,'price'=>$price,'confirm'=>true]);
 check(kf_balance($rw,$club)===$money+$price&&!in_array($pid,array_column(kf_roster($rw,$club),'id'),true)&&isset($rw['releasedScouts'][$pid]),'immediate discounted sale credits once and preserves footballer as free agent');
+$test=$rw;$junior=kf_youth_roster($test,$club);$kid=$junior[0];$kidId=$kid['id'];$senior=kf_roster($test,$club);
+$buyer='kf-5-02';$test['wallets'][$buyer]=100000;
+kf_outgoing_list($test,$club,['player'=>$kidId,'mode'=>'loan','term'=>5]);
+$key=array_key_last($test['outgoingListings']);check($test['outgoingListings'][$key]['youth'],'academy listing');
+$test['outgoingListings'][$key]['status']='settling';
+kf_outgoing_complete($test,$club,$kidId,$buyer,'loan',5,50);
+check(kf_loan_reserved($test,$club,true)===1&&kf_loan_reserved($test,$club)===0&&in_array($kidId,array_column(kf_roster($test,$buyer),'id'),true),'youth loan reserves youth slot');
+$test['playerLoans'][$kidId]['until']=kf_clock($test);kf_return_loans($test);
+check(in_array($kidId,array_column(kf_youth_roster($test,$club),'id'),true)&&kf_roster($test,$club)===$senior,'return to U19');
+$instant=$test;kf_quick_sale($instant,$club,$uid,['player'=>$kidId,'price'=>kf_quick_sale_price($test,$kid),'confirm'=>true]);
+check(count(kf_youth_roster($instant,$club))===count($junior)-1&&kf_roster($instant,$club)===$senior,'youth quick sale');
+kf_outgoing_complete($test,$club,$kidId,$buyer,'sale',10,500);
+check(!in_array($kidId,array_column(kf_youth_roster($test,$club),'id'),true)&&kf_roster($test,$club)===$senior,'sale from academy only');
+$test=$rw;$test['employees'][$club]['coach']=['uid'=>'7777','role'=>'coach'];
+foreach([true,false] as $y){
+ $cfg=['youth'=>$y,'formation'=>'4-4-2','lineup'=>array_slice(array_column($y?$junior:$senior,'id'),0,11),'style'=>'attack','tempo'=>'fast','press'=>'high'];
+ kf_employee_guard($test,$club,$uid,'tactics',$cfg);kf_user_tactics($test,$club,$uid,$cfg);
+ $cfg['style']='defense';kf_user_tactics($test,$club,'7777',$cfg);
+ check(kf_tactics_locked($test,$club,$y)&&$test[$y?'youthTactics':'tactics'][$club]['style']==='attack','coach cannot override manager');
+}
+kf_tactic_control($test,$club,$uid,['mode'=>'delegate','youth'=>true]);
+check(!kf_tactics_locked($test,$club,true)&&kf_tactics_locked($test,$club,false),'independent tactic controls');
+echo "PASS U19 transfers, loan return, manager locks and early second half\n";
 kf_become_president($rw,$club,['price'=>kf_president_price($rw)]);
 check(kf_profile_specialty($rw,$uid,$club)==='president','president profile accessible');
 kf_specialty_award($rw['managers'][$uid],'president',200);
