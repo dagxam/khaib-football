@@ -424,43 +424,6 @@ function graduateNotice(){
 
 const clubStaffTabs=[['medical','Медцентр'],['scouts','Скауты'],['staff','Персонал']];
 let dashboardStaffTab='medical';
-const staffPages={home:0,window:0};
-function staffPageInfo(count,index){
- const total=Math.max(1,Math.ceil(count/3)),page=Math.min(total-1,Math.max(0,index));
- return {page,total,start:page*3,end:page*3+3};
-}
-function staffPager(key,count,refresh){
- const {page,total}=staffPageInfo(count,staffPages[key]);
- staffPages[key]=page;
- const nav=node('nav','kf-personnel-pages');
- nav.setAttribute('aria-label','Страницы персонала');
- const move=step=>{staffPages[key]=page+step;refresh();};
- const prev=button('‹',()=>move(-1),true),next=button('›',()=>move(1),true);
- prev.disabled=page===0;next.disabled=page===total-1;
- prev.setAttribute('aria-label','Предыдущая страница сотрудников');next.setAttribute('aria-label','Следующая страница сотрудников');
- const counter=node('span','',String(page+1)+' / '+total);counter.setAttribute('aria-live','polite');
- nav.append(prev,counter,next);return nav;
-}
-function staffWindowPages(staff){
- const items=[];
- for(const part of [...staff.children]){
-  if(part.matches('h3'))continue;
-  if(part.matches('.manager-overview-grid'))items.push(...part.children);
-  else if(part.matches('.kf-ac-staff')){
-   for(const hire of [...part.querySelectorAll('.kf-ac-hire')]){
-    const card=node('article','manager-card kf-ac-staff');
-    card.append(node('h3','','Академия'),hire);items.push(card);
-   }
-  }else items.push(part);
- }
- const deck=node('div','kf-personnel-deck'),bar=node('div','kf-personnel-bar');
- function draw(){
-  const {start,end}=staffPageInfo(items.length,staffPages.window);
-  bar.replaceChildren(node('strong','',world.store.growth===2?'Полный штат · развитие ×2':'Персонал клуба'),staffPager('window',items.length,draw));
-  deck.replaceChildren(...items.slice(start,end));
- }
- staff.replaceChildren(bar,deck);draw();
-}
 function staffTabBar(active,select,showBadges=false){
  const nav=node('nav','club-staff-tabs');nav.setAttribute('aria-label','Персонал клуба');
  for(const [key,label] of clubStaffTabs){const b=button(label,()=>select(key),key!==active);b.setAttribute('aria-pressed',String(key===active));if(showBadges)sectionBadge(b,[key]);nav.append(b);}
@@ -469,7 +432,7 @@ function staffTabBar(active,select,showBadges=false){
 function dashboardStaff(grid,d,tab=dashboardStaffTab){
  const staff=dashboardPanel(grid,'Персонал клуба','users','restored-medical');
  function redraw(key){const anchor=staff.nextSibling;staff.remove();const replacement=dashboardStaff(grid,d,key);grid.insertBefore(replacement,anchor);setupDashboardFit(grid);}
- const body=node('div','dashboard-staff-body');staff.append(staffTabBar(tab,key=>{dashboardStaffTab=key;staffPages.home=0;redraw(key);}),body);
+ const body=node('div','dashboard-staff-body');staff.append(staffTabBar(tab,key=>{dashboardStaffTab=key;redraw(key);}),body);
  function row(title,note,hired,icon){
   const b=button('',()=>navigateClub(tab),true),info=node('div');
   b.className='restored-med-row '+(hired?'hired':'vacant');
@@ -487,11 +450,10 @@ function dashboardStaff(grid,d,tab=dashboardStaffTab){
   const manager=x.leadership?.people?.find(p=>p.role==='manager'&&!p.acting);
   const people=[['coach','Главный тренер',employment.coach||x.coaches?.main||(x.leadership?.people||[]).find(p=>p.role==='coach'&&!p.acting),'football-pitch'],['youth','Тренер U19',x.coaches?.youth,'seedling'],['keeper','Тренер вратарей',x.coaches?.keeper,'shield-halved'],['manager','Менеджер',employment.manager||x.clubManager||manager,'chess-knight'],['reserve','Тренер резерва',x.coaches?.reserve,'football-pitch'],['psychologist','Психологи',x.psychologists?.gold||x.psychologists?.red?'В штате':null,'heart']];
   const visible=people.filter(([role])=>role!==careerRole());
-  const {start,end}=staffPageInfo(visible.length,staffPages.home);
   const bar=node('div','kf-personnel-bar');
-  bar.append(node('small','',x.growth===2?'Полный штат · развитие ×2':visible.filter(p=>p[2]).length+' / '+visible.length+' в штате'),staffPager('home',visible.length,()=>redraw(tab)));
+  bar.append(node('small','',x.growth===2?'Полный штат · развитие ×2':visible.filter(p=>p[2]).length+' / '+visible.length+' в штате'));
   body.append(bar);body.classList.add('kf-personnel-list');
-  for(const [role,name,person,icon] of visible.slice(start,end))row(name,person?'В штате':'Вакансия',!!person,icon);
+  for(const [role,name,person,icon] of visible)row(name,person?'В штате':'Вакансия',!!person,icon);
  }
  return staff;
 }
@@ -506,7 +468,7 @@ function staffWorkspace(){
    const card=node('article','manager-card');
    card.append(boardIdentity(manager),button('Руководство клуба',()=>navigateClub('leadership'),true));staff.append(card);
   }
-  staffWindowPages(staff);content.append(staff);
+  content.append(staff);
  }
 }
 function stadiumNumber(n){return Number(n||0).toLocaleString('ru-RU');}

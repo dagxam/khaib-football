@@ -276,17 +276,6 @@ a.ok(j.includes("'restored-fixture-label',academy?'Академия · 6–14 л
 a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("['all','staff','academy'].includes(shopGroup)"));
 a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));
 
-{
- const pageInfo=Function(j.slice(j.indexOf('function staffPageInfo('),j.indexOf('function staffPager('))+';return staffPageInfo')();
- for(const count of [3,4,5,6,7,12]){
-  const list=Array.from({length:count},(_,i)=>i),shown=[];
-  for(let i=0;i<Math.ceil(count/3);i++){
-   const {start,end}=pageInfo(count,i);
-   a.ok(end-start===3);shown.push(...list.slice(start,end));
-  }
-  a.deepEqual(shown,list);
- }
- a.equal(pageInfo(5,4).page,1);a.equal(pageInfo(3,-1).page,0);
- a.ok(j.includes('visible.slice(start,end)')&&j.includes('staffWindowPages(staff);content.append(staff)'));
- console.log('PASS three personnel cards per page and stable page bounds');
-}
+a.ok(!j.includes('staffPager(')&&!j.includes('staffWindowPages('));
+a.ok(j.includes('of visible)row(')&&css.includes('.staff-workspace-personnel{display:flex'));
+console.log('PASS continuous club personnel list');
