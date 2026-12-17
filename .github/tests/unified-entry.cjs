@@ -270,3 +270,5 @@ a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes(
  a.equal(academyFixture(world)('club').next.day,8);
  a.ok(j.includes("['Академия','academy',false]"));
 }
+
+a.ok(j.includes("'restored-fixture-label',academy?'Академия · 6–14 лет'"));
