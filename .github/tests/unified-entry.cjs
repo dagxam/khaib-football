@@ -149,7 +149,7 @@ a.ok(j.includes('function personalShop(target)'));a.ok(j.includes('function mail
 const storeApi=fs.readFileSync('public/api/world-store.php','utf8'),paymentLib=fs.readFileSync('public/api/payment-lib.php','utf8');
 a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.paymentTarget='personal'"));a.ok(j.includes("payload.rate=rate"));a.ok(j.includes("if(careerRole()==='coach')personalFunding(panel)"));a.ok(j.includes("if(authenticated&&!boardSelection&&coachBudgetHidden())personalFunding(content)"));a.ok(j.includes("world.store?.canTopUp"));a.ok(css.includes('.kf-personal-shop-hero'));a.ok(css.includes('.kf-personal-funding'));a.ok(storeApi.includes("in_array(kf_user_role($w,$id,$uid),['manager','president'],true)"));a.ok(paymentLib.includes("paid-personal-"));console.log('PASS redesigned personal shop, coach salary top-up and manager/president club top-up');
 
-{a.ok(j.includes("const personalMail=authenticated&&!world.mine&&['inbox','inbox-history'].includes(tab)"));a.ok(j.includes('freeAgentProfile(world.manager,workBackdrop)'));a.ok(j.includes("const closeWorkspace=()=>navigateClub(world.mine?'home':'manager')"));a.ok(j.includes("workWindow.classList.toggle('kf-personal-mail-window',personalMail)"));a.ok(css.includes('.kf-personal-mail-window::backdrop'));console.log('PASS personal inbox native modal, profile backdrop, archive and close route');}
+{a.ok(j.includes("const personalMail=authenticated&&!world.mine&&['inbox','inbox-history'].includes(tab)"));a.ok(j.includes('freeAgentProfile(world.manager,workBackdrop)'));a.ok(j.includes("const closeWorkspace=()=>navigateClub(world.mine?(tab==='academy-match'?'academy':'home'):'manager')"));a.ok(j.includes("workWindow.classList.toggle('kf-personal-mail-window',personalMail)"));a.ok(css.includes('.kf-personal-mail-window::backdrop'));console.log('PASS personal inbox native modal, profile backdrop, archive and close route');}
 
 {a.ok(j.includes('root.dataset.section=freeProfileSection'));a.ok(css.includes('height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden'));a.ok(css.includes('grid-template-rows:auto minmax(0,1fr) auto'));a.ok(css.includes('.kf-profile-panel{min-height:0;overflow:auto'));a.ok(css.includes('@media(max-height:460px)'));console.log('PASS viewport-fitted free career profile with accessible inner overflow');}
 
@@ -261,3 +261,12 @@ a.ok(j.includes('scoutHiredCount(t.id)>=2')&&!j.includes('Продажа и ар
 console.log('PASS fixture placeholder, tactics lock, continue and academy interface');
 
 a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes('trainingGain(p,k)')&&css.includes('.kf-reserve-choice'));
+
+{
+ const academyFixture=Function('world',j.slice(j.indexOf('function academyFixture('),j.indexOf('function academyActions('))+';return academyFixture');
+ const match={home:'club',away:'other',hg:null},world={academyEvent:{matches:[match],day:3},academy:{next:{day:8}},calendar:{day:3}};
+ a.equal(academyFixture(world)('club').next.day,3);
+ world.academyEvent.complete=true;
+ a.equal(academyFixture(world)('club').next.day,8);
+ a.ok(j.includes("['Академия','academy',false]"));
+}

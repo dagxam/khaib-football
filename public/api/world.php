@@ -101,7 +101,7 @@ function kf_roster(array $w,string $id): array {
 }
 function kf_position_rating(array $p,string $role): int {if($p['position']===$role)return (int)$p['rating'];$q=$p;$q['position']=$role;return max(0,min((int)$p['rating'],(int)round(kf_roster_rating($q)*.85)));}
 function kf_reserve_ids(array $w,string $club): array {
- if(($w['simulationTeam']??'main')==='youth')return [];
+ if(in_array($w['simulationTeam']??'main',['youth','academy'],true))return [];
  return array_column(kf_reserve_players($w,$club),'id');
 }
 function kf_active_roster(array $w,string $club): array {

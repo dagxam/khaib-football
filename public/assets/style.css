@@ -4370,3 +4370,13 @@ body .kf-calendar-pause-dialog {
 .club-tactics-dialog .kf-roster-tabs [aria-pressed=true]{background:#b9f572;color:#16251a;border-color:#b9f572}
 .kf-notice-dialog .kf-reserve-choice{display:block;width:100%;max-width:100%;margin-top:4%;padding:3%;color:#eaf7e7;background:#1a3528;border:1px solid #50725d;border-radius:.5em}
 .kf-growth{font-size:.84em;color:#b9f572}
+
+.kf-ac-staff,.kf-ac-dev{display:flex;flex-direction:column;gap:clamp(4px,.45vw,9px);overflow:auto}
+.kf-ac-staff .kf-ac-hire,.kf-ac-player summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3%;align-items:center;width:100%;text-align:left;padding:2% 3%;background:#204335;border:1px solid #416450;border-radius:8px;font-size:clamp(.75rem,.75vw,.94rem);cursor:pointer}
+.kf-ac-staff .kf-ac-hire:disabled{opacity:1;cursor:default}
+.kf-ac-hire span{border-inline-start:4px solid #8cc9eb;padding-inline-start:6%;font-weight:700}
+.kf-ac-hire.red span{border-color:#ff7979}.kf-ac-hire.green span{border-color:#94e985}.kf-ac-hire.gold span{border-color:#ffd465}
+.kf-ac-hire b{color:#f9dd85}.kf-ac-hire small{color:#cfdfd4}
+.kf-ac-dev progress{width:100%;accent-color:#b3f669;height:.55rem}.kf-ac-dev strong{font-size:.87rem}
+.kf-ac-player{grid-column:1/-1;min-width:0}.kf-ac-player p{padding:0 3%}
+@media(max-width:850px){.restored-team-switch>.restored-team-tabs:has(>button:nth-child(3)){display:grid;width:100%;grid-template-columns:1fr 1.45fr 1fr;gap:1%}.restored-team-switch>.restored-team-tabs>button{min-width:0;padding-inline:1%;font-size:clamp(.68rem,2.85vw,.86rem);white-space:normal}}
