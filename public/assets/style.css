@@ -1784,16 +1784,31 @@ body.career-cinematic{--career-unit:min(1vw,1.65dvh);--career-gap:clamp(10px,cal
 /* Fluid onboarding and modal layout: use available viewport dimensions, never scale the
    document with zoom/transform and never clip form controls on short screens. */
 body.career-entry-page{--entry-unit:min(1vw,1.55dvh);--entry-gap:clamp(7px,calc(var(--entry-unit)*.85),16px);--entry-pad:clamp(13px,calc(var(--entry-unit)*1.6),28px);--entry-control:clamp(34px,5.25dvh,48px);display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0}
-.career-entry-page>.shell-header{width:min(94%,1560px);max-width:none;min-height:0;margin:0 auto;padding:clamp(6px,1.05dvh,12px) 0;flex:none}
+.career-entry-page>.shell-header{box-sizing:border-box;width:96%;max-width:none;min-height:0;margin:0 auto;padding:clamp(6px,1.05dvh,12px) 0;flex:none}
 .career-entry-page>.shell-header .brand{gap:9px}
 .career-entry-page>.shell-header .brand img{width:clamp(30px,5dvh,44px);height:clamp(30px,5dvh,44px)}
-.career-entry-page .online-main{box-sizing:border-box;width:min(92%,1450px);max-width:none;display:flex;flex-direction:column;flex:1 0 auto;min-height:0;padding:0 0 clamp(8px,1.3dvh,16px);margin:0 auto}
+.career-entry-page .online-main{box-sizing:border-box;width:96%;max-width:none;display:flex;flex-direction:column;flex:1 0 auto;min-height:0;padding:0 0 clamp(8px,1.3dvh,16px);margin:0 auto}
 .career-entry-page .online-head{flex:none;padding:0 0 clamp(4px,.75dvh,10px);min-height:0}
 .career-entry-page .online-head .tag{font-size:clamp(10px,1.35dvh,12px);padding:4px 9px}
 .career-entry-page #online-content{width:100%;min-width:0;margin:0 auto;box-sizing:border-box;flex:1 0 auto}
-.career-entry-page .career-entry-form{box-sizing:border-box;width:min(100%,1250px);margin:0 auto;padding:var(--entry-pad);border-radius:clamp(12px,1.4vw,20px)}
-.career-entry-page .career-entry-form[data-entry-kind=login]{max-width:620px}
-.career-entry-page .career-entry-form[data-entry-kind=contract]{max-width:850px}
+.career-entry-page .career-entry-form{box-sizing:border-box;width:100%;max-width:none;margin:0 auto;padding:var(--entry-pad);border-radius:clamp(12px,1.4vw,20px)}
+.career-entry-page .career-entry-form[data-entry-kind=founder]{padding:0;background:transparent;border:0;box-shadow:none}
+.career-entry-page .entry-page-heading>div{min-width:0;overflow-wrap:anywhere}
+.career-entry-page .entry-page-heading>.button{flex:none}
+.career-entry-page .career-entry-form .store-form>*{min-width:0}
+.career-entry-page .career-entry-form[data-entry-kind=founder] .creator-design-layout{grid-template-columns:minmax(0,66fr) minmax(0,32fr);gap:2%}
+.career-entry-page .career-entry-form[data-entry-kind=founder] .creator-large-crest{width:min(82%,clamp(145px,22vw,320px))}
+.career-entry-page .career-entry-form[data-entry-kind=founder] .creator-swatches{grid-template-columns:repeat(8,minmax(0,1fr))}
+.career-entry-page .career-entry-form[data-entry-kind=founder] .creator-swatch{aspect-ratio:auto;height:clamp(23px,3.8dvh,38px)}
+@media(min-width:761px){
+ .career-entry-page .career-entry-form[data-entry-kind=login] .entry-credentials-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .career-entry-page .career-entry-form[data-entry-kind=founder] .creator-design-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .career-entry-page .career-entry-form[data-entry-kind=founder] .creator-preview{display:flex;flex-direction:column;align-items:center;text-align:center;position:static;grid-row:1;padding:14px!important}
+ .career-entry-page .career-entry-form[data-entry-kind=founder] .creator-large-crest{width:min(65%,180px)}
+ .career-entry-page .career-entry-form[data-entry-kind=founder] .creator-swatch{max-width:none}
+}
 .career-entry-page .entry-page-heading{margin:0 0 var(--entry-gap);gap:var(--entry-gap)}
 .career-entry-page .entry-page-heading h1{font-size:clamp(23px,calc(var(--entry-unit)*2.65),40px);margin:4px 0 0}
 .career-entry-page .entry-page-heading .eyebrow{font-size:clamp(9px,1.4dvh,12px);margin:0}
@@ -1826,7 +1841,7 @@ body.career-entry-page{--entry-unit:min(1vw,1.55dvh);--entry-gap:clamp(7px,calc(
 .career-entry-page .entry-form-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--entry-gap);align-items:stretch}
 .career-entry-page .entry-form-actions>.button:only-child{grid-column:1/-1}
 .career-entry-page .entry-form-actions .button{min-height:clamp(39px,5.8dvh,50px);font-size:clamp(12px,1.8dvh,15px);white-space:normal;margin:0}
-.career-entry-page .online-footer{box-sizing:border-box;width:min(92%,1450px);max-width:none;flex:none;margin:0 auto;padding:clamp(5px,.8dvh,10px) 0;font-size:11px;line-height:1.25}
+.career-entry-page .online-footer{box-sizing:border-box;width:96%;max-width:none;flex:none;margin:0 auto;padding:clamp(5px,.8dvh,10px) 0;font-size:11px;line-height:1.25}
 .career-entry-page .entry-catalog{box-sizing:border-box;width:100%;padding:var(--entry-pad);gap:var(--entry-gap);min-width:0}
 .career-entry-page .entry-catalog-head h2{font-size:clamp(18px,2.6dvh,30px)}
 .career-entry-page .entry-catalog>p{margin:0;font-size:clamp(11px,1.65dvh,14px)}
@@ -1846,7 +1861,7 @@ body.career-entry-page{--entry-unit:min(1vw,1.55dvh);--entry-gap:clamp(7px,calc(
 @media(min-width:761px) and (max-width:1050px){.career-entry-page .entry-credentials-grid[data-register=true]{grid-template-columns:repeat(2,minmax(0,1fr))}.career-entry-page .entry-credentials-grid[data-register=true]>label:first-child{grid-column:1/-1}}
 @media(max-width:760px){
  .career-entry-page{--entry-gap:10px;--entry-control:44px;--entry-pad:14px}
- .career-entry-page .online-main,.career-entry-page>.shell-header,.career-entry-page .online-footer{width:calc(100% - 24px)}
+ .career-entry-page .online-main,.career-entry-page>.shell-header,.career-entry-page .online-footer{width:96%}
  .career-entry-page .career-entry-form .entry-form-layout{grid-template-columns:minmax(0,1fr);gap:12px}
  .career-entry-page .career-entry-form .entry-profile-preview{display:grid;grid-template-columns:clamp(74px,24vw,110px) minmax(0,1fr);text-align:left;justify-items:start;gap:7px;padding:12px;align-items:center}
  .career-entry-page .entry-profile-preview>.eyebrow{grid-column:1/-1}
