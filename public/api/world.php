@@ -1829,7 +1829,7 @@ function kf_scout_hire(array &$w,string $club,array $v): void {
  if($count+$quantity>100)throw new DomainException('Максимум 100 скаутов одного уровня.');
  $price=$tiers[$id]['hire'];if(($v['price']??null)!==$price)throw new DomainException('Цена найма изменилась.');
  kf_spend($w,$club,$price*$quantity,'Найм скаута · '.$tiers[$id]['name'].' × '.$quantity);$w['scoutStaff'][$club][$id]=$count+$quantity;
- if(kf_scout_full($w,$club))kf_scout_tick($w,time());
+ if(kf_scout_instant($w,$club,$id))kf_scout_tick($w,time());
 }
 function kf_scout_generate(array $w,array $mission): array {
  $tier=kf_scout_tiers($w)[$mission['tier']];$out=[];$count=kf_scout_result_count($w,$mission);if(!empty($mission['chooseTerm'])||kf_scout_full($w,$mission['club']))$count=max(1,$count);
@@ -1852,11 +1852,14 @@ function kf_scout_send(array &$w,string $uid,string $club,array $v,int $now): vo
  if(kf_scout_assigned($w,$club,$tier,$missions)>=kf_scout_count($w,$club,$tier))throw new DomainException('Все скауты этого уровня уже заняты. Найми дополнительных специалистов.');
  if(count(kf_youth_roster($w,$club))+kf_loan_reserved($w,$club,true)>=30)throw new DomainException('В U19 нет свободных мест.');
  kf_spend($w,$club,$fee,'Скаут · '.$config['name'].' · '.$country);$id=bin2hex(random_bytes(12));
- $instant=kf_scout_full($w,$club);$days=$instant?0:$config['minDays']+kf_rand($w['seed'].'|'.$id.'duration',$config['maxDays']-$config['minDays']+1);
+ $instant=kf_scout_instant($w,$club,$tier);$days=$instant?0:$config['minDays']+kf_rand($w['seed'].'|'.$id.'duration',$config['maxDays']-$config['minDays']+1);
  $missions[$id]=['id'=>$id,'club'=>$club,'tier'=>$tier,'country'=>$country,'region'=>$region,'role'=>$role,'fee'=>$fee,'created'=>$now,'startDay'=>$start,'dueDay'=>$start+$days,'status'=>'active','players'=>[],'chooseTerm'=>true];
  while(count($missions)>18){$drop=null;foreach($missions as $key=>$m)if($m['status']!=='active'&&($m['startDay']??null)!==$start&&empty($m['players'])){$drop=$key;break;}if($drop===null)break;unset($missions[$drop]);}
  $w['scoutMissions'][$owner]=$missions;
  if($instant)kf_scout_tick($w,$now);
+}
+function kf_scout_instant(array $w,string $club,string $tier): bool {
+ return kf_scout_count($w,$club,$tier)>=2||kf_scout_full($w,$club);
 }
 function kf_scout_full(array $w,string $club): bool {
  foreach(kf_scout_tiers($w) as $tier=>$config)if(empty($w['scoutStaff'][$club][$tier]))return false;
@@ -1945,7 +1948,7 @@ function kf_scout_tick(array &$w,int $now): bool {
     }
    }continue;
   }
-  if($m['status']!=='active'||(!kf_scout_full($w,$m['club'])&&(isset($m['dueDay'])?$m['dueDay']>kf_clock($w):($m['until']??0)>$now)))continue;
+  if($m['status']!=='active'||(!kf_scout_instant($w,$m['club'],$m['tier'])&&(isset($m['dueDay'])?$m['dueDay']>kf_clock($w):($m['until']??0)>$now)))continue;
   if(kf_mine($w,(string)$uid)!==$m['club']){$w['scoutMissions'][$uid][$key]['status']='cancelled';$changed=true;continue;}
   $players=kf_scout_generate($w,$m);foreach($players as &$x)$x['terms']=!empty($m['chooseTerm'])?['state'=>'new']:kf_scout_terms($w,$m['club'],$x['player'],$x['price']);unset($x);$w['scoutMissions'][$uid][$key]['players']=$players;$w['scoutMissions'][$uid][$key]['status']='ready';$changed=true;
   $names=array_map(fn($x)=>$x['player']['name'].' · '.$x['player']['age'].' лет',$players);

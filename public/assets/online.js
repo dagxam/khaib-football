@@ -2740,7 +2740,7 @@ function scoutFareRange(t,region=null){
  const low=Math.min(...fares),high=Math.max(...fares);
  return low===high?marketMoney(low):low.toLocaleString('ru-RU')+'–'+marketMoney(high);
 }
-function scoutDuration(t){if(world.scoutNetwork?.instant)return 'отчёт сразу';return t.minDays+'–'+t.maxDays+' игр. дн.';}
+function scoutDuration(t){if(world.scoutNetwork?.instant||scoutHiredCount(t.id)>=2)return 'отчёт сразу';return t.minDays+'–'+t.maxDays+' игр. дн.';}
 function scoutProfile(m,x){
  const p=x.player,terms=x.terms||{},state=terms.state||'new';
  const options=(x.contractOptions||[]).filter(o=>!(terms.rejected||[]).includes(o.seasons));
@@ -2785,7 +2785,7 @@ function scoutProfile(m,x){
 function scoutPanel(){
  const data=world.scoutNetwork;if(!world.mine||!data?.tiers){content.append(node('p','muted','Сначала возглавь клуб.'));return;}
  const s=scoutState,root=node('section','scout-network'),intro=node('div','scout-network-head'),title=node('div'),balance=node('div','scout-wallet');
- title.append(node('p','eyebrow','KHAIB / GLOBAL SCOUTING'),node('h2','','Поиск молодых талантов'),node('p','muted small',data.instant?'Все скауты в штате. Отчёт приходит сразу после отправки.':'Выбери специалиста, страну и амплуа. Поиск занимает 2–7 игровых дней. С полным штатом отчёт приходит сразу.'));balance.append(node('small','muted',clubMoneyLabel().toUpperCase()),node('strong','',clubMoneyText()),node('small','muted','U19 · '+world.development.youth.length+'/30'));intro.append(title,balance);root.append(intro);
+ title.append(node('p','eyebrow','KHAIB / GLOBAL SCOUTING'),node('h2','','Поиск молодых талантов'),node('p','muted small',data.instant?'Все скауты в штате. Отчёт приходит сразу после отправки.':'Два скаута одного уровня дают мгновенные отчёты этого уровня. С полным штатом все отчёты приходят сразу.'));balance.append(node('small','muted',clubMoneyLabel().toUpperCase()),node('strong','',clubMoneyText()),node('small','muted','U19 · '+world.development.youth.length+'/30'));intro.append(title,balance);root.append(intro);
  const tiers=node('div','scout-tier-grid'),tierTitle=node('h3','','1. Выбери скаута');root.append(tierTitle,tiers);
  const active=()=>data.missions.filter(m=>m.status==='active');
  const assignedToday=()=>data.missions.filter(m=>m.startDay===data.day);
@@ -2805,7 +2805,7 @@ function scoutPanel(){
    }
    f.append(bill);
    if(request)to=scoutApproverField(f);
-   f.append(node('p','muted small',request?'Вылет оплачивается из бюджета клуба после согласования.':data.instant?'Все три уровня скаутов представлены в штате. Отчёт придёт сразу после оплаты.':'Оплата спишется сразу. Отчёт появится в разделе «Скауты» после возвращения.'));
+   f.append(node('p','muted small',request?'Вылет оплачивается из бюджета клуба после согласования.':(data.instant||scoutHiredCount(t.id)>=2)?'Отчёт придёт сразу после оплаты.':'Оплата спишется сразу. Отчёт появится в разделе «Скауты» после возвращения.'));
   },()=>request?scoutBoardRequest(to.value,'scout-send',selection):act('scout-send',selection),{submit:request?'Отправить заявку':'Отправить за '+marketMoney(price)});
  });
  function update(){

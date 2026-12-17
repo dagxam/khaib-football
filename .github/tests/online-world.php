@@ -482,7 +482,17 @@ foreach([['basic','BR'],['basic','JP'],['pro','NO']] as [$tier,$country]){
  kf_scout_send($rw,$uid,$club,['tier'=>$tier,'country'=>$country,'role'=>'НАП','price'=>$fee],1000);
 }
 $network=kf_scout_public($rw,$uid);
-check(count($network['missions'])===3&&$network['hiredCounts']['basic']===2&&count(array_filter($network['missions'],fn($m)=>$m['status']==='active'))===3,'two same-tier scouts and another tier run concurrently');
+check(count($network['missions'])===3&&$network['hiredCounts']['basic']===2&&count(array_filter($network['missions'],fn($m)=>$m['tier']==='basic'&&$m['status']==='ready'&&$m['dueDay']===$m['startDay']))===2&&count(array_filter($network['missions'],fn($m)=>$m['tier']==='pro'&&$m['status']==='active'))===1,'paired basic scouts report immediately, lone pro still travelling');
+foreach(['basic','pro','elite'] as $tier){
+ $pairTest=$rw;$pairTest['scoutStaff'][$club]=[$tier=>1];$pairTest['scoutMissions']=[];
+ $trip=['tier'=>$tier,'country'=>'BR','role'=>'','price'=>kf_scout_fare($tiers[$tier],kf_scout_region('BR'),'BR')];
+ kf_scout_send($pairTest,$uid,$club,$trip,1000);
+ check(kf_scout_public($pairTest,$uid)['missions'][0]['status']==='active','single scout travels');
+ kf_scout_hire($pairTest,$club,['tier'=>$tier,'quantity'=>1,'price'=>$tiers[$tier]['hire']]);
+ kf_scout_send($pairTest,$uid,$club,$trip,1001);
+ check(array_column(kf_scout_public($pairTest,$uid)['missions'],'status')===['ready','ready'],'second scout completes current and new missions');
+}
+echo "PASS paired scouts at all three tiers and isolated timers\n";
 $before=$rw;try{kf_scout_send($rw,$uid,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>kf_scout_fare($tiers['basic'],kf_scout_region('BR'),'BR')],1001);throw new RuntimeException('overbooking accepted');}catch(DomainException $e){}
 check($before===$rw,'unavailable scouts are not charged');
 $players=kf_roster($rw,$club);$p=current(array_filter($players,fn($p)=>kf_can_sell($players,$p)));
