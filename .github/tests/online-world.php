@@ -458,3 +458,44 @@ check(kf_profile_specialty($viewWorld,$viewer,null)==='coach','Free former manag
 kf_claim($viewWorld,'7752',$profileClub,'manager');kf_release_manager($viewWorld,'7752');
 check(kf_profile_specialty($viewWorld,'7752',null)===null,'Free career without coaching leaves both specialty choices locked');
 echo "PASS career profile access follows current role and actual coaching history\n";
+
+ 
+// Career staffing and role progression: legacy booleans, concurrent missions and reversible reserve.
+$rw=kf_init('career-expansion');kf_store_init($rw);kf_enable_shared_career($rw);
+$club='kf-5-01';$uid='9901';kf_claim($rw,$uid,$club,'manager');$rw['wallets'][$club]=100000;
+$tiers=kf_scout_tiers($rw);$rw['scoutStaff'][$club]['basic']=true;
+$money=kf_balance($rw,$club);
+kf_scout_hire($rw,$club,['tier'=>'basic','price'=>$tiers['basic']['hire'],'quantity'=>1]);
+check(kf_scout_count($rw,$club,'basic')===2&&kf_balance($rw,$club)===$money-$tiers['basic']['hire'],'legacy scout count extends without overwriting');
+kf_scout_hire($rw,$club,['tier'=>'pro','price'=>$tiers['pro']['hire']]);
+foreach([['basic','BR'],['basic','JP'],['pro','NO']] as [$tier,$country]){
+ $fee=kf_scout_fare($tiers[$tier],kf_scout_region($country),$country);
+ kf_scout_send($rw,$uid,$club,['tier'=>$tier,'country'=>$country,'role'=>'НАП','price'=>$fee],1000);
+}
+$network=kf_scout_public($rw,$uid);
+check(count($network['missions'])===3&&$network['hiredCounts']['basic']===2&&count(array_filter($network['missions'],fn($m)=>$m['status']==='active'))===3,'two same-tier scouts and another tier run concurrently');
+$before=$rw;try{kf_scout_send($rw,$uid,$club,['tier'=>'basic','country'=>'BR','role'=>'','price'=>kf_scout_fare($tiers['basic'],kf_scout_region('BR'),'BR')],1001);throw new RuntimeException('overbooking accepted');}catch(DomainException $e){}
+check($before===$rw,'unavailable scouts are not charged');
+$players=kf_roster($rw,$club);$p=current(array_filter($players,fn($p)=>kf_can_sell($players,$p)));
+check(is_array($p),'transferable footballer');$pid=$p['id'];
+kf_reserve_move($rw,$club,$uid,['player'=>$pid,'to'=>'reserve']);
+check(in_array($pid,kf_reserve_ids($rw,$club),true)&&!in_array($pid,array_column(kf_active_roster($rw,$club),'id'),true)&&count(kf_roster($rw,$club))===count($players),'reserve is a separate designation without deleting a player');
+check(!in_array($pid,array_column(array_filter(kf_lineup_slots($rw,$club)['players']),'id'),true),'manual reserve excluded from lineup');
+kf_reserve_move($rw,$club,$uid,['player'=>$pid,'to'=>'main']);
+check(!in_array($pid,kf_reserve_ids($rw,$club),true)&&kf_roster($rw,$club)===$players,'return keeps full roster and identity');
+$price=kf_quick_sale_price($rw,$p);$before=$rw;
+try{kf_quick_sale($rw,$club,$uid,['player'=>$pid,'price'=>$price,'confirm'=>true]);throw new RuntimeException('level-one quick sale accepted');}catch(DomainException $e){}
+check($rw===$before,'locked quick sale does not mutate');
+kf_specialty_award($rw['managers'][$uid],'manager',100);
+check(kf_quick_sale_allowed($rw,$club,$uid)&&kf_manager_negotiation_bonus($rw,$club)===2,'manager level two unlocks quick sale and negotiation bonus');
+$money=kf_balance($rw,$club);
+kf_quick_sale($rw,$club,$uid,['player'=>$pid,'price'=>$price,'confirm'=>true]);
+check(kf_balance($rw,$club)===$money+$price&&!in_array($pid,array_column(kf_roster($rw,$club),'id'),true)&&isset($rw['releasedScouts'][$pid]),'immediate discounted sale credits once and preserves footballer as free agent');
+kf_become_president($rw,$club,['price'=>kf_president_price($rw)]);
+check(kf_profile_specialty($rw,$uid,$club)==='president','president profile accessible');
+kf_specialty_award($rw['managers'][$uid],'president',200);
+check(kf_specialty_level($rw['managers'][$uid],'president')===3&&kf_specialty_level($rw['managers'][$uid],'manager')===2&&kf_president_income($rw,$club,1000)===1040,'independent president XP and proportional object income');
+kf_xp_init($rw['managers'][$uid]);
+kf_xp_spend($rw['managers'][$uid],['role'=>'president','skill'=>'infrastructure','amount'=>10,'expected'=>0]);
+check($rw['managers'][$uid]['skillAttributes']['president']['infrastructure']===10,'president can spend shared XP on skills');
+echo "PASS multiple scouts, reserve round trip, quick sale gate and independent president development\n";

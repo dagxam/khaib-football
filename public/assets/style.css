@@ -4320,3 +4320,41 @@ body .kf-calendar-pause-dialog {
 .adm-official-tier-head{display:grid;gap:4px;min-width:0}.adm-official-tier-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .kf-league-place[data-zone=retire]{box-shadow:inset 4px 0 #f1828f;color:#ffb4bc;background:#58323b55}
 @media(max-width:700px){.adm-league-tier-slots{grid-template-columns:repeat(8,minmax(0,1fr))}.adm-league-designer .adm-official-transitions{grid-row:auto}.adm-official-identity,.adm-official-rewards{height:auto}.adm-official-tier-actions .button{flex:1}}
+
+/* Fluid shop collections, contract cards, reserve actions and role levels. */
+.kf-store-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,1.35vw,22px);width:100%;margin:12px 0}
+.kf-store-group,.store-scouts,.kf-med-shop{box-sizing:border-box;min-width:0;width:100%;border:1px solid #3c6348;border-radius:12px;background:linear-gradient(125deg,#20352a,#15271e);padding:clamp(10px,1.4vw,20px);margin:12px 0;display:grid;gap:12px}
+.kf-store-sections>.kf-store-group{margin:0}
+.kf-store-group-head{display:flex;align-items:center;gap:10px;border-bottom:1px solid #436048;padding-bottom:10px}
+.kf-store-group-head h3{margin:0;flex:1}
+.kf-store-group-head .store-tile-icon{flex:none}
+.kf-store-group .store-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));align-items:stretch;gap:clamp(8px,1vw,16px);width:100%}
+.kf-store-group .store-tile{min-width:0;display:flex;flex-direction:column;gap:8px;min-height:145px;border-radius:9px;padding:12px;background:#1a2e23;transition:border-color .15s,background .15s}
+.kf-store-group .store-tile:hover{border-color:#9bd273;background:#233c2c}
+.kf-store-group .store-tile-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:auto}
+.kf-store-group .store-title,.kf-store-group .store-description{overflow-wrap:anywhere}
+.kf-store-group .store-tile-footer .button{min-height:38px}
+.store-scout-grid{gap:clamp(8px,1vw,15px)}
+.store-scout-card .scout-count-label,.scout-dispatch .scout-count-label{color:#d2f6aa;font-weight:700}
+.kf-contract-grid,.negotiations-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:stretch;gap:12px}
+.kf-contract-card{display:flex;flex-direction:column;gap:10px;min-width:0;text-align:left;border-radius:10px;padding:12px}
+.kf-contract-card .staff-approval-actions{margin-top:auto;flex-wrap:wrap}
+.kf-contract-player{display:grid;gap:8px;border:1px solid #54725a;border-radius:9px;padding:10px;min-width:0;background:linear-gradient(120deg,#223d2c,#17291f)}
+.kf-contract-player .market-online-identity{display:flex;gap:10px;align-items:center;min-width:0}
+.kf-contract-player .market-online-identity>div{min-width:0;display:grid;gap:4px}
+.kf-contract-player .market-online-rating{flex:none}
+.kf-contract-player .player-national-name{overflow-wrap:anywhere}
+.kf-contract-player-metrics{display:flex;align-items:center;justify-content:space-between;padding-top:7px;border-top:1px solid #425e49;color:#ccded0}
+.kf-contract-player .kf-contract-skills summary{cursor:pointer;padding:7px;color:#ceefaa}
+.kf-contract-player .kf-contract-skills .market-online-skills{margin-top:7px}
+.kf-reserve-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kf-reserve-row>.kf-squad-move-button{margin-left:auto;max-width:100%}
+.kf-quick-sale-button.button{color:#ffcbab;border-color:#a66a45;background:#4d3023}
+.kf-quick-sale-button.button:hover{background:#69412d;border-color:#edb185}
+.kf-role-trigger[data-specialty=president] .store-tile-icon,.kf-specialty-card[data-role=president] .store-tile-icon{color:#f7d88e;background:#574724}
+.kf-profile-role-buttons,.kf-specialty-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kf-role-trigger .kf-role-level{min-width:0;flex:none}
+.kf-role-trigger .kf-role-level small{font-size:clamp(8px,.72vw,11px)}
+.kf-level-effect{margin:12px 0 0;padding:10px;border:1px solid #668653;border-radius:8px;background:#233b26;color:#d7f0bc}
+@media (max-width:900px){.kf-career-header .kf-profile-role-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.kf-role-trigger{min-width:0}.kf-role-trigger .kf-role-copy{min-width:0}.kf-role-trigger .kf-role-arrow{display:none}}
+@media (max-width:620px){.kf-profile-role-buttons,.kf-career-header .kf-profile-role-buttons,.kf-specialty-grid{grid-template-columns:1fr}.kf-store-group .store-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}.kf-store-group .store-tile{min-height:0;padding:9px}.kf-store-group-head{flex-wrap:wrap}.kf-contract-grid,.negotiations-grid{grid-template-columns:1fr}.kf-reserve-row>.kf-squad-move-button{width:100%;margin:0}.kf-contract-player .market-online-identity{align-items:flex-start}}
