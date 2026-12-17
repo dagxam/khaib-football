@@ -169,7 +169,9 @@ $before=kf_balance($w,$id);kf_stadium_buy($w,$uid,['capacity'=>7000,'price'=>$pr
 ck(kf_stadium_capacity($w,$id)===7000&&kf_balance($w,$id)===$before-$prices[7000],'stadium upgrade paid once');
 $rival='kf-5-02';$e=['id'=>'test-gate','type'=>'league','scheduled'=>true,'matches'=>[['home'=>$id,'away'=>$rival]]];
 $estimate=kf_stadium_attendance($w,$id,kf_rows($w,5));
+$personalBefore=array_column($w['managers'],'wallet');$gateBefore=kf_finance_summary($w,$id)['income']['tickets']??0;
 $before=kf_balance($w,$id);kf_stadium_settle($w,$e);kf_stadium_settle($w,$e);
+ck(array_column($w['managers'],'wallet')===$personalBefore&&kf_finance_summary($w,$id)['income']['tickets']===$gateBefore+$estimate['income'],'ticket revenue belongs only to club');
 ck(kf_balance($w,$id)===$before+$estimate['income']&&$w['stadiums'][$id]['last']['attendance']<=$estimate['capacity'],'one home gate payment per match');
 $before=$w;$e['id']='test-friendly-gate';$e['friendly']=true;kf_stadium_settle($w,$e);ck($before===$w,'friendlies cannot farm ticket sales');
 $winning=$w;$losing=$w;
@@ -345,7 +347,9 @@ foreach(kf_hotel_catalog() as $tier=>[$value,$yield]){
   $quote=kf_hotel_public($w,$id,$owner)['catalog'][$tier-1];
   kf_hotel_buy($w,$owner,['stars'=>$tier,'price'=>$quote['price']]);
  }
- $w['calendar']['day']=++$day;$cash=kf_balance($w,$id);kf_hotel_day($w);kf_hotel_day($w);
+ $w['calendar']['day']=++$day;$personalBefore=array_column($w['managers'],'wallet');$hotelBefore=kf_finance_summary($w,$id)['income']['hotel']??0;
+ $cash=kf_balance($w,$id);kf_hotel_day($w);kf_hotel_day($w);
+ ck(array_column($w['managers'],'wallet')===$personalBefore&&kf_finance_summary($w,$id)['income']['hotel']===$hotelBefore+$yield,'hotel revenue belongs only to club');
  ck(kf_balance($w,$id)===$cash+$yield,'one hotel payment per game day');
  ck(kf_balance($w,$id)===$before-$value+$w['hotels'][$id]['total'],'only upgrade difference charged');
 }

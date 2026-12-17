@@ -439,7 +439,7 @@ function stadiumOccupancy(current,caption){
  top.append(node('span','',caption),node('strong','',stadiumNumber(current.attendance)+' / '+stadiumNumber(current.capacity)));
  line.setAttribute('role','meter');line.setAttribute('aria-label',caption);line.setAttribute('aria-valuemin','0');line.setAttribute('aria-valuemax','100');line.setAttribute('aria-valuenow',String(current.fill));
  fill.style.width=current.fill+'%';line.append(fill);
- visual.append(top,line,node('small','muted',current.fill+'% · '+marketMoney(current.income)+' с билетов'));
+ visual.append(top,line,node('small','muted',current.fill+'% · '+(current.event?'На счёт клуба +'+marketMoney(current.income):'Прогноз '+marketMoney(current.income))));
  return visual;
 }
 function dashboardStadium(grid){
@@ -449,7 +449,7 @@ function dashboardStadium(grid){
  const hero=node('div','stadium-dashboard-hero');
  hero.append(stadiumIcon(s.capacity),node('strong','',stadiumNumber(s.capacity)),node('span','muted small','мест на стадионе'));
  box.append(hero,stadiumOccupancy(s,'Прогноз посещаемости'));
- if(s.last)box.append(node('small','muted','Последний домашний матч · '+stadiumNumber(s.last.attendance)+' зрителей'));
+ if(s.last)box.append(node('small','muted','Последний матч дома · на счёт клуба +'+marketMoney(s.last.income)));
 }
 function financeTitle(){return coachBudgetHidden()?'Личные финансы':'Финансы клуба';}
 function businessTabs(active){
@@ -534,7 +534,7 @@ function hotelPanel(){
  businessTabs('hotel');boardSelectionNotice();
  const h=world.hotel;if(!h){content.append(node('p','muted','Сначала выбери клуб.'));return;}
  const panel=node('section','hotel-office'),head=node('header','hotel-summary');
- const summary=[[h.stars?'Гостиница клуба':'Бизнес клуба',h.stars?'★'.repeat(h.stars):'Нет гостиницы'],['Доход за день',marketMoney(h.daily)],['Заработано',marketMoney(h.total)],[clubMoneyLabel(),clubMoneyText()]];
+ const summary=[[h.stars?'Гостиница клуба':'Бизнес клуба',h.stars?'★'.repeat(h.stars):'Нет гостиницы'],['Клубу за день',marketMoney(h.daily)],['Зачислено клубу',marketMoney(h.total)],[clubMoneyLabel(),clubMoneyText()]];
  for(const [label,value] of summary){const item=node('div');item.append(node('small','muted',label),node('strong','',value));head.append(item);}
  const grid=node('div','hotel-catalog');
  for(const o of h.catalog){
@@ -556,7 +556,7 @@ function hotelPanel(){
   }else card.append(node('span','hotel-status',current?'В собственности':'Ниже текущей'));
   grid.append(card);
  }
- panel.append(head,grid,node('p','muted small','В клубе одна гостиница. При улучшении оплачивается разница в цене. Новый доход поступает в бюджет со следующего игрового дня.'));
+ panel.append(head,grid,node('p','muted small','В клубе одна гостиница. При улучшении оплачивается разница в цене. Доход поступает на счёт клуба со следующего игрового дня.'));
  content.append(panel);
 }
 function hotelPurchase(h,o,request){
@@ -590,7 +590,7 @@ function stadiumPanel(){
   attendance.append(sheet);
  }
  panel.append(hero,attendance,node('p','muted small','Посещаемость зависит от места в таблице, результатов пяти последних матчей и звёзд в составе.'));
- if(s.total)panel.append(node('p','', 'Всего заработано '+marketMoney(s.total)));
+ if(s.total)panel.append(node('p','', 'На счёт клуба за билеты · '+marketMoney(s.total)));
  panel.append(node('h3','','Вместимость стадиона'),stadiumCards(s));content.append(panel);
 }
 function stadiumCards(s){
