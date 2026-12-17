@@ -562,3 +562,28 @@ check(kf_youth_roster($demo,$club)[0]['skills']['passing']===22&&kf_training_inv
 kf_training($demo,$club,['scope'=>'team','skill'=>'session','payment'=>'inventory','youth'=>true]);
 check($demo['teamChemistry'][$club]['youth'][kf_chemistry_pair($ps[0]['id'],$ps[1]['id'])]===48,'double chemistry');
 echo "PASS career coach, reserve cap and exchange, full staff growth\n";
+
+$ac=kf_init('academy-check');kf_store_init($ac);kf_enable_shared_career($ac);$id='kf-5-01';$other='kf-5-02';$uid='51234';
+kf_claim($ac,$uid,$id,'manager');$ac['clubs'][$id]['president']=true;$ac['academyNations'][$uid]='BR';$ac['wallets'][$id]=20000;
+$ac['calendar']=kf_calendar_state($ac);$senior=kf_roster($ac,$id);$u19=kf_youth_roster($ac,$id);kf_academy_init($ac,$id);
+$kids=$ac['academies'][$id]['players'];
+check(count($kids)===18&&array_unique(array_column($kids,'country'))===['BR']&&min(array_column($kids,'age'))>=6&&max(array_column($kids,'age'))<=14,'academy national roster');
+foreach(KF_ACADEMY_STAFF as $slot=>$cost){
+ $hire=['op'=>'hire','club'=>$id,'staff'=>$slot,'price'=>$cost];kf_academy_action($ac,$id,$uid,$hire);
+ $cash=kf_balance($ac,$id);try{kf_academy_action($ac,$id,$uid,$hire);throw new RuntimeException('duplicate staff');}catch(DomainException $ex){}
+ check($cash===kf_balance($ac,$id),'idempotent staff hire');
+}
+check(kf_academy_pace(['red'=>true])['growth']>kf_academy_pace(['green'=>true])['growth']&&kf_academy_pace(['green'=>true])['growth']>kf_academy_pace(['gold'=>true])['growth'],'coach speed tiers');
+$ac['calendar']['day']++;kf_academy_day($ac);kf_academy_day($ac);
+$ap=kf_academy_public($ac,$id,$uid);
+check(count($ap['players'])===19&&$ap['players'][18]['potential']>=86&&$ap['players'][18]['country']==='BR'&&$ap['players'][0]['skills']!==$kids[0]['skills'],'one day, one local talent and one development session');
+kf_academy_action($ac,$id,$uid,['op'=>'tactics','club'=>$id,'lineup'=>array_slice(array_column($kids,'id'),0,11),'formation'=>'4-4-2','style'=>'attack']);
+$plan=['id'=>'cup-x','draw'=>['type'=>'league','label'=>'test','pairs'=>[[$id,$other],['kf-5-03','kf-5-04']]]];
+kf_academy_event($ac,$plan,1000,1000);
+kf_ready($ac,$uid,'academy-cup-x','attack',1001,'normal');kf_academy_tick($ac,1026);
+$line=$ac['academyEvent']['matches'][0]['live']['lineups'][$id];check(count($line)===11&&!array_diff($line,array_column($kids,'id')),'academy lineup only');
+kf_live_adjust($ac,$uid,['event'=>'academy-cup-x','lineup'=>$line,'style'=>'defense','continue'=>true],1027);
+kf_academy_tick($ac,1053);check($ac['academyEvent']['complete']&&count($ac['academyRounds'])===1&&kf_roster($ac,$id)===$senior&&kf_youth_roster($ac,$id)===$u19,'academy live match independent of other teams');
+$ac['academies'][$id]['players'][0]['age']=14;$ac['season']++;kf_academy_season($ac);
+check(in_array($kids[0]['id'],array_column(kf_youth_roster($ac,$id),'id'),true)&&count($ac['academies'][$id]['players'])>=11,'graduate to U19');
+echo "PASS national academy, coaches, scouting, tactics, live fixtures and U19 graduation\n";
