@@ -585,3 +585,5 @@ ck(kf_club_role_level($pwTest,$prClub,'president')===4&&$pwTest['managers'][$prU
 $edit['request']='77777777-1111-4111-8111-111111111112';
 try{kf_admin_account_action($pwTest,$prUid,$edit);ck(false,'stale president change');}catch(DomainException $e){}
 echo "PASS president settings and stale edit protection\n";
+
+ck(kf_tactic_policy($pwTest,$prClub,false)['owner']===$prUid&&kf_tactic_policy($pwTest,$prClub,true)['owner']===$prUid,'initial policy identifies president');

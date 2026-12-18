@@ -795,7 +795,7 @@ function kf_tactic_editor(array $w,string $id,string $uid): bool {
 function kf_tactic_policy(array $w,string $id,bool $youth): array {
  $team=$youth?'youth':'main';$p=$w['sportPolicies'][$id][$team]??[];
  if(empty($w['clubs'][$id]['owner'])||!in_array(kf_profession($w,$id),['manager','president'],true))return ['locked'=>false,'revision'=>0];
- if(($p['owner']??null)!==$w['clubs'][$id]['owner'])return ['locked'=>true,'revision'=>0];
+ if(($p['owner']??null)!==$w['clubs'][$id]['owner'])return ['owner'=>$w['clubs'][$id]['owner'],'locked'=>true,'revision'=>0];
  return $p;
 }
 function kf_tactics_locked(array $w,string $id,bool $youth=false): bool {return !empty(kf_tactic_policy($w,$id,$youth)['locked']);}
@@ -829,7 +829,7 @@ function kf_tactic_control(array &$w,string $id,string $uid,array $v): void {
  $youth=($v['youth']??false)===true;$team=$youth?'youth':'main';$mode=$v['mode']??null;
  if(in_array($mode,['delegate','lock'],true)){kf_tactic_policy_save($w,$id,$youth,$mode==='lock');return;}
  $p=$w['tacticProposals'][$id][$team]??null;$policy=kf_tactic_policy($w,$id,$youth);
- if(!in_array($mode,['approve','reject'],true)||!$p||$p['id']!==($v['id']??null)||$p['status']!=='pending'||$p['owner']!==$policy['owner']||$p['revision']!==$policy['revision']||empty($policy['locked']))throw new DomainException('Предложение устарело.');
+ if(!in_array($mode,['approve','reject'],true)||!$p||$p['id']!==($v['id']??null)||$p['status']!=='pending'||$p['owner']!==($policy['owner']??null)||$p['revision']!==$policy['revision']||empty($policy['locked']))throw new DomainException('Предложение устарело.');
  if($mode==='reject'){$w['tacticProposals'][$id][$team]['status']='rejected';return;}
  if($p['source']==='ai'){if(!kf_sport_staff($w,$id,$youth))throw new DomainException('Тренер больше не работает.');}
  elseif(($w['employees'][$id]['coach']['uid']??null)!==$p['source'])throw new DomainException('Тренер больше не работает.');
