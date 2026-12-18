@@ -575,3 +575,13 @@ kf_tactic_control($pw,$cid,$owner,['mode'=>'delegate']);kf_tactic_control($pw,$c
 kf_staff_prepare($pw,$cid,false,null,'initial');$plan=$pw['tactics'][$cid];$plan['style']='defense';kf_user_tactics($pw,$cid,$owner,$plan);ck(kf_tactics_locked($pw,$cid)&&!kf_tactics_locked($pw,$cid,true),'separate president locks');$saved=$pw['tactics'][$cid];kf_staff_task_set($pw,$cid,['role'=>'main','task'=>'attack']);kf_staff_prepare($pw,$cid,false,null,'next-prep');ck($pw['tactics'][$cid]===$saved,'coach cannot overwrite saved plan');$proposal=$pw['tacticProposals'][$cid]['main'];ck($proposal['cfg']['style']==='attack','coach submits alternate plan');kf_tactic_control($pw,$cid,$owner,['mode'=>'reject','id'=>$proposal['id']]);ck($pw['tactics'][$cid]===$saved,'rejected plan unchanged');
 kf_tactic_control($pw,$cid,$owner,['mode'=>'delegate']);kf_staff_prepare($pw,$cid,false,null,'delegate-prep');ck(!kf_tactics_locked($pw,$cid)&&$pw['tactics'][$cid]['style']==='attack','delegated coach plan applied');
 kf_sport_goal_set($pw,$cid,$owner,['goal'=>'promotion']);ck(kf_sport_goal($pw,$cid)['goal']==='promotion','president season goal');$tables=[];for($l=1;$l<=5;$l++)$tables[$l]=kf_rows($pw,$l);kf_sport_goal_finish($pw,$tables,[$cid=>4]);ck(kf_sport_goal($pw,$cid)['status']==='achieved','actual promotion evaluates goal');echo "PASS president tactic authority, AI consent, delegation and season goals\n";
+
+$pwTest=kf_init('president-settings');kf_store_init($pwTest);kf_enable_shared_career($pwTest);
+$prUid='72111';$prClub='kf-5-01';kf_claim($pwTest,$prUid,$prClub,'president');$pwTest['clubs'][$prClub]['president']=true;
+kf_manager_ensure($pwTest,$prUid);$prData=$pwTest['managers'][$prUid];kf_xp_init($prData);
+$edit=['op'=>'person-xp','club'=>$prClub,'request'=>'77777777-1111-4111-8111-111111111111','reason'=>'Test','expectedCoachXP'=>0,'expectedManagerXP'=>0,'presidentSettings'=>['expectedXP'=>0,'expectedTotal'=>kf_xp_total($prData),'level'=>4,'progress'=>7,'before'=>$prData['skillAttributes']['president'],'skills'=>array_fill_keys(kf_xp_keys('president'),25)]];
+kf_admin_account_action($pwTest,$prUid,$edit);
+ck(kf_club_role_level($pwTest,$prClub,'president')===4&&$pwTest['managers'][$prUid]['skillAttributes']['president']['finance']===25&&kf_president_income($pwTest,$prClub,100)===106,'president settings');
+$edit['request']='77777777-1111-4111-8111-111111111112';
+try{kf_admin_account_action($pwTest,$prUid,$edit);ck(false,'stale president change');}catch(DomainException $e){}
+echo "PASS president settings and stale edit protection\n";

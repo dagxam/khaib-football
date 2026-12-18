@@ -254,7 +254,7 @@ a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.pay
 
 {const source=j.slice(j.indexOf('function careerRole()'),j.indexOf('function purchaseQuantity('));const world={store:{profession:'coach',wallet:null,employment:{job:{salaryKC:20}}},manager:{wallet:325,contract:{salary:100}}};const roleHelpers=new Function('world','marketMoney','stadiumNumber',source+';return {clubCanAfford,clubMoneyLabel,clubMoneyText};')(world,n=>n+' KC',n=>String(n||0));a.equal(roleHelpers.clubCanAfford(1000000),true);a.equal(roleHelpers.clubMoneyLabel(),'Накопленная зарплата');a.equal(roleHelpers.clubMoneyText(),'325');world.store.profession='manager';world.store.wallet=10;a.equal(roleHelpers.clubCanAfford(11),false);a.equal(roleHelpers.clubMoneyText(),'10 KC');console.log('PASS role-specific salary and budget display, coach approval without budget restriction');}
 
-{for(const feature of ['function scoutHiredCount(','function scoutAvailable(','function reserveMoveButton(','function quickSaleButton(','function contractPlayerCard(','kf-store-sections',"['coach','manager','president']"])a.ok(j.includes(feature),feature);for(const style of ['.kf-store-group','.kf-contract-player','.kf-quick-sale-button','.kf-profile-role-buttons'])a.ok(css.includes(style),style);console.log('PASS career expansion interface and adaptive group styles');}
+{for(const feature of ['function scoutHiredCount(','function scoutAvailable(','function reserveMoveButton(','function quickSaleButton(','function contractPlayerCard(','store-categories',"['coach','manager','president']"])a.ok(j.includes(feature),feature);for(const style of ['.kf-store-group','.kf-contract-player','.kf-quick-sale-button','.kf-profile-role-buttons'])a.ok(css.includes(style),style);console.log('PASS career expansion interface and adaptive group styles');}
 
 a.ok(j.includes('kf-awaiting-fixture')&&j.includes('Поручить тренеру состав и тактику')&&j.includes('continue:!live.pause'));
 a.ok(j.includes('scoutHiredCount(t.id)>=2')&&!j.includes('Продажа и аренда пока доступны только для основной команды.'));
@@ -268,12 +268,12 @@ a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes(
  a.equal(academyFixture(world)('club').next.day,3);
  world.academyEvent.complete=true;
  a.equal(academyFixture(world)('club').next.day,8);
- a.ok(j.includes("['Академия','academy',false]"));
+ a.ok(j.includes("button('Академия',()=>navigateClub('academy',false)")&&!j.includes("['Академия','academy',false]"));
 }
 
 a.ok(j.includes("'restored-fixture-label',academy?'Академия · 6–14 лет'"));
 
-a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("['all','staff','academy'].includes(shopGroup)"));
+a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("shopGroup==='academy'"));
 a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));
 
 a.ok(!j.includes('staffPager(')&&!j.includes('staffWindowPages('));
@@ -308,4 +308,14 @@ console.log('PASS responsive personnel window and content sizing');
  a.ok(css.includes('grid-template-rows:12% 12% 73%;row-gap:1.5%'));
  a.ok(css.includes('grid-auto-rows:max(1.55rem,var(--staff-row))'));
  console.log('PASS proportional club staff dashboard rows');
+}
+
+{
+ const month=Function(j.slice(j.indexOf('function calendarMonthDays('),j.indexOf('function clubMonth('))+';return calendarMonthDays')();
+ a.equal(month('2024-01-01',0,1).count,29);
+ a.equal(month('2024-01-01',0,1).lead,3);
+ a.equal(month('2024-01-01',0,-1).start,-31);
+ a.ok(!j.includes("shopGroup='all'"));
+ a.ok(j.includes('function clubMonth(')&&css.includes('.kf-month-grid'));
+ console.log('PASS full month calendar, role navigation and shop categories');
 }

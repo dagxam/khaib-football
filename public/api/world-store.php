@@ -1268,7 +1268,23 @@ function kf_admin_account_action(array &$w,string $uid,array $v,$initialAttribut
   $p=&$trial['managers'][$uid];kf_xp_init($p,$initialAttributes);
   $reason=kf_text($v['reason']??null,400);
   if(($v['expectedCoachXP']??null)!==$p['specialties']['coach']['xp']||($v['expectedManagerXP']??null)!==$p['specialties']['manager']['xp'])throw new DomainException('Опыт изменился. Обнови данные.');
-  if(array_key_exists('grant',$v)){
+  if(isset($v['presidentSettings'])){
+   if(!$id||$role!=='president'||($v['club']??null)!==$id)throw new DomainException('Должность или клуб изменились.');
+   $cfg=$v['presidentSettings'];$prev=$p['specialties']['president']['xp'];
+   if(!is_array($cfg)||($cfg['expectedXP']??null)!==$prev||($cfg['expectedTotal']??null)!==kf_xp_total($p))throw new DomainException('Обновите данные президента.');
+   $level=kf_int($cfg['level']??null,1,100001);
+   $xp=kf_int(($level-1)*100+kf_int($cfg['progress']??null,0,99),0,10000000);
+   $skills=[];
+   foreach(kf_xp_keys('president') as $key){
+    if(($cfg['before'][$key]??null)!==$p['skillAttributes']['president'][$key])throw new DomainException('Характеристики изменились. Обновите данные.');
+    $skills[$key]=kf_int($cfg['skills'][$key]??null,0,100);
+   }
+   $p['xp']=(int)$p['xp']+$xp-$prev;
+   $p['specialties']['president']['xp']=$xp;
+   $p['skillAttributes']['president']=$skills;
+   if($p['xp']<0||kf_xp_total($p)<kf_xp_spent($p))throw new DomainException('Недостаточно опыта для указанных характеристик.');
+   $amount=$xp-$prev;
+  }elseif(array_key_exists('grant',$v)){
    $specialty=$v['specialty']??null;
    if(!in_array($specialty,['coach','manager'],true))throw new DomainException('Укажи должность.');
    $amount=kf_int($v['grant'],0,10000000);
@@ -1288,7 +1304,7 @@ function kf_admin_account_action(array &$w,string $uid,array $v,$initialAttribut
    if(kf_xp_total($p)<kf_xp_spent($p))throw new DomainException('Этот опыт уже вложен в характеристики.');
   }
   if(!$id&&isset($p['weeklyJobOffer'])&&!kf_job_offers($trial,$uid))kf_job_archive($p);
-  $message='Тренер: '.$p['specialties']['coach']['xp'].' XP · менеджер: '.$p['specialties']['manager']['xp'].' XP · свободно '.kf_xp_available($p).' XP. '.$reason;unset($p);
+  $message='Президент: '.$p['specialties']['president']['xp'].' XP · тренер: '.$p['specialties']['coach']['xp'].' XP · менеджер: '.$p['specialties']['manager']['xp'].' XP · свободно '.kf_xp_available($p).' XP. '.$reason;unset($p);
  }elseif($op==='person-fire'){
   if(($v['confirm']??null)!==true||kf_club_live($trial,$id))throw new DomainException('Подтверди увольнение после завершения матча.');
   $job=kf_employee($trial,$id,$uid);

@@ -4501,3 +4501,104 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
 @container clubStaff (max-height:215px){
  .restored-dashboard .dashboard-staff-body .restored-med-row>div{display:flex;align-items:center;justify-content:space-between;gap:2%}
 }
+
+/* Personnel overview */
+.restored-dashboard .restored-medical .dashboard-staff-body.kf-personnel-list{
+ overflow:hidden;grid-template-rows:12%;grid-auto-rows:var(--staff-row);gap:2%;min-height:0;
+}
+.restored-dashboard .kf-personnel-list .restored-med-row>div{line-height:1;font-size:clamp(10px,4.7cqh,15px)}
+.restored-dashboard .kf-personnel-list .restored-med-row small{white-space:nowrap;line-height:1}
+.restored-dashboard .kf-personnel-list .restored-med-row>.store-tile-icon{height:80%;max-height:100%}
+@container clubStaff (max-height:185px){
+ .restored-dashboard .kf-personnel-list .restored-med-row small,.restored-dashboard .kf-personnel-list .store-tile-icon{display:none}
+ .restored-dashboard .dashboard-staff-body.kf-personnel-list .restored-med-row{grid-template-columns:1fr auto;font-size:10px}
+ .restored-dashboard .kf-personnel-list .kf-personnel-bar{font-size:10px;line-height:1}
+}
+#shared-career-window.staff-work-window .club-staff-tabs,.store-categories{
+ background:#10231c;padding:4px;border-radius:12px;box-sizing:border-box
+}
+#shared-career-window.staff-work-window .club-staff-tabs .button,.store-categories .button{border:0;border-radius:8px}
+#shared-career-window.staff-work-window .club-staff-tabs [aria-pressed=true],.store-categories [aria-pressed=true]{color:#102419;background:#baf781}
+.staff-workspace-personnel>.manager-overview-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));min-height:0;gap:1.2dvh 1%}
+.staff-workspace-personnel :is(.manager-card,.president-card),.kf-staff-hires .kf-ac-hire{
+ box-sizing:border-box;min-width:0;background:linear-gradient(145deg,#244536,#182f26);border:1px solid #3c5949;border-radius:14px;padding:clamp(10px,1vw,20px)
+}
+.staff-workspace-personnel .coach-staff-card{display:flex;flex-direction:column;align-items:stretch;gap:1dvh}
+.staff-workspace-personnel h3{margin:0;font-size:clamp(14px,1vw,19px)}
+.staff-workspace-personnel .coach-staff-card :is(.president-staff,.staff-candidate-profile){border:0;background:none;padding:0;margin:0}
+.staff-workspace-personnel .coach-staff-card .president-staff{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.kf-job-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:1dvh}
+.kf-job-actions .button{flex:1 1 40%;white-space:normal;min-height:36px;border-radius:8px}
+.kf-job-actions .button:last-child{background:#b4ed7e;color:#13271a;border-color:transparent}
+.staff-workspace-personnel>.kf-ac-staff{padding:0;background:none;border:0;min-height:0}
+.staff-workspace-personnel .kf-staff-hires{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:10px}
+.staff-workspace-personnel .kf-staff-hires .kf-ac-hire{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;white-space:normal;gap:8px;padding:14px}
+.kf-staff-hires .kf-ac-hire b{justify-self:end}
+#shared-career-window[data-view="leadership"] .board-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:1vw}
+#shared-career-window[data-view="leadership"] .board-person-card{
+ --tone:#a9ec81;display:flex;flex-direction:column;align-items:stretch;gap:14px;border:0;border-radius:16px;
+ background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--tone) 12%,transparent),transparent 74%),#1d382b;
+ padding:clamp(14px,1.4vw,25px);text-align:left;transition:background-color .2s,box-shadow .2s
+}
+#shared-career-window .board-people .board-person-card[data-role=president]{--tone:#ffd37c}
+#shared-career-window .board-people .board-person-card[data-role=manager]{--tone:#9ad5ff}
+#shared-career-window .board-people .board-person-card:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--tone);background-color:#284638}
+.board-people .board-person-card :is(.board-person-identity,.board-person-bottom,.board-level,.board-open,.board-role-label){background:none;border:0;padding:0}
+.board-people .board-person-card :is(.board-role-label,.board-open){color:var(--tone)}
+.board-people .board-person-card .board-person-bottom{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.kf-board-duty{color:#bed1c5;font-weight:400}
+#shared-career-window .president-card[data-president=true]{border:0;background:linear-gradient(135deg,#333c2a,#183529 65%);border-radius:16px;padding:clamp(12px,1.4vw,24px);gap:12px}
+.kf-owner-stats,.adm-pres-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kf-owner-stats>div{display:grid;gap:4px;background:#10291e80;border-radius:10px;padding:9px 7%;overflow-wrap:anywhere}
+.kf-owner-stats small{color:#c1d9cb}.kf-owner-stats strong{font-size:clamp(16px,1.4vw,24px);color:#ffdc89}
+.president-card .kf-chief{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 4%;padding:1.5%;background:#10241c66;border:0;border-radius:12px}
+.kf-chief .staff-candidate-head{grid-column:1/-1}
+.kf-chief .staff-candidate-skill{display:grid;grid-template-columns:minmax(0,1fr) 40% auto;align-items:center;gap:5%;font-size:15px}
+.kf-chief .staff-skill-track{height:7px;border-radius:6px;background:#0e211b;overflow:hidden}
+.kf-chief .staff-skill-track i{display:block;height:100%;background:linear-gradient(90deg,#7cc874,#d5f786)}
+#kf-specialty-dialog[data-specialty=president] .kf-specialty-dialog-skill{border:0;background:#234235;border-radius:14px;padding:12px}
+#adm-form .adm-pres-fields{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+.adm-pres-fields input{width:100%;box-sizing:border-box}
+@media(max-width:640px){.president-card .kf-chief{grid-template-columns:1fr}.kf-chief .staff-candidate-skill{font-size:13px}.kf-owner-stats{gap:4px}.kf-owner-stats small{font-size:11px}}
+
+body.restored-club-session #shared-career-window:is([data-view=shop],[data-view=matches])[open]{width:96%;height:95dvh;max-height:98dvh;max-width:100%;margin:auto;overflow:hidden}
+#shared-career-window:is([data-view=shop],[data-view=matches]) .shared-work-body{min-height:0;flex:1;overflow:auto;scrollbar-width:thin}
+#shared-career-window[data-view=shop] .store-toolbar{position:sticky;top:0;z-index:5;background:#162e24;border:0;gap:8px}
+#shared-career-window[data-view=shop] .store-categories{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 80%}
+#shared-career-window[data-view=shop] .store-categories .button{flex:1 1 auto;padding:7px;min-height:36px}
+#shared-career-window[data-view=shop] :is(.store-grid,.store-scout-grid,.training-shop-grid,.kf-med-grid,.kf-ac-shop .kf-ac-staff,.stadium-tiers){
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr))!important;gap:12px!important;align-items:stretch;grid-auto-rows:1fr
+}
+#shared-career-window[data-view=shop] :is(.store-tile,.store-scout-card,.shared-training-purchase,.kf-med-card,.kf-ac-hire,.stadium-tier){
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px!important;
+ background:linear-gradient(145deg,#244634,#172d24);border:1px solid #405f4b;border-radius:14px;
+ padding:clamp(12px,1vw,18px)!important;width:100%;min-width:0;height:100%;min-height:10rem;box-sizing:border-box;white-space:normal;
+}
+#shared-career-window[data-view=shop] :is(.store-tile,.store-scout-card,.shared-training-purchase,.kf-med-card,.kf-ac-hire,.stadium-tier):hover{border-color:#aade86}
+#shared-career-window[data-view=shop] :is(.store-tile-footer,.store-scout-price,.kf-ac-hire>b,.shared-training-purchase>.button,.stadium-tier>.button){margin-top:auto}
+#shared-career-window[data-view=shop] :is(.store-tile-footer,.store-scout-price){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#shared-career-window[data-view=shop] .store-price{color:#ffdc81;font-size:1.04rem}
+#shared-career-window[data-view=matches] .kf-calendar-workspace{display:grid;width:100%;max-width:none;gap:1dvh;margin:0}
+#shared-career-window[data-view=matches] .kf-calendar-body[data-view=month]{display:grid;grid-template-columns:minmax(0,100%);gap:.8dvh}
+.kf-month-nav,.kf-month-detail{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kf-month-nav strong{flex:1;text-align:center;text-transform:capitalize;font-size:clamp(14px,1.3vw,21px)}
+.kf-month-nav .button{min-width:36px;min-height:34px}
+.kf-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(48px,1fr);height:54dvh;min-height:335px;gap:clamp(3px,.45vw,8px)}
+.kf-month-grid>small{text-align:center;color:#a6c8ae}
+.kf-month-grid>.button{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;min-width:0;min-height:0;gap:3px;overflow:hidden;background:#1f382c;border:1px solid #314e3d;color:#cee2d2;padding:clamp(4px,.45vw,10px);border-radius:8px}
+.kf-month-grid>.button.has-game{background:#31543a;color:#c5ff87;border-color:#739952}
+.kf-month-grid>.button span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,.8vw,14px)}
+.kf-month-grid>.button[aria-current=date] b{color:#ffd47c;text-decoration:underline}
+.kf-month-grid>.button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 2px #bcf889;background:#395c3d}
+.kf-month-detail{padding:10px 1%;border-radius:10px;background:#10251c}
+.kf-month-detail>.kf-calendar-fixture{flex:1 1 75%;min-width:0}
+@media(max-width:700px){
+ #shared-career-window[data-view=shop] .store-toolbar{position:static}
+ #shared-career-window[data-view=shop] .store-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ #shared-career-window[data-view=shop] .store-categories .button{font-size:11px;padding:4px 1%;min-width:0}
+ .kf-month-grid{height:44dvh;min-height:315px}
+ .kf-month-grid>.button{align-items:center;justify-content:center}
+ .kf-month-grid>.button.has-game span{width:7px;height:7px;border-radius:50%;background:#c1fa79;font-size:0}
+ .kf-month-nav{gap:4px}
+ .kf-month-nav .button{padding-inline:6px}
+}
