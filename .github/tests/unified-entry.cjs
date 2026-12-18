@@ -284,3 +284,18 @@ a.ok(css.includes('--staff-height:92dvh')&&css.includes('--staff-height:97dvh'))
 a.ok(css.includes('.staff-work-window[open] #online-content')&&css.includes('grid-template-rows:minmax(max-content,7%) minmax(0,1fr)'));
 a.ok(!css.includes('max-height:clamp(150px,22dvh,310px)'));
 console.log('PASS responsive personnel window and content sizing');
+
+{
+ const source=j.slice(j.indexOf('function fitDashboardGrid('),j.indexOf('function setupDashboardFit('));
+ for(const [width,height] of [[1920,928],[1366,650],[1101,490]]){
+  const cards=Array.from({length:7},()=>({classList:{add(){},remove(){}}}));
+  const grid={isConnected:true,style:{removeProperty(){}},querySelectorAll:()=>cards,
+   closest:()=>null,getBoundingClientRect:()=>({top:150}),clientHeight:height-150,
+   classList:{remove(){},add(){}}};
+  const seen=[];
+  const fit=Function('CSS','document','window','matchMedia','resetDashboardPanel','fitDashboardPanel','dashboardPages',source+';return fitDashboardGrid')(
+   {supports:()=>true},{querySelector:()=>null},{scrollY:0},()=>({matches:width>=1101}),()=>{},panel=>{seen.push(panel);return panel!==cards[5]},()=>a.fail('Desktop switched to single card'));
+  fit(grid);a.deepEqual(seen,cards);
+ }
+ console.log('PASS seven desktop panels with overflowing staff');
+}

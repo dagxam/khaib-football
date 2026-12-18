@@ -363,7 +363,7 @@ function dashboardScorers(root,own,academy=false){
 function dashboardFitScale(fits,min=.58){if(fits(1))return 1;if(!fits(min))return min;let low=min,high=1;for(let i=0;i<10;i++){const mid=(low+high)/2;if(fits(mid))low=mid;else high=mid;}return Math.floor(low*1000)/1000;}
 const dashboardFitPanels=new Set();
 function resetDashboardPanel(panel){const inner=panel.firstElementChild;panel.classList.remove('dashboard-fit-active','dashboard-fit-overflow');inner?.style.removeProperty('zoom');inner?.style.removeProperty('width');panel.querySelectorAll('.restored-scorer-preview .restored-scorer').forEach((row,i)=>{row.hidden=i>=5;});}
-function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('restored-tactics'))return true;
+function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('restored-tactics')||inner.querySelector('.dashboard-staff-body'))return true;
  function apply(scale){inner.style.zoom=String(scale);inner.style.width=(w/scale)+'px';return inner.getBoundingClientRect().height<=h-1&&inner.scrollWidth*scale<=w+1;}
  const scores=inner.querySelectorAll('.restored-scorer-preview .restored-scorer');
  if(scores.length){
@@ -398,7 +398,13 @@ function fitDashboardGrid(grid){
  const bottom=(footer?.getBoundingClientRect().height||0)+(main?parseFloat(getComputedStyle(main).paddingBottom)||0:0)+8;
  const size=()=>{const offset=Math.ceil(grid.getBoundingClientRect().top+window.scrollY+bottom);grid.style.height='calc(100dvh - '+offset+'px)';};
  size();
- if(matchMedia('(min-width:1101px)').matches&&grid.clientHeight>=395&&panels.every(fitDashboardPanel))return;
+ if(matchMedia('(min-width:1101px)').matches){
+  // A single oversized card must never replace the desktop dashboard.
+  for(const panel of panels){
+   if(!fitDashboardPanel(panel))panel.classList.add('dashboard-fit-overflow');
+  }
+  return;
+ }
  if(grid.closest('.career-work-backdrop')){grid.classList.add('dashboard-flow-layout');return;}
  for(const p of panels)resetDashboardPanel(p);
  dashboardPages(grid,panels);size();

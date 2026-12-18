@@ -4388,7 +4388,7 @@ body .kf-calendar-pause-dialog {
 .kf-ac-shop .kf-ac-hire b{padding:9px;text-align:center;border-radius:7px;background:#b8f470;color:#172818}
 .kf-ac-shop .kf-ac-hire:disabled b{background:#315442;color:#d4efcf}
 .kf-ac-shop .kf-ac-hire:enabled:is(:hover,:focus-visible){border-color:#b8f470}
-body.restored-dashboard>.online-main{width:100%;max-width:none;box-sizing:border-box;padding:1dvh 1.5% .6dvh;margin:0 auto}
+body.restored-dashboard>.online-main{width:100%;max-width:none;box-sizing:border-box;padding:1.5dvh 1.5% .6dvh;margin:0 auto}
 .restored-dashboard .restored-dash-grid:not(.dashboard-flow-layout){min-height:0;gap:clamp(5px,.75vw,16px);box-sizing:border-box}
 .restored-dashboard .restored-dash-grid.kf-paged{display:grid;grid-template: minmax(0,100%) / minmax(0,100%);align-items:stretch}
 .restored-dashboard .restored-dash-grid.kf-paged>.restored-panel{grid-area:1/1;min-height:0;height:100%;box-sizing:border-box;width:100%;max-width:850px;justify-self:center;overflow:auto;scrollbar-gutter:auto}
@@ -4467,4 +4467,21 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
  body.restored-club-session #shared-career-window.staff-work-window[open]{--staff-width:98%;--staff-height:97dvh}
  .staff-workspace-personnel>.manager-overview-grid{grid-auto-rows:auto}
  #shared-career-window.staff-work-window .club-staff-tabs>.button{font-size:clamp(.72rem,3vw,.93rem)}
+}
+
+@media(min-width:1101px){
+ .restored-dashboard .restored-dash-grid:not(.dashboard-flow-layout){
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1.05fr) minmax(0,1fr) minmax(0,.9fr);
+  grid-template-areas:"stand tactics next scorers" "stand youth medical discipline";
+  grid-template-rows:minmax(0,60fr) minmax(0,40fr);
+ }
+ .restored-dashboard .restored-dash-grid>.restored-panel.dashboard-fit-active.dashboard-fit-overflow{
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ }
+ .restored-dashboard .restored-dash-grid>.restored-medical:has(.dashboard-staff-body){
+  min-height:0;height:100%;box-sizing:border-box;overflow:hidden;
+ }
+ .restored-dashboard .restored-medical .club-staff-tabs{margin-bottom:1%;gap:1%}
+ .restored-dashboard .restored-medical .dashboard-staff-body{grid-auto-rows:minmax(min-content,1fr);row-gap:1.5%;min-height:0}
+ .restored-dashboard .restored-medical .dashboard-staff-body .restored-med-row{height:auto;min-height:min-content;box-sizing:border-box}
 }
