@@ -279,3 +279,8 @@ a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));
 a.ok(!j.includes('staffPager(')&&!j.includes('staffWindowPages('));
 a.ok(j.includes('of visible)row(')&&css.includes('.staff-workspace-personnel{display:flex'));
 console.log('PASS continuous club personnel list');
+
+a.ok(css.includes('--staff-height:92dvh')&&css.includes('--staff-height:97dvh'));
+a.ok(css.includes('.staff-work-window[open] #online-content')&&css.includes('grid-template-rows:minmax(max-content,7%) minmax(0,1fr)'));
+a.ok(!css.includes('max-height:clamp(150px,22dvh,310px)'));
+console.log('PASS responsive personnel window and content sizing');
