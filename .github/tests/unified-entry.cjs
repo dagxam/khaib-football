@@ -299,3 +299,13 @@ console.log('PASS responsive personnel window and content sizing');
  }
  console.log('PASS seven desktop panels with overflowing staff');
 }
+
+{
+ const percent=Function(j.slice(j.indexOf('function staffRowPercent('),j.indexOf('function dashboardStaff('))+';return staffRowPercent')();
+ for(const n of [1,2,3,5,6]){
+  a.ok(Math.abs(12+n*(percent(n)+2)-100)<0.0001);
+ }
+ a.ok(css.includes('grid-template-rows:12% 12% 73%;row-gap:1.5%'));
+ a.ok(css.includes('grid-auto-rows:max(1.55rem,var(--staff-row))'));
+ console.log('PASS proportional club staff dashboard rows');
+}

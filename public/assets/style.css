@@ -4455,14 +4455,6 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
 }
 .staff-workspace-personnel>.kf-ac-staff{overflow:visible;min-height:24%;gap:.8dvh}
 .staff-workspace-personnel>.kf-ac-staff .kf-ac-hire{padding:.9dvh 2%;flex:1}
-.restored-dashboard .restored-medical>.restored-panel-content:has(.dashboard-staff-body){
- height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);row-gap:1%;
-}
-.restored-dashboard .restored-medical .dashboard-staff-body{
- height:100%;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
- grid-template-rows:auto;grid-auto-rows:minmax(min-content,1fr);gap:1.5%;
-}
-.restored-dashboard .dashboard-staff-body .restored-med-row{margin:0;padding:.4dvh 2%;min-width:0}
 @media(max-width:850px),(max-height:600px){
  body.restored-club-session #shared-career-window.staff-work-window[open]{--staff-width:98%;--staff-height:97dvh}
  .staff-workspace-personnel>.manager-overview-grid{grid-auto-rows:auto}
@@ -4478,10 +4470,34 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
  .restored-dashboard .restored-dash-grid>.restored-panel.dashboard-fit-active.dashboard-fit-overflow{
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
  }
- .restored-dashboard .restored-dash-grid>.restored-medical:has(.dashboard-staff-body){
-  min-height:0;height:100%;box-sizing:border-box;overflow:hidden;
- }
- .restored-dashboard .restored-medical .club-staff-tabs{margin-bottom:1%;gap:1%}
- .restored-dashboard .restored-medical .dashboard-staff-body{grid-auto-rows:minmax(min-content,1fr);row-gap:1.5%;min-height:0}
- .restored-dashboard .restored-medical .dashboard-staff-body .restored-med-row{height:auto;min-height:min-content;box-sizing:border-box}
+}
+.restored-dashboard .restored-dash-grid>.restored-medical:has(.dashboard-staff-body){
+ height:100%;min-height:0;box-sizing:border-box;overflow:hidden;container-type:size;container-name:clubStaff;
+}
+.restored-dashboard .restored-medical>.restored-panel-content:has(.dashboard-staff-body){
+ height:100%;display:grid;grid-template-rows:12% 12% 73%;row-gap:1.5%;grid-template-columns:minmax(0,100%);
+}
+.restored-dashboard .restored-medical:has(.dashboard-staff-body) :is(.restored-panel-head,.club-staff-tabs){
+ height:100%;min-height:0;box-sizing:border-box;margin:0;padding:0;gap:1.5%;flex-wrap:nowrap;
+}
+.restored-dashboard .restored-medical .club-staff-tabs>.button{
+ height:100%;min-height:0;min-width:0;flex:1;padding:0 1%;font-size:clamp(10px,4.6cqh,14px);line-height:1.1;
+}
+.restored-dashboard .restored-medical:has(.dashboard-staff-body) .restored-panel-head h3{font-size:clamp(12px,6cqh,19px)}
+.restored-dashboard .restored-medical .dashboard-staff-body{
+ height:100%;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ grid-template-columns:minmax(0,100%);grid-template-rows:max(1rem,12%);grid-auto-rows:max(1.55rem,var(--staff-row));row-gap:2%;
+}
+.restored-dashboard .restored-medical .dashboard-staff-body>:first-child{
+ display:flex;align-items:center;margin:0;font-size:clamp(10px,4.4cqh,14px);line-height:1;
+}
+.restored-dashboard .restored-medical .dashboard-staff-body .restored-med-row{
+ height:100%;min-height:0;min-width:0;margin:0;box-sizing:border-box;padding:0 2%;gap:2%;grid-template-columns:8% minmax(0,1fr) 6%;
+}
+.restored-dashboard .dashboard-staff-body .restored-med-row>.store-tile-icon{height:80%;max-width:100%;width:auto;justify-self:center}
+.restored-dashboard .dashboard-staff-body .restored-med-row>div{font-size:clamp(11px,4.8cqh,16px);line-height:1.1;gap:0}
+.restored-dashboard .dashboard-staff-body .restored-med-row small{font-size:clamp(10px,4cqh,14px)}
+.restored-dashboard .kf-personnel-list .restored-med-row>div{display:flex;align-items:center;justify-content:space-between;gap:2%}
+@container clubStaff (max-height:215px){
+ .restored-dashboard .dashboard-staff-body .restored-med-row>div{display:flex;align-items:center;justify-content:space-between;gap:2%}
 }

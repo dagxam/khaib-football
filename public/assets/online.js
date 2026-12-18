@@ -435,6 +435,10 @@ function staffTabBar(active,select,showBadges=false){
  for(const [key,label] of clubStaffTabs){const b=button(label,()=>select(key),key!==active);b.setAttribute('aria-pressed',String(key===active));if(showBadges)sectionBadge(b,[key]);nav.append(b);}
  return nav;
 }
+function staffRowPercent(count){
+ // The summary takes 12% and each employee has a 2% gap above their row.
+ return 88/Math.max(1,count)-2;
+}
 function dashboardStaff(grid,d,tab=dashboardStaffTab){
  const staff=dashboardPanel(grid,'Персонал клуба','users','restored-medical');
  function redraw(key){const anchor=staff.nextSibling;staff.remove();const replacement=dashboardStaff(grid,d,key);grid.insertBefore(replacement,anchor);setupDashboardFit(grid);}
@@ -461,6 +465,7 @@ function dashboardStaff(grid,d,tab=dashboardStaffTab){
   body.append(bar);body.classList.add('kf-personnel-list');
   for(const [role,name,person,icon] of visible)row(name,person?'В штате':'Вакансия',!!person,icon);
  }
+ body.style.setProperty("--staff-row",staffRowPercent(body.querySelectorAll(".restored-med-row").length)+"%");
  return staff;
 }
 function staffWorkspace(){
