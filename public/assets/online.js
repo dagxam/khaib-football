@@ -468,6 +468,35 @@ function dashboardStaff(grid,d,tab=dashboardStaffTab){
  body.style.setProperty("--staff-row",staffRowPercent(body.querySelectorAll(".restored-med-row").length)+"%");
  return staff;
 }
+function staffDetails(title,card){
+ const detailAbort=new AbortController();
+ const d=node('dialog','kf-job-detail'),head=node('header','kf-job-heading'),close=button('Закрыть ×',()=>d.close(),true);
+ close.classList.add('window-close-danger');head.append(node('strong','',title),close);
+ d.setAttribute('aria-label',title);d.append(head,card);
+ card.addEventListener('click',e=>{if(e.target.closest('button'))d.close();},{capture:true,signal:detailAbort.signal});
+ function outside(e){if(e.target===d)d.close();}
+ d.onclick=outside;
+ d.addEventListener('close',()=>{detailAbort.abort();d.remove();},{once:true});
+ document.body.append(d);d.showModal();
+}
+function staffDirectory(staff){
+ const grid=node('div','kf-staff-directory'),heading=node('div','kf-staff-heading');
+ heading.append(node('strong','',world.store.growth===2?'Полный штат · развитие ×2':'Специалисты клуба'),button('Магазин',()=>{shopGroup='staff';navigateClub('shop');},true));
+ const cards=[...staff.querySelectorAll(':scope > .manager-overview-grid > *, :scope > .kf-ac-staff .kf-ac-hire, :scope > .president-card, :scope > .manager-card')];
+ for(const card of cards){
+  const academy=card.classList.contains('kf-ac-hire'),coach=card.classList.contains('coach-staff-card'),owner=card.classList.contains('president-card'),reserve=card.classList.contains('kf-reserve-list');
+  const label=academy?card.querySelector('span').textContent:owner?'Управляющий':card.querySelector('h3')?.textContent||'Менеджер клуба';
+  const sub=academy?'Академия · '+card.querySelector('b').textContent:coach?(card.querySelector('.staff-candidate-head strong,.president-staff strong')?.textContent||card.querySelector('p:not(.muted)')?.textContent||'Вакансия'):reserve?'Управлять составом':owner?'Задачи и характеристики':label==='Психологи'?'В штате · '+Object.values(world.store.psychologists||{}).filter(Boolean).length:'Руководство клуба';
+  const b=button('',()=>academy?card.click():staffDetails(label,card),true),copy=node('span','kf-job-text');
+  b.classList.add('kf-job-tile');b.title=academy?card.title:label+' · '+sub;
+  b.dataset.kind=academy?'academy':coach?'coach':'club';
+  if(!academy)b.setAttribute('aria-haspopup','dialog');
+  copy.append(node('strong','',label),node('small','',sub));
+  b.append(tileIcon(academy?'seedling':coach?'football-pitch':reserve?'users':label==='Психологи'?'heart':'chess-knight'),copy,node('b','',academy&&card.disabled?'✓':'›'));
+  b.disabled=academy&&card.disabled;grid.append(b);
+ }
+ staff.replaceChildren(heading,grid);
+}
 function staffWorkspace(){
  content.append(staffTabBar(tab,key=>navigateClub(key),true));
  if(tab==='medical')medicalPanel();
@@ -484,7 +513,7 @@ function staffWorkspace(){
    for(const b of card.querySelectorAll(':scope > button,:scope > .president-staff > button'))actions.append(b);
    if(actions.childElementCount)card.append(actions);
   }
-  content.append(staff);
+  staffDirectory(staff);content.append(staff);
  }
 }
 function stadiumNumber(n){return Number(n||0).toLocaleString('ru-RU');}

@@ -319,3 +319,5 @@ console.log('PASS responsive personnel window and content sizing');
  a.ok(j.includes('function clubMonth(')&&css.includes('.kf-month-grid'));
  console.log('PASS full month calendar, role navigation and shop categories');
 }
+
+a.ok(j.includes('staffDirectory(staff);content.append(staff)')&&css.includes('.staff-workspace-personnel:nth-child(2){overflow:hidden'));

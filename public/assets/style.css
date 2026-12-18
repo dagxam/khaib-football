@@ -4602,3 +4602,37 @@ body.restored-club-session #shared-career-window:is([data-view=shop],[data-view=
  .kf-month-nav{gap:4px}
  .kf-month-nav .button{padding-inline:6px}
 }
+
+#shared-career-window.staff-work-window #online-content>.staff-workspace-personnel:nth-child(2){overflow:hidden;padding:0;gap:1%}
+.staff-workspace-personnel>.kf-staff-heading{display:flex;align-items:center;justify-content:space-between;gap:2%;min-height:0;flex:0 0 8%}
+.kf-staff-heading .button{min-height:0;height:100%;padding:0 2%}
+.staff-workspace-personnel>.kf-staff-directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.6% 1%;flex:1;min-height:0}
+.kf-staff-directory .kf-job-tile{
+ --ink:#c2f78f;display:flex;align-items:center;gap:5%;text-align:left;padding:0 5%;width:100%;height:100%;min-height:0;min-width:0;
+ color:#f1faed;background:linear-gradient(125deg,#294b39,#1c3429);border:1px solid #41644f;border-radius:14px;white-space:normal;
+}
+.kf-staff-directory .kf-job-tile[data-kind=academy]{--ink:#ffd985;background:linear-gradient(125deg,#39422e,#213629)}
+.kf-staff-directory .kf-job-tile[data-kind=club]{--ink:#9bdfff}
+.kf-staff-directory .kf-job-tile:disabled{opacity:1;cursor:default}
+.kf-staff-directory .kf-job-tile:enabled:is(:hover,:focus-visible){border-color:var(--ink);box-shadow:inset 4px 0 var(--ink)}
+.kf-job-tile .store-tile-icon{width:15%;height:auto;max-height:62%;aspect-ratio:1;flex:none;color:var(--ink);border-radius:50%;background:#10241c66}
+.kf-job-tile .store-tile-icon:before{width:55%;height:55%}
+.kf-job-tile .kf-job-text{display:grid;min-width:0;gap:.6dvh;flex:1;font-size:clamp(12px,1.04vw,20px);line-height:1.16}
+.kf-job-tile small{color:var(--ink);font-size:.82em;overflow-wrap:anywhere}
+.kf-job-tile>b{color:var(--ink);font-size:1.4em}
+dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box;padding:clamp(10px,1.4vw,20px);background:#192f25;color:#eff8ed;border:1px solid #54725a;border-radius:16px;overflow:auto}
+.kf-job-detail::backdrop{background:#07150ed9}
+.kf-job-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.kf-job-detail>.manager-card{display:flex;flex-direction:column;gap:12px;border:0;padding:0;background:none}
+.kf-job-detail .president-staff{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:1050px) and (min-height:541px){.staff-workspace-personnel>.kf-staff-directory{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:660px) and (orientation:portrait){
+ .staff-workspace-personnel>.kf-staff-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:1% 2%}
+ .kf-job-tile .store-tile-icon{display:none}
+}
+@media(max-height:540px){
+ .staff-workspace-personnel>.kf-staff-heading{display:none}
+ .kf-job-tile .store-tile-icon,.kf-job-tile>b{display:none}
+ .kf-job-tile .kf-job-text{font-size:11px;gap:2px}
+ .kf-job-tile small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
