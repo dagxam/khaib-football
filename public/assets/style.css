@@ -4702,3 +4702,61 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-scout-player-icon{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:8px;color:var(--quality,#d4ded7);background:var(--quality-bg,#34483b)}
 .kf-scout-player-icon svg{width:21px;height:21px}
 @media(max-width:600px){.kf-scout-rating-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* One visual identity per profession. Accent colors indicate departments, never a hire tier. */
+[data-staff-section]{--role-ink:#cce3d6;--role-pad:#34483e;--role-line:#516659;--role-wash:#283a30}
+[data-staff-section=office]{--role-ink:#d3d5ff;--role-pad:#42445b;--role-line:#686b86;--role-wash:#32383c}
+[data-staff-section=coaches]{--role-ink:#c7e9ae;--role-pad:#384f36;--role-line:#59794d;--role-wash:#293e2e}
+[data-staff-section=academy]{--role-ink:#aee8dd;--role-pad:#2d5048;--role-line:#49776a;--role-wash:#243f36}
+[data-staff-section=support]{--role-ink:#e8c9ec;--role-pad:#4f3e50;--role-line:#785d78;--role-wash:#383439}
+[data-staff-section=medical]{--role-ink:#b6dfec;--role-pad:#314b52;--role-line:#506f79;--role-wash:#2a3c3b}
+[data-staff-section=scouting]{--role-ink:#e3e7e5;--role-pad:#414a46;--role-line:#65716a;--role-wash:#303933}
+.kf-staff-directory .kf-job-tile[data-staff-role],
+.store-grid .store-tile[data-staff-role],.kf-med-grid .kf-med-card[data-staff-role],
+#shared-career-window[data-view=shop] :is(.store-tile,.kf-med-card)[data-staff-role]{
+ border:1px solid var(--role-line);border-radius:13px;
+ background:linear-gradient(125deg,var(--role-wash),#1a2e24 83%);
+}
+.kf-staff-directory .kf-job-tile[data-staff-role]:enabled:is(:hover,:focus-visible),
+.store-grid .store-tile[data-staff-role]:focus-within,.kf-med-card[data-staff-role]:focus-within{
+ border-color:var(--role-ink);box-shadow:inset 0 0 0 1px var(--role-line)
+}
+.kf-staff-directory .kf-job-tile[data-staff-role]:focus-visible{outline:2px solid #e6f4d9;outline-offset:-3px}
+[data-staff-role] .store-tile-icon.kf-role-icon,
+.kf-staff-directory .kf-job-tile[data-staff-role] .store-tile-icon.kf-role-icon{
+ display:inline-grid;place-items:center;flex:none;margin:0;
+ color:var(--role-ink);background:var(--role-pad);border:1px solid var(--role-line);border-radius:9px;box-sizing:border-box
+}
+[data-staff-role] .kf-role-icon::before,
+.kf-staff-directory .kf-job-tile .kf-role-icon::before,
+.store-toolbar ~ .store-grid .store-tile-top .kf-role-icon::before{width:55%;height:55%}
+.store-grid .store-tile[data-staff-role] .store-tile-top{display:flex;align-items:center;justify-content:flex-start;gap:9px}
+.store-grid .store-tile[data-staff-role] .kf-role-icon{width:36px;height:36px}
+.store-grid .store-tile[data-staff-role] .kf-role-unit{color:var(--role-ink);font-size:10px;font-weight:750;line-height:1.25;letter-spacing:.07em;text-transform:uppercase;white-space:normal}
+.store-grid .store-tile[data-staff-role] .store-title{color:#f2f6ec;font-size:clamp(15px,1.15vw,19px)!important;letter-spacing:-.012em}
+.store-grid .store-tile[data-staff-role] .store-description{color:#cad9ce;line-height:1.4}
+.store-grid .store-tile[data-staff-role] .store-tile-footer{border-top:1px solid #ffffff20;padding-top:8px;margin-top:auto}
+.store-grid .store-tile[data-staff-role] .store-price{font-variant-numeric:tabular-nums;white-space:nowrap}
+.kf-staff-directory .kf-job-tile[data-staff-role] .kf-staff-group{color:var(--role-ink);letter-spacing:.045em}
+.kf-staff-directory .kf-job-tile[data-staff-role] .kf-staff-card-top{flex-wrap:nowrap;min-width:0;gap:4px}
+.kf-staff-directory .kf-job-tile[data-staff-role] .kf-staff-status{line-height:1.15;display:inline-flex;align-items:center;gap:4px}
+.kf-staff-directory .kf-staff-status::before{content:"";box-sizing:border-box;flex:none;width:6px;height:6px;border-radius:50%;border:1px solid currentColor}
+.kf-staff-directory [data-employment=hired] .kf-staff-status::before{background:currentColor}
+.kf-staff-directory .kf-job-tile[data-staff-role] .kf-job-text>strong{font-weight:750;color:#f2f6ed}
+.kf-role-heading,.kf-ac-role-label{display:flex;align-items:center;gap:8px;min-width:0}
+.kf-role-heading .kf-role-icon,.kf-med-card .kf-role-icon,.kf-scout-single .kf-role-icon{width:32px;height:32px;flex:0 0 32px}
+.kf-ac-hire .kf-ac-role-label .kf-role-icon,.staff-candidate-head>.kf-role-icon{width:25px;height:25px;flex:0 0 25px}
+.staff-candidate-head>.kf-role-icon{margin-inline-start:auto}
+.kf-scout-single[data-staff-role=scout]{background:#26332c;border-color:var(--role-line)}
+@media(max-width:660px){
+ .kf-staff-directory .kf-job-tile[data-staff-role] .kf-role-icon{width:23px;height:23px;border-radius:7px}
+ .kf-staff-directory .kf-job-tile[data-staff-role] .kf-job-text>strong{white-space:normal;line-height:1.12}
+ .kf-staff-directory .kf-job-tile[data-staff-role] .kf-staff-status{font-size:9px;padding:3px 4px;gap:3px}
+ .kf-staff-card-top .kf-personnel-grade{padding:2px 3px;font-size:8px;letter-spacing:0}
+}
+@media(max-width:359px),(max-height:430px){
+ .kf-staff-directory .kf-job-tile[data-staff-role] .kf-role-icon{width:19px;height:19px;border-radius:5px}
+ .kf-staff-directory .kf-job-tile[data-staff-role] .kf-staff-card-top{gap:2px}
+ .kf-staff-directory .kf-staff-status::before{display:none}
+}
+@media(prefers-reduced-motion:reduce){.kf-staff-directory .kf-job-tile[data-staff-role]{transition:none}}

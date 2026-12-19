@@ -1,0 +1,43 @@
+'use strict';
+// Render the real Personnel shop, academy/scout offers and the medical grid. No accounts or purchases.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('public/assets/online.js','utf8');
+const slice=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);assert.ok(a>=0&&b>a,from);return source.slice(a,b);};
+class Element{
+ constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.textContent=String(text);this.children=[];this.dataset={};this.attrs={};this.css={};this.style={setProperty:(k,v)=>this.css[k]=v};this.classList={add:(...c)=>this.className+=' '+c.join(' ')};}
+ append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=[...nodes];}
+ setAttribute(k,v){this.attrs[k]=v;} querySelector(){return null;} click(){return !this.disabled&&this.onclick?.();}
+}
+const node=(...args)=>new Element(...args),button=(label,fn)=>{const b=node('button','button',label);b.onclick=fn;return b;},walk=e=>[e,...e.children.flatMap(walk)],byClass=(e,c)=>walk(e).find(n=>n.className.split(' ').includes(c));
+const types={'club-manager':'club-manager-red','coach-main':'coach-main-standard','coach-reserve':'coach-reserve-standard','coach-youth':'coach-youth-standard','coach-keeper':'coach-keeper-standard',psychologist:'psychologist-standard'};
+const roles={'club-manager':'user-tie','coach-main':'clipboard-list','coach-reserve':'people-group','coach-youth':'person-running','coach-keeper':'hand',psychologist:'brain','academy-coach':'user-graduate','academy-scout':'magnifying-glass',scout:'binoculars',masseur:'hand-holding-medical',therapist:'stethoscope',surgeon:'user-doctor'};
+const shop=Object.entries(types).map(([type,id],n)=>({type,id,name:'Test product',price:321+n,tier:'green',description:'Специалист клуба'}));
+const elite={id:'elite',hire:755,minDays:2,maxDays:4,fee:90};
+const content=node('main'),world={mine:'test',store:{shop:[...shop,{...shop[1],id:'coach-main-gold'}],president:true,wallet:5000,inventory:{}},academy:{canHire:true,prices:{green:555,scout:355},staff:{scout:true}},scoutNetwork:{tiers:[elite]},development:{staff:['therapist']}};
+const events=[],medics={masseur:['Массажист',150],therapist:['Терапевт',300],surgeon:['Хирург',500]};
+const ctx={node,button,content,world,medics,authenticated:false,boardSelection:null,boardSelectionNotice(){},careerRole:()=>'president',coachBudgetHidden:()=>false,clubCanAfford:n=>n<=world.store.wallet,clubMoneyLabel:()=>'Бюджет',clubMoneyText:()=>'5000 КС',marketMoney:n=>n+' КС',scoutHiredCount:()=>1,scoutDuration:()=>'2–4 игр. дн.',scoutFareRange:()=>'90 КС',scoutHireDialog:t=>events.push(t.id),staffHire:p=>events.push(p.id),dismissStaffButton:()=>node('span'),storeDialog:title=>events.push(title)};
+const ui=slice('function staffGrade(','let staffDirectoryFilter')+slice('const shopTypes=','function entryForm(')+slice('function academyStaff(','function academyDashboard(')+slice('function scoutShop(','function personalFunding(')+slice('function shop(){','const skillNames=')+slice('const specialists =','function playerInjuryStatus(')+slice('function medicalStaffCards()','function medicalPanel(');
+vm.runInNewContext(ui+'\nfunction render(){content.replaceChildren();shop();}render();',ctx);
+const select=label=>{const b=walk(content).find(n=>n.tag==='button'&&n.textContent===label);assert.ok(b,label);b.click();};
+select('Персонал');
+const cards=walk(content).filter(n=>n.tag==='article'&&n.dataset.staffRole),catalog=new Map(cards.map(c=>[c.dataset.staffRole,c]));
+assert.equal(cards.length,9);assert.equal(catalog.size,9);assert.equal(catalog.get('scout').dataset.staffSection,'scouting');
+const action=c=>walk(c).find(n=>n.tag==='button');
+for(const p of shop)assert.equal(byClass(catalog.get(p.type),'store-price').textContent,p.price.toLocaleString('ru-RU')+' KC');
+assert.equal(byClass(catalog.get('academy-coach'),'store-price').textContent,'555 КС');
+assert.equal(byClass(catalog.get('scout'),'store-price').textContent,'755 КС');assert.equal(action(catalog.get('academy-scout')).disabled,true);
+assert.equal(byClass(catalog.get('scout'),'kf-personnel-grade'),undefined);
+action(catalog.get('coach-main')).click();action(catalog.get('scout')).click();assert.deepEqual(events,['coach-main-standard','elite']);
+select('Медцентр');const doctors=walk(content).filter(n=>n.tag==='article'&&n.dataset.staffRole);assert.equal(doctors.length,3);
+for(const c of doctors)catalog.set(c.dataset.staffRole,c);assert.equal(action(catalog.get('therapist')).textContent,'Подробнее');assert.equal(action(catalog.get('surgeon')).textContent,'Нанять');
+const deploy=fs.readFileSync('.github/workflows/deploy.yml','utf8'),pack=new Set(deploy.match(/for icon in (.+?); do/)[1].split(/\s+/));
+for(const [role,id] of Object.entries(roles)){const c=catalog.get(role),icon=byClass(c,'kf-role-icon');assert.ok(icon,role);assert.equal(icon.css['--store-icon'],'url("/assets/icons/'+id+'.svg")');assert.equal(icon.attrs['aria-hidden'],'true');assert.ok(pack.has(id),id+' missing from the self-hosted Font Awesome set');}
+assert.equal(new Set(Object.values(roles)).size,catalog.size);
+console.log('PASS 12 distinct packaged role icons, all 9 Personnel offers, 3 medical cards, unchanged prices and hiring entry points');
+
+// Legacy saved staff profiles may not contain the optional portrait selected by today's candidates.
+const withProfile=slice('function staffProfileCard(','function purchaseQuantity(');
+ctx.entryAvatar=id=>{assert.match(id,/^manager-(?:[1-9]|1[0-6])$/);return node('canvas','',id);};
+const old=vm.runInNewContext(withProfile+'\nstaffProfileCard({name:"Воспитанник",tier:"green",age:39,nationality:"Россия"},"coach-youth")',ctx);
+assert.equal(byClass(old,'staff-candidate-avatar').children[0].textContent,'manager-1');assert.equal(old.dataset.staffRole,'coach-youth');
+console.log('PASS profile without a valid portrait still opens the club Personnel window');
