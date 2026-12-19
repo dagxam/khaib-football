@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/world-amateur.php';
+require_once __DIR__.'/world-staff-development.php';
 function kf_store_init(array &$w): bool {$changed=false;if(!isset($w['coachStartDivisions'])){$w['coachStartDivisions']=[5];$changed=true;}if(!isset($w['coachStartLeagues'])){$w['coachStartLeagues']=[];$changed=true;}if(($w['shopVersion']??0)>=8)return $changed;
  if(($w['shopVersion']??0)>=6){kf_add_single_staff_offers($w);$w['shopVersion']=8;return true;}
  // Upgrade old catalogues without restoring removed products or resetting custom prices.
@@ -68,7 +69,8 @@ function kf_employment_reply(array &$w,string $uid,array $v): void {
  if(kf_mine($w,$uid)||!kf_owner_president($w,$id,$o['president'])||isset($w['employees'][$id][$role])||kf_club_live($w,$id)||kf_balance($w,$id)<$o['salaryKC']||!empty($w['clubs'][$id]['bankrupt']))throw new DomainException('Условия изменились или идёт матч.');
  kf_manager_ensure($w,$uid);$w['employees'][$id][$role]=['uid'=>$uid,'login'=>$o['login'],'role'=>$role,'salaryKC'=>$o['salaryKC'],'startSeason'=>$w['season'],'endSeason'=>$w['season']+$o['seasons']-1,'target'=>$o['target'],'arrears'=>0,'contractId'=>$key];
  $w['employmentOffers'][$key]['status']='accepted';kf_manager_mail_update($w,$uid,'manager-read',['id'=>'employment-'.$key]);foreach($w['employmentOffers'] as $other=>$offer)if($other!==$key&&$offer['status']==='pending'&&($offer['uid']===$uid||($offer['club']===$id&&$offer['role']===$role)))$w['employmentOffers'][$other]['status']='closed';
- if($role==='coach'){unset($w['clubs'][$id]['coaches']['main'],$w['tacticProposals'][$id]['main']);}else unset($w['clubs'][$id]['clubManager']);
+ if($role==='coach'){unset($w['clubs'][$id]['coaches']['main'],$w['tacticProposals'][$id]['main']);kf_staff_dev_reset($w,$id,'coach-main');}
+ else{unset($w['clubs'][$id]['clubManager']);kf_staff_dev_reset($w,$id,'club-manager');}
  kf_contract($w,$uid,$id);$w['managers'][$uid]['contract']['assignedTask']=kf_staff_task($w,$id,$role==='coach'?'main':'manager');kf_calendar_mail($w,$id,'employment-accepted-'.$key,'Сотрудник подписал контракт',$o['login'].' · '.$o['salaryKC'].' KC за матч.');
 }
 function kf_employment_end(array &$w,string $id,string $role,string $reason): void {
@@ -602,7 +604,7 @@ function kf_add_club_specialists(array &$w): void {
   $w['shop'][$id]??=['id'=>$id,'type'=>'psychologist','tier'=>$tier,'name'=>'Психолог','description'=>$text,'price'=>$price,'active'=>true,'stock'=>null];
  }
 }
-function kf_psychology_session(array &$w,string $club,bool $youth,int $amount): void {
+function kf_psychology_session(array &$w,string $club,bool $youth,int $amount): bool {
  $roster=$youth?kf_youth_roster($w,$club):kf_roster($w,$club);
  $changed=false;
  foreach($roster as &$p){
@@ -615,13 +617,15 @@ function kf_psychology_session(array &$w,string $club,bool $youth,int $amount): 
  }
  unset($p);
  if($changed)kf_save_roster($w,$club,$roster,$youth);
+ return $changed;
 }
 function kf_psychology_prepare(array &$w,string $club,bool $youth,string $key): void {
  $staff=$w['clubs'][$club]['psychologists']??[];
  $amount=(int)!empty($staff['red'])+3*(int)!empty($staff['gold']);
  $team=$youth?'youth':'main';$day=kf_clock($w);
  if(!$amount||($w['clubs'][$club]['psychologyDay'][$team]??null)===$day)return;
- kf_psychology_session($w,$club,$youth,$amount);
+ $bonus=kf_staff_dev_bonuses($w,$club,'psychologist')['aggression'];
+ if(kf_psychology_session($w,$club,$youth,$amount+$bonus))kf_staff_dev_work($w,$club,'psychologist','session:'.$day.':'.$team,6);
  $w['clubs'][$club]['psychologyDay'][$team]=$day;
 }
 const KF_MAIN_SQUAD_SIZE=23;
@@ -688,7 +692,8 @@ function kf_reserve_prepare(array &$w,string $id,string $key): void {
  $coach=&$w['clubs'][$id]['coaches']['reserve'];
  if(empty($coach['enabled'])||($coach['last']['main']??null)===$key)return;
  $coach['last']['main']=$key;$reserve=kf_reserve_players($w,$id);
- $limit=$coach['tier']==='gold'?3:1;
+ $boost=kf_staff_dev_bonuses($w,$id,'coach-reserve');
+ $limit=($coach['tier']==='gold'?3:1)+$boost['extraPlayer'];
  if(!$reserve)return;
  $roster=kf_roster($w,$id);$indices=array_flip(array_column($roster,'id'));$players=[];
  foreach($reserve as $p){
@@ -696,11 +701,12 @@ function kf_reserve_prepare(array &$w,string $id,string $key): void {
   if(kf_injured($w,$id,$p['id'])||kf_fatigue($w,$p['id'])>=60)continue;
   $skill=['ВРТ'=>'keeping','ЗАЩ'=>'defense','ПЗ'=>'passing','НАП'=>'attack'][$p['position']];
   if($p['skills'][$skill]>=min(99,$p['potential']))continue;
-  $p['skills'][$skill]=min(99,$p['potential'],$p['skills'][$skill]+kf_staff_growth($w,$id));
+  $extra=kf_rand($key.'|reserve|'.$p['id'],100)<$boost['extraGainChance']?1:0;
+  $p['skills'][$skill]=min(99,$p['potential'],$p['skills'][$skill]+kf_staff_growth($w,$id)+$extra);
   $p['rating']=min($p['potential'],max($p['rating'],kf_roster_rating($p)));
   $roster[$indices[$p['id']]]=$p;$players[]=$p['name'];
  }
- if($players)kf_save_roster($w,$id,$roster);
+ if($players){kf_save_roster($w,$id,$roster);kf_staff_dev_work($w,$id,'coach-reserve','prepare:'.$key,6);}
  $coach['report']=['day'=>kf_clock($w),'team'=>'reserve','training'=>(bool)$players,'players'=>$players,'growth'=>kf_staff_growth($w,$id),'sessions'=>count($players)];
 }
 function kf_manager_assignment(array &$w,string $club,string $uid,array $v): void {
@@ -713,6 +719,7 @@ function kf_manager_assignment(array &$w,string $club,string $uid,array $v): voi
   $income=(int)($s['incomeTotal']??array_sum($s['income']));
   $cost=(int)($s['expenseTotal']??array_sum($s['expenses']));
   kf_calendar_mail($w,$club,'manager-finance-'.$club.'-'.$day,'Финансовый отчёт менеджера',"Бюджет клуба: ".kf_balance($w,$club)." KC.\nДоходы за сезон: ".$income." KC.\nРасходы за сезон: ".$cost." KC.");
+  kf_staff_dev_work($w,$club,'club-manager','finance:'.$day,4);
   return;
  }
  if($task!=='recruit'||!in_array($v['position']??null,['ВРТ','ЗАЩ','ПЗ','НАП'],true))throw new DomainException('Выбери поручение и позицию.');
@@ -724,7 +731,12 @@ function kf_manager_assignment(array &$w,string $club,string $uid,array $v): voi
  usort($choices,fn($a,$b)=>$b['player']['rating']<=>$a['player']['rating']?:$a['price']<=>$b['price']?:strcmp($a['player']['id'],$b['player']['id']));
  if(!$choices)throw new DomainException('По заданным параметрам нет игроков. Измени рейтинг или бюджет.');
  $x=$choices[0];$p=$x['player'];
- kf_staff_request_add($w,$club,'buy',['player'=>$p['id'],'mode'=>$x['marketMode'],'profile'=>kf_approval_player($p)],$p['name'],$x['price'],'Поручение президента · '.$position.' · рейтинг от '.$min.' · бюджет до '.$budget.' KC');
+ $extra=kf_staff_dev_bonuses($w,$club,'club-manager')['alternatives'];
+ $alternatives=$extra?array_map(static fn(array $a):string=>$a['player']['name'].' ('.$a['player']['rating'].', '.$a['price'].' KC)',array_slice($choices,1,$extra)):[];
+ $note='Поручение президента · '.$position.' · рейтинг от '.$min.' · бюджет до '.$budget.' KC';
+ if($alternatives)$note.=' · Другие варианты: '.implode(', ',$alternatives);
+ kf_staff_request_add($w,$club,'buy',['player'=>$p['id'],'mode'=>$x['marketMode'],'profile'=>kf_approval_player($p)],$p['name'],$x['price'],$note);
+ kf_staff_dev_work($w,$club,'club-manager','recruit:'.$day,6);
 }
 function kf_approval_player(array $p): array {
  return array_intersect_key($p,array_flip(['id','name','position','positionDetail','rating','potential','age','country','skills']));
@@ -763,21 +775,21 @@ function kf_staff_dismiss(array &$w,string $id,string $uid,array $v): void {
  if(kf_club_live($w,$id))throw new DomainException('Сначала заверши текущий матч.');
  $c=&$w['clubs'][$id];$label='';
  if($kind==='manager'&&isset($c['clubManager'])){
-  $label='Менеджер';unset($c['clubManager']);
+  $label='Менеджер';unset($c['clubManager']);kf_staff_dev_reset($w,$id,'club-manager');
   foreach($w['staffRequests'][$id]??[] as $key=>$q)if($q['status']==='pending')$w['staffRequests'][$id][$key]['status']='declined';
  }elseif($kind==='coach'&&isset($c['coaches'][$slot])){
-  $label=kf_staff_label(KF_STAFF_ROLES['coach-'.$slot],$c['coaches'][$slot]['tier']??'');unset($c['coaches'][$slot],$w['tacticProposals'][$id][$slot]);
+  $label=kf_staff_label(KF_STAFF_ROLES['coach-'.$slot],$c['coaches'][$slot]['tier']??'');unset($c['coaches'][$slot],$w['tacticProposals'][$id][$slot]);kf_staff_dev_reset($w,$id,'coach-'.$slot);
  }elseif($kind==='psychologist'&&!empty($c['psychologists'][$slot])){
-  unset($c['psychologists'][$slot]);$label=kf_staff_label('Психолог',$slot);
+  unset($c['psychologists'][$slot]);if(empty($c['psychologists']))kf_staff_dev_reset($w,$id,'psychologist');$label=kf_staff_label('Психолог',$slot);
  }elseif($kind==='medical'&&kf_has_doctor($w['medicalStaff'][$id]??[])){
   // Do not make a player already cleared by the historic full staff injured again.
   if(kf_medical_full($w['medicalStaff'][$id])){
    $day=kf_clock($w);
    foreach($w['injuries'][$id]??[] as $pid=>$injury)if(($injury['until']??0)>$day)$w['injuries'][$id][$pid]['until']=$day;
   }
-  $w['medicalStaff'][$id]=array_values(array_diff($w['medicalStaff'][$id],array_keys(KF_MEDICS)));$label='Врач';
+  $w['medicalStaff'][$id]=array_values(array_diff($w['medicalStaff'][$id],array_keys(KF_MEDICS)));kf_staff_dev_reset($w,$id,'surgeon');$label='Врач';
  }elseif($kind==='scout'&&!empty($w['scoutStaff'][$id][$slot])){
-  $count=kf_scout_count($w,$id,$slot);if($count>1)$w['scoutStaff'][$id][$slot]=$count-1;else unset($w['scoutStaff'][$id][$slot]);$label=kf_scout_label(kf_scout_tiers($w)[$slot]);
+  $count=kf_scout_count($w,$id,$slot);if($count>1)$w['scoutStaff'][$id][$slot]=$count-1;else unset($w['scoutStaff'][$id][$slot]);kf_staff_scout_sync($w,$id,$slot);$label=kf_scout_label(kf_scout_tiers($w)[$slot]);
   // An expedition already paid for finishes; its reports and daily dispatch limit stay intact.
  }else throw new DomainException('Специалист уже не работает в клубе.');
  unset($c);
@@ -810,10 +822,13 @@ function kf_keeper_prepare(array &$w,string $id,bool $youth,string $key): void {
  if(!$pool)return;
  usort($pool,fn($a,$b)=>$ps[$a]['skills']['keeping']<=>$ps[$b]['skills']['keeping']);
  $names=[];$stock=(int)(kf_training_inventory($w,$id)['player-keeping']??0);
+ $chance=kf_staff_dev_bonuses($w,$id,'coach-keeper')['extraGainChance'];
  foreach(array_slice($pool,0,min($level,$stock)) as $i){
-  kf_training($w,$id,['youth'=>$youth,'player'=>$ps[$i]['id'],'scope'=>'player','skill'=>'keeping','payment'=>'inventory']);
+  $extra=kf_rand($key.'|keeper|'.$ps[$i]['id'],100)<$chance?1:0;
+  kf_training($w,$id,['youth'=>$youth,'player'=>$ps[$i]['id'],'scope'=>'player','skill'=>'keeping','payment'=>'inventory'],0,['playerGain'=>$extra]);
   $names[]=$ps[$i]['name'];
  }
+ if($names)kf_staff_dev_work($w,$id,'coach-keeper','prepare:'.$team.':'.$key,6);
  $record['report']=['day'=>kf_clock($w),'team'=>$team,'training'=>(bool)$names,'players'=>$names,'growth'=>kf_staff_growth($w,$id),'sessions'=>count($names)];
 }
 function kf_coach_catalog(string $team): array {
@@ -940,6 +955,9 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
   if(!$youth)kf_reserve_prepare($w,$id,$key);
  }
  $sport=kf_sport_staff($w,$id,$youth);if(!$sport)return;$staff=$sport['staff'];$level=$sport['level'];$source=$sport['source'];$skills=$staff['profile']['skills']??[];
+ $staffRole=$source==='coach'?'coach-'.$sport['slot']:null;
+ $development=$staffRole!==null?kf_staff_dev_bonuses($w,$id,$staffRole):[];
+ $skills['analysis']=($skills['analysis']??60)+($development['analysis']??0);
  $team=$youth?'youth':'main';$task=kf_staff_task($w,$id,$team);$goal=kf_sport_goal($w,$id);if(!$youth&&$level>=3&&$task==='balanced'&&($goal['season']??null)===$w['season']&&in_array($goal['goal'],['promotion','title','cup','wins','top3'],true))$task='attack';if(($staff['last'][$team]??null)===$key)return;
  $ps=$youth?kf_youth_roster($w,$id):kf_active_roster($w,$id);$healthy=array_values(array_filter($ps,fn($p)=>!kf_injured($w,$id,$p['id'])));
  if($source==='coach'&&$level>=3&&count($ps)-count($healthy)>=2&&kf_is_president($w,$id)&&str_ends_with($key,'-prep')&&!kf_has_doctor($w['medicalStaff'][$id]??[])){
@@ -952,7 +970,7 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
  $inventory=(int)(kf_training_inventory($w,$id)['team-session']??0);
  $canTrain=($source==='ai'&&$free&&$avg<42)||$source==='coach'&&($free||($inventory>0&&$avg<=($task==='fitness'?10:($level>=3?25:18))));
  if(str_ends_with($key,'-prep')&&$canTrain){
-  try{kf_training($w,$id,['youth'=>$youth,'scope'=>'team','skill'=>'session','payment'=>$free?'free':'inventory'],$level);$trained=true;}catch(DomainException $e){}
+  try{kf_training($w,$id,['youth'=>$youth,'scope'=>'team','skill'=>'session','payment'=>$free?'free':'inventory'],$level,$development);$trained=true;}catch(DomainException $e){}
   $ps=$youth?kf_youth_roster($w,$id):kf_active_roster($w,$id);$healthy=array_values(array_filter($ps,fn($p)=>!kf_injured($w,$id,$p['id'])));if(count($healthy)<11)return;
  }
  $healthy=array_values(array_filter($healthy,fn($p)=>!kf_suspended($w,$p['id'])));if(count($healthy)<11)return;
@@ -964,7 +982,9 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
  }
  foreach($roles as $role)foreach($ranked[$role] as $pid)if(!in_array($pid,$line,true)){$line[]=$pid;break;}
  $cfg=$w[$youth?'youthTactics':'tactics'][$id]??[];$style=$cfg['style']??'balanced';$press=$cfg['press']??'normal';$tempo=$cfg['tempo']??'normal';if($level>=3){$style='balanced';if($opponent!==null&&!$youth){$delta=kf_power($w,$id)-kf_power($w,$opponent);$margin=max(4,8-(($skills['analysis']??60)-40)*.07);$style=$delta>$margin?'attack':($delta<-$margin?'defense':'balanced');}$press=$avg>35?'low':($level===4&&$avg<15?'high':'normal');$tempo=$avg>40?'slow':'normal';}
- if($task==='attack')$style='attack';if($task==='defense')$style='defense';if($task==='fitness'){$press='low';$tempo='slow';}$plan=['youth'=>$youth,'lineup'=>$line,'formation'=>'4-4-2','style'=>$style,'press'=>$press,'tempo'=>$tempo];$locked=kf_tactics_locked($w,$id,$youth);if($locked){if(str_ends_with($key,'-prep'))kf_tactic_propose($w,$id,$youth,$plan,'ai');$style=$cfg['style']??'balanced';}else kf_set_tactics($w,$id,$plan);if($source==='ai'){if($trained)kf_auto_count($w,$id,$team);$w['autoCoaches'][$id]['last'][$team]=$key;return;}if($source==='coach')$record=&$w['clubs'][$id]['coaches'][$sport['slot']];else $record=&$w['clubs'][$id]['clubManager'];$record['last'][$team]=$key;$record['report']=['day'=>kf_clock($w),'team'=>$team,'training'=>$trained,'style'=>$style];unset($record);kf_calendar_mail($w,$id,'staff-'.$key.'-'.$id.'-'.$team,$source==='coach'?'Тренер подготовил состав':'Менеджер подготовил состав',($youth?'U19':'Основа').' · тактика: '.(['balanced'=>'баланс','attack'=>'атака','defense'=>'защита'][$style]??$style).($trained?' · тренировка проведена':''));
+ if($task==='attack')$style='attack';if($task==='defense')$style='defense';if($task==='fitness'){$press='low';$tempo='slow';}$plan=['youth'=>$youth,'lineup'=>$line,'formation'=>'4-4-2','style'=>$style,'press'=>$press,'tempo'=>$tempo];$locked=kf_tactics_locked($w,$id,$youth);if($locked){if(str_ends_with($key,'-prep'))kf_tactic_propose($w,$id,$youth,$plan,'ai');$style=$cfg['style']??'balanced';}else kf_set_tactics($w,$id,$plan);if($source==='ai'){if($trained)kf_auto_count($w,$id,$team);$w['autoCoaches'][$id]['last'][$team]=$key;return;}if($source==='coach')$record=&$w['clubs'][$id]['coaches'][$sport['slot']];else $record=&$w['clubs'][$id]['clubManager'];$record['last'][$team]=$key;$record['report']=['day'=>kf_clock($w),'team'=>$team,'training'=>$trained,'style'=>$style];unset($record);
+ if($staffRole!==null&&(str_ends_with($key,'-prep')||str_ends_with($key,'-live')))kf_staff_dev_work($w,$id,$staffRole,'prepare:'.$team.':'.$key,6);
+ kf_calendar_mail($w,$id,'staff-'.$key.'-'.$id.'-'.$team,$source==='coach'?'Тренер подготовил состав':'Менеджер подготовил состав',($youth?'U19':'Основа').' · тактика: '.(['balanced'=>'баланс','attack'=>'атака','defense'=>'защита'][$style]??$style).($trained?' · тренировка проведена':''));
 }
 /* Staff requests: immutable server quotes, explicit president approval and no automatic spending. */
 function kf_staff_requests(array $w,string $id): array {if(!kf_is_president($w,$id))return [];$uid=$w['clubs'][$id]['owner'];return array_values(array_filter($w['staffRequests'][$id]??[],fn($q)=>$q['owner']===$uid));}
@@ -1140,7 +1160,10 @@ function kf_contract_request(array &$w,string $id,string $action,array $v,bool $
  else{$player=$v['player']??null;if(!is_string($player)||strlen($player)>150)throw new DomainException('Игрок не найден.');$d=array_intersect_key($v,array_flip(['player','seller','price','offer','term','mission','playingTime']));$key='player:'.$player;$kind=$action==='player-rent'?'loan':'buy';$name='Футболист';if(isset($d['seller'])&&is_string($d['seller']))$name=kf_market_player($w,$d['seller'],$player)['name'];elseif($action==='scout-sign'){foreach($w['scoutMissions'][$uid][$d['mission']??'']['players']??[] as $x)if($x['player']['id']===$player)$name=$x['player']['name'];}else{$pool=$action==='market-free-sign'?kf_free_catalog($w):array_merge(kf_star_catalog($w),kf_world_prospects($w));foreach($pool as $x){$p=$x['player']??$x;if($p['id']===$player){$name=$p['name'];break;}}}}
  $active=0;foreach($w['pendingContracts']??[] as $club=>$items)foreach($items as $q)if(kf_contract_active($q)){if($club===$id){$active++;if($q['key']===$key||$action==='medical'&&$q['action']==='medical')throw new DomainException('Переговоры уже начаты.');}if($player!==null&&($q['player']??null)===$player)throw new DomainException('По футболисту уже готовится контракт.');}if($active>=10)throw new DomainException('Не более десяти открытых контрактов.');
  $trial=$w;kf_contract_execute($trial,$id,$uid,$action,$d,$savedMedical);$delta=kf_balance($w,$id)-kf_balance($trial,$id);
- $ref=bin2hex(random_bytes(12));$day=kf_clock($w);$due=$day+1+kf_rand($w['seed'].'|'.$ref,2);$q=['id'=>$ref,'owner'=>$uid,'key'=>$key,'action'=>$action,'kind'=>$kind,'name'=>$name,'player'=>$player,'staffProfile'=>$d['staffProfile']??null,'data'=>$d,'amount'=>$delta,'day'=>$day,'due'=>$due,'expires'=>$due+6,'status'=>'waiting'];
+ $ref=bin2hex(random_bytes(12));$day=kf_clock($w);
+ $duration=1+kf_rand($w['seed'].'|'.$ref,2);
+ if($player!==null&&in_array($kind,['buy','loan','sell'],true))$duration=kf_staff_dev_negotiation_days($w,$id,$ref,$duration);
+ $due=$day+$duration;$q=['id'=>$ref,'owner'=>$uid,'key'=>$key,'action'=>$action,'kind'=>$kind,'name'=>$name,'player'=>$player,'staffProfile'=>$d['staffProfile']??null,'data'=>$d,'amount'=>$delta,'day'=>$day,'due'=>$due,'expires'=>$due+6,'status'=>'waiting'];
  if($player!==null){
   $team=$action==='scout-sign'?kf_youth_roster($trial,$id):kf_roster($trial,$id);
   foreach($team as $p)if($p['id']===$player){$q['playerProfile']=kf_approval_player($p);break;}
@@ -1193,6 +1216,7 @@ function kf_contract_sign(array &$w,string $id,array $v): void {
   }
   kf_contract_close($trial,$id,$key,'signed');
   $trial['pendingContracts'][$id][$key]['signedDay']=kf_clock($w);
+  if(in_array($q['kind'],['buy','loan','sell'],true))kf_staff_dev_work($trial,$id,'club-manager','signed:'.$key,8);
   $title=$incoming?'Футболист зачислен в состав':'Контракт подписан';
   $note=$q['name'].($incoming?' · '.($team==='youth'?'состав U19':'состав клуба'):'');
   kf_calendar_mail($trial,$id,'contract-signed-'.$key,$title,$note);
@@ -1252,11 +1276,12 @@ function kf_deliver(array &$w,string $club,string $product,bool $free=false): vo
  $tier=$p['tier']??null;
  if(($w['clubs'][$club]['owner']??null)===null)throw new DomainException('У клуба нет руководства.');
  if(!in_array($tier,['red','gold'],true)||isset($w['clubs'][$club]['psychologists'][$tier]))throw new DomainException('Психолог этого уровня уже в клубе.');
+ if(empty($w['clubs'][$club]['psychologists']))kf_staff_dev_reset($w,$club,'psychologist');
  $w['clubs'][$club]['psychologists'][$tier]=true;
  if(count($w['clubs'][$club]['psychologists'])===2){
   foreach([false,true] as $youth){kf_psychology_session($w,$club,$youth,4);$w['clubs'][$club]['psychologyDay'][$youth?'youth':'main']=kf_clock($w);}
  }
- }elseif(in_array($p['type'],['coach-main','coach-youth','coach-keeper','coach-reserve'],true)){$team=substr($p['type'],6);if(($w['clubs'][$club]['owner']??null)===null)throw new DomainException('Нет менеджера клуба.');$catalog=kf_coach_catalog($team);$tier=$p['tier']??'';$current=$w['clubs'][$club]['coaches'][$team]['tier']??'';if(!isset($catalog[$tier])||$catalog[$tier]['level']<=($catalog[$current]['level']??0))throw new DomainException('Уже нанят тренер этого или более высокого уровня.');if($team==='main'&&isset($w['employees'][$club]['coach']))throw new DomainException('В клубе уже работает живой тренер.');$w['clubs'][$club]['coaches'][$team]=['tier'=>$tier,'enabled'=>true,'last'=>[]];}elseif($p['type']==='club-manager'){if(isset($w['employees'][$club]['manager']))throw new DomainException('В клубе уже работает живой менеджер.');if(!kf_is_president($w,$club))throw new DomainException('Только президент может нанять менеджера.');$tier=$p['tier']??'';$catalog=kf_staff_catalog();$current=$w['clubs'][$club]['clubManager']['tier']??'';if(!isset($catalog[$tier])||$catalog[$tier]['level']<=($catalog[$current]['level']??0))throw new DomainException('Уже нанят менеджер этого или более высокого уровня.');$w['clubs'][$club]['clubManager']=['tier'=>$tier,'enabled'=>true,'last'=>[]];}elseif($p['type']==='player'){$roster=kf_roster($w,$club);if(count($roster)+kf_loan_reserved($w,$club)>=30)throw new DomainException('В составе максимум 30 футболистов.');$id='shop-'.$product;foreach($roster as $q)if($q['id']===$id)throw new DomainException('Этот игрок уже в составе.');$q=kf_player_nationality($p['player']);$q['id']=$id;$q['number']=max(array_column($roster,'number'))+1;$q['skills']=[];foreach(['attack','defense','passing','dribbling','pace','stamina','keeping'] as $skill)$q['skills'][$skill]=$skill==='keeping'&&$q['position']!=='ВРТ'?15:$q['rating'];$squad=kf_roster($w,$club);$squad[]=$q;kf_save_roster($w,$club,$squad);kf_market_history($w,$q,null,$club,$price,$free?'admin-gift':'shop-player');}elseif($p['type']==='logo'){$inv['logos']++;}elseif(in_array($p['type'],['rename','avatar','initials'],true)){$inv['services'][$p['type']]=($inv['services'][$p['type']]??0)+1;}elseif($product==='kit-classic'&&$p['type']==='kit'){$uses=kf_classic_uses($inv);$inv['kits'][$product]=['name'=>$p['name'],'color'=>$p['color']];$inv['services']['kit']=$uses+1;}else{if(isset($inv['kits'][$product]))throw new DomainException('Комплект уже приобретён.');$inv['kits'][$product]=['name'=>$p['name'],'color'=>$p['color']];if($p['type']==='bundle')$inv['logos']+=$p['logoCount'];$w['clubs'][$club]['kitColor']=$p['color'];}
+ }elseif(in_array($p['type'],['coach-main','coach-youth','coach-keeper','coach-reserve'],true)){$team=substr($p['type'],6);if(($w['clubs'][$club]['owner']??null)===null)throw new DomainException('Нет менеджера клуба.');$catalog=kf_coach_catalog($team);$tier=$p['tier']??'';$current=$w['clubs'][$club]['coaches'][$team]['tier']??'';if(!isset($catalog[$tier])||$catalog[$tier]['level']<=($catalog[$current]['level']??0))throw new DomainException('Уже нанят тренер этого или более высокого уровня.');if($team==='main'&&isset($w['employees'][$club]['coach']))throw new DomainException('В клубе уже работает живой тренер.');$w['clubs'][$club]['coaches'][$team]=['tier'=>$tier,'enabled'=>true,'last'=>[]];kf_staff_dev_reset($w,$club,'coach-'.$team);}elseif($p['type']==='club-manager'){if(isset($w['employees'][$club]['manager']))throw new DomainException('В клубе уже работает живой менеджер.');if(!kf_is_president($w,$club))throw new DomainException('Только президент может нанять менеджера.');$tier=$p['tier']??'';$catalog=kf_staff_catalog();$current=$w['clubs'][$club]['clubManager']['tier']??'';if(!isset($catalog[$tier])||$catalog[$tier]['level']<=($catalog[$current]['level']??0))throw new DomainException('Уже нанят менеджер этого или более высокого уровня.');$w['clubs'][$club]['clubManager']=['tier'=>$tier,'enabled'=>true,'last'=>[]];kf_staff_dev_reset($w,$club,'club-manager');}elseif($p['type']==='player'){$roster=kf_roster($w,$club);if(count($roster)+kf_loan_reserved($w,$club)>=30)throw new DomainException('В составе максимум 30 футболистов.');$id='shop-'.$product;foreach($roster as $q)if($q['id']===$id)throw new DomainException('Этот игрок уже в составе.');$q=kf_player_nationality($p['player']);$q['id']=$id;$q['number']=max(array_column($roster,'number'))+1;$q['skills']=[];foreach(['attack','defense','passing','dribbling','pace','stamina','keeping'] as $skill)$q['skills'][$skill]=$skill==='keeping'&&$q['position']!=='ВРТ'?15:$q['rating'];$squad=kf_roster($w,$club);$squad[]=$q;kf_save_roster($w,$club,$squad);kf_market_history($w,$q,null,$club,$price,$free?'admin-gift':'shop-player');}elseif($p['type']==='logo'){$inv['logos']++;}elseif(in_array($p['type'],['rename','avatar','initials'],true)){$inv['services'][$p['type']]=($inv['services'][$p['type']]??0)+1;}elseif($product==='kit-classic'&&$p['type']==='kit'){$uses=kf_classic_uses($inv);$inv['kits'][$product]=['name'=>$p['name'],'color'=>$p['color']];$inv['services']['kit']=$uses+1;}else{if(isset($inv['kits'][$product]))throw new DomainException('Комплект уже приобретён.');$inv['kits'][$product]=['name'=>$p['name'],'color'=>$p['color']];if($p['type']==='bundle')$inv['logos']+=$p['logoCount'];$w['clubs'][$club]['kitColor']=$p['color'];}
 if(in_array($p['type'],['club-manager','coach-main','coach-youth','coach-keeper','coach-reserve'],true)){$profile=kf_staff_candidate($w,$club,$p);if($profile)kf_staff_profile_assign($w,$club,$p,$profile);}$w['inventory'][$club]=$inv;$w['wallets'][$club]=$balance-$price;if($p['stock']!==null)$w['shop'][$product]['stock']--;kf_audit($w,$free?'admin-grant':'purchase',$club,kf_staff_product_title($p),-$price);}
 function kf_logo($data): string {if(!is_string($data)||strlen($data)>80000||!preg_match('~^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$~D',$data,$m))throw new DomainException('Нужен PNG, JPEG или WebP до 55 КБ.');$bytes=base64_decode($m[2],true);if($bytes===false||strlen($bytes)>55000)throw new DomainException('Слишком большое изображение.');$info=@getimagesizefromstring($bytes);$types=['png'=>IMAGETYPE_PNG,'jpeg'=>IMAGETYPE_JPEG,'webp'=>IMAGETYPE_WEBP];if(!$info||$info[0]<16||$info[1]<16||$info[0]>160||$info[1]>160||$info[2]!==$types[$m[1]])throw new DomainException('Изображение должно быть 16–160 пикселей.');return 'data:image/'.$m[1].';base64,'.base64_encode($bytes);}
 function kf_classic_uses(array $inv): int {return max(0,(int)($inv['services']['kit']??(isset($inv['kits']['kit-classic'])?1:0)));}
@@ -1473,7 +1498,7 @@ function kf_coach_profiles(array $w,string $id): array {
  unset($coach);
  return $coaches;
 }
-function kf_store_public(array $w,?string $uid): array {if(($w['shopVersion']??0)<8)kf_add_single_staff_offers($w);$id=kf_mine($w,$uid);return ['divisionNames'=>$w['divisionNames']??KF_NAMES,'shop'=>array_values(array_map(function($p){if(isset($p['player']))$p['player']=kf_player_nationality($p['player']);if(isset(KF_STAFF_ROLES[$p['type']??'']))$p['name']=KF_STAFF_ROLES[$p['type']];return $p;},array_filter($w['shop']??[],fn($p)=>$p['active']&&kf_staff_offer_available($p)))),'employment'=>kf_employment_public($w,$uid),'profession'=>$id?kf_user_role($w,$id,$uid):null,'careerRank'=>kf_career_rank((int)($w['managers'][$uid]['xp']??0)),'canFound'=>kf_career_can_found($w,$uid),'founding'=>$uid!==null&&$id===null?kf_career_found_quote($w):null,'restart'=>kf_bank_restart($w,$uid),'canTopUp'=>$id!==null&&in_array(kf_user_role($w,$id,$uid),['manager','president'],true),'finance'=>$id&&kf_user_role($w,$id,$uid)!=='coach'?kf_finance_summary($w,$id):null,'managerPromotion'=>$id&&kf_user_role($w,$id,$uid)==='coach'&&!isset($w['employees'][$id]['manager'])?KF_MANAGER_PROMOTION_PRICE:null,'staffCandidates'=>$id?array_reduce($w['shop']??[],function($out,$p)use($w,$id){if(!empty($p['active'])&&kf_staff_offer_available($p)&&in_array($p['type'],['club-manager','coach-main','coach-youth','coach-keeper','coach-reserve'],true))$out[$p['id']]=kf_staff_candidates($w,$id,$p);return $out;},[]):[],'contracts'=>kf_contract_public($w,$uid),'coaches'=>$id?kf_coach_profiles($w,$id):[],'psychologists'=>$id?($w['clubs'][$id]['psychologists']??[]):[],'reserve'=>$id?array_map('kf_approval_player',kf_reserve_players($w,$id)):[],'growth'=>$id?kf_staff_growth($w,$id):1,'mainLimit'=>KF_MAIN_SQUAD_SIZE,'reserveManual'=>$id&&isset($w['reserveSelection'][$id]),'quickSale'=>$id?kf_quick_sale_allowed($w,$id,$uid):false,'taskCatalog'=>kf_task_catalog(),'staffTasks'=>$id?($w['clubs'][$id]['staffTasks']??[]):[],'sportControl'=>$id?kf_sport_control_public($w,$id,$uid):null,'staffRequests'=>$id&&kf_owner_president($w,$id,$uid)?array_map(fn($q)=>kf_staff_request_public($w,$id,$q),kf_staff_requests($w,$id)):[],'telegram'=>$id&&kf_owner_president($w,$id,$uid)?kf_telegram_public($w,$uid):null,'presidentPrice'=>kf_president_price($w),'president'=>$id?kf_owner_president($w,$id,$uid):false,'clubManager'=>$id&&kf_owner_president($w,$id,$uid)?($w['clubs'][$id]['clubManager']??null):null,'wallet'=>$id&&kf_user_role($w,$id,$uid)!=='coach'?kf_balance($w,$id):null,'inventory'=>$id?($w['inventory'][$id]??['logos'=>0,'kits'=>[]]):null,'playerCount'=>array_sum(array_map(fn($club)=>count($w['rosterOverrides'][$club]??array_fill(0,23,null))+count($w['extraPlayers'][$club]??[]),array_keys($w['clubs'])))];}
+function kf_store_public(array $w,?string $uid): array {if(($w['shopVersion']??0)<8)kf_add_single_staff_offers($w);$id=kf_mine($w,$uid);return ['divisionNames'=>$w['divisionNames']??KF_NAMES,'shop'=>array_values(array_map(function($p){if(isset($p['player']))$p['player']=kf_player_nationality($p['player']);if(isset(KF_STAFF_ROLES[$p['type']??'']))$p['name']=KF_STAFF_ROLES[$p['type']];return $p;},array_filter($w['shop']??[],fn($p)=>$p['active']&&kf_staff_offer_available($p)))),'employment'=>kf_employment_public($w,$uid),'profession'=>$id?kf_user_role($w,$id,$uid):null,'careerRank'=>kf_career_rank((int)($w['managers'][$uid]['xp']??0)),'canFound'=>kf_career_can_found($w,$uid),'founding'=>$uid!==null&&$id===null?kf_career_found_quote($w):null,'restart'=>kf_bank_restart($w,$uid),'canTopUp'=>$id!==null&&in_array(kf_user_role($w,$id,$uid),['manager','president'],true),'finance'=>$id&&kf_user_role($w,$id,$uid)!=='coach'?kf_finance_summary($w,$id):null,'managerPromotion'=>$id&&kf_user_role($w,$id,$uid)==='coach'&&!isset($w['employees'][$id]['manager'])?KF_MANAGER_PROMOTION_PRICE:null,'staffCandidates'=>$id?array_reduce($w['shop']??[],function($out,$p)use($w,$id){if(!empty($p['active'])&&kf_staff_offer_available($p)&&in_array($p['type'],['club-manager','coach-main','coach-youth','coach-keeper','coach-reserve'],true))$out[$p['id']]=kf_staff_candidates($w,$id,$p);return $out;},[]):[],'contracts'=>kf_contract_public($w,$uid),'staffDevelopment'=>kf_staff_dev_public($w,$id),'coaches'=>$id?kf_coach_profiles($w,$id):[],'psychologists'=>$id?($w['clubs'][$id]['psychologists']??[]):[],'reserve'=>$id?array_map('kf_approval_player',kf_reserve_players($w,$id)):[],'growth'=>$id?kf_staff_growth($w,$id):1,'mainLimit'=>KF_MAIN_SQUAD_SIZE,'reserveManual'=>$id&&isset($w['reserveSelection'][$id]),'quickSale'=>$id?kf_quick_sale_allowed($w,$id,$uid):false,'taskCatalog'=>kf_task_catalog(),'staffTasks'=>$id?($w['clubs'][$id]['staffTasks']??[]):[],'sportControl'=>$id?kf_sport_control_public($w,$id,$uid):null,'staffRequests'=>$id&&kf_owner_president($w,$id,$uid)?array_map(fn($q)=>kf_staff_request_public($w,$id,$q),kf_staff_requests($w,$id)):[],'telegram'=>$id&&kf_owner_president($w,$id,$uid)?kf_telegram_public($w,$uid):null,'presidentPrice'=>kf_president_price($w),'president'=>$id?kf_owner_president($w,$id,$uid):false,'clubManager'=>$id&&kf_owner_president($w,$id,$uid)?($w['clubs'][$id]['clubManager']??null):null,'wallet'=>$id&&kf_user_role($w,$id,$uid)!=='coach'?kf_balance($w,$id):null,'inventory'=>$id?($w['inventory'][$id]??['logos'=>0,'kits'=>[]]):null,'playerCount'=>array_sum(array_map(fn($club)=>count($w['rosterOverrides'][$club]??array_fill(0,23,null))+count($w['extraPlayers'][$club]??[]),array_keys($w['clubs'])))];}
 function kf_admin_audit_view(array $w): array {
  $rows=array_reverse(array_slice($w['audit'],-100));
  foreach($rows as &$row)if($row['type']==='hotel'){
@@ -1763,13 +1788,16 @@ function kf_academy_init(array &$w,string $id): void {
  }
  $w['academies'][$id]=$a;
 }
-function kf_academy_grow(array &$a): void {
+function kf_academy_grow(array &$a,int $bonus=0): bool {
+ $changed=false;
  foreach($a['players'] as &$p){
   $keys=array_keys(array_filter($p['skills'],fn($v,$k)=>$v<$p['potential']&&($k!=='keeping'||$p['position']==='ВРТ'),ARRAY_FILTER_USE_BOTH));
   if(!$keys)continue;
   $key=$keys[kf_rand($p['id'].'|'.$a['season'].'|'.$a['day'],count($keys))];
-  $p['skills'][$key]++;$p['rating']=kf_roster_rating($p);
+  $extra=kf_rand($p['id'].'|academy-method|'.$a['day'],100)<$bonus?1:0;
+  $p['skills'][$key]=min($p['potential'],$p['skills'][$key]+1+$extra);$p['rating']=kf_roster_rating($p);$changed=true;
  }unset($p);
+ return $changed;
 }
 function kf_academy_promote(array &$w,string $id): void {
  if(empty($w['academies'][$id]['graduates'])||kf_club_live($w,$id,true))return;
@@ -1805,12 +1833,21 @@ function kf_academy_day(array &$w): void {
   $a=&$w['academies'][$id];$day=kf_clock($w);if($day===$a['day'])continue;$a['day']=$day;
   kf_academy_promote($w,$id);
   $pace=kf_academy_pace($a['staff']);
-  if($pace['growth']&&++$a['growth']>=$pace['growth']){$a['growth']=0;$before=array_column($a['players'],'skills','id');kf_academy_grow($a);if($before!==array_column($a['players'],'skills','id'))foreach(['red','green','gold'] as $tier)if(!empty($a['staff'][$tier]))$a['staffExperience'][$tier]=($a['staffExperience'][$tier]??0)+1;}
+  if($pace['growth']&&++$a['growth']>=$pace['growth']){
+   $a['growth']=0;$bonus=kf_staff_dev_bonuses($w,$id,'academy-coach')['extraGainChance'];
+   if(kf_academy_grow($a,$bonus)){
+    foreach(['red','green','gold'] as $tier)if(!empty($a['staff'][$tier]))$a['staffExperience'][$tier]=($a['staffExperience'][$tier]??0)+1;
+    kf_staff_dev_work($w,$id,'academy-coach','academy:'.$day,8);
+   }
+  }
   if($pace['search']&&count($a['players'])<30&&++$a['search']>=$pace['search']){
    $a['search']=0;$n=++$a['serial'];$role=['ВРТ','ЗАЩ','ПЗ','НАП'][$n%4];
    $num=min(array_diff(range(1,99),array_column($a['players'],'number')));
-   $child=kf_academy_child($w,$id,$n,$role,$num,true);$a['players'][]=$child;
+   $child=kf_academy_child($w,$id,$n,$role,$num,true);
+   $child['potential']=min(99,$child['potential']+kf_staff_dev_bonuses($w,$id,'academy-scout')['potential']);
+   $a['players'][]=$child;
    if(!empty($a['staff']['scout']))$a['staffExperience']['scout']=($a['staffExperience']['scout']??0)+3;
+   kf_staff_dev_work($w,$id,'academy-scout','find:'.$child['id'],8);
    kf_calendar_mail($w,$id,'academy-find-'.$child['id'],'Новый талант академии',$child['name'].' · '.$child['age'].' лет · '.$role.' · потенциал '.$child['potential']);
   }
   unset($a);
@@ -1880,6 +1917,8 @@ function kf_academy_hire(array &$w,string $id,array $v): void {
  $key=kf_academy_quote($w,$id,$v);
  kf_academy_init($w,$id);
  kf_spend($w,$id,KF_ACADEMY_STAFF[$key],'Академия · '.kf_academy_staff_label($key));
+ $role=$key==='scout'?'academy-scout':'academy-coach';
+ if(!kf_staff_dev_slot($w,$id,$role)['hired'])kf_staff_dev_reset($w,$id,$role);
  $w['academies'][$id]['staff'][$key]=true;
 }
 function kf_academy_action(array &$w,string $id,string $uid,array $v): void {
@@ -1901,7 +1940,10 @@ function kf_academy_action(array &$w,string $id,string $uid,array $v): void {
  }
  if($op==='train'){
   if(($a['trained']??null)===kf_clock($w))throw new DomainException('Сегодня занятие уже проведено.');
-  $a['trained']=kf_clock($w);kf_academy_grow($a);return;
+  $a['trained']=kf_clock($w);
+  $bonus=kf_staff_dev_bonuses($w,$id,'academy-coach')['extraGainChance'];
+  if(kf_academy_grow($a,$bonus))kf_staff_dev_work($w,$id,'academy-coach','manual:'.$a['trained'],6);
+  return;
  }
  throw new DomainException('Неизвестная операция академии.');
 }
