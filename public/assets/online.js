@@ -2947,7 +2947,6 @@ function playerInjuryBadge(player) {
 }
 
 function doctorShop(root){
- if(!world.mine||!world.development)return;
  const doctor=doctorState(),asking=!!boardSelection||coachBudgetHidden(),clubId=world.mine;
  const card=node('article','store-tile kf-shop-specialist'),top=node('div','store-tile-top'),footer=node('div','store-tile-footer');
  staffStoreHeading(card,top,doctorRole);
@@ -2959,7 +2958,7 @@ function doctorShop(root){
    return act('medical',{mode:'hire',staff:doctorRole,expectedPrice:doctor.price});
   },{submit:asking?'Отправить заявку':'Подтвердить найм'});
  },doctor.hired);
- action.disabled=doctor.hired||!clubCanAfford(doctor.price);
+ action.disabled=!world.mine||!world.development||doctor.hired||!clubCanAfford(doctor.price);
  footer.append(node('strong','store-price',marketMoney(doctor.price)),action);
  card.append(top,node('strong','store-title','Врач'),node('p','store-description',
   doctor.recovery[0]===0?'Лечит травмы мгновенно. Сохранён бонус прежнего полного медштаба.':'Лечит травмы игроков автоматически · '+doctorRecovery(doctor)),footer);

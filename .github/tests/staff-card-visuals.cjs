@@ -41,6 +41,10 @@ for(const before of [['masseur'],['therapist'],['surgeon'],['masseur','therapist
  const clinic=ctx.viewClinic();assert.equal(clinic.dataset.hired,'true');assert.equal(action(clinic).textContent,'Подробнее');
 }
 world.development.staff=[];const vacant=ctx.viewClinic();assert.equal(vacant.dataset.hired,'false');action(vacant).click();assert.equal(events.at(-1),'shop');
+const priorEvent=events.at(-1);world.mine=null;world.development=null;ctx.redrawShop();select('staff');
+const browsing=walk(content).find(n=>n.dataset.staffRole==='surgeon');assert.ok(browsing);
+assert.equal(byClass(browsing,'store-price').textContent,'735 КС');assert.equal(action(browsing).disabled,true);
+action(browsing).click();assert.equal(events.at(-1),priorEvent);
 const deploy=fs.readFileSync('.github/workflows/deploy.yml','utf8'),pack=new Set(deploy.match(/for icon in (.+?); do/)[1].split(/\s+/));
 for(const [role,id] of Object.entries(roles)){const c=catalog.get(role),icon=byClass(c,'kf-role-icon');assert.ok(icon,role);assert.equal(icon.css['--store-icon'],'url("/assets/icons/'+id+'.svg")');assert.equal(icon.attrs['aria-hidden'],'true');assert.ok(pack.has(id),id+' missing from the self-hosted Font Awesome set');}
 assert.equal(new Set(Object.values(roles)).size,catalog.size);
