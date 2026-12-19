@@ -2841,7 +2841,7 @@ const shopCourses={
  dribbling:['shuffle','kit','Индивидуальное занятие','Ведение мяча и обводка'],
  passing:['arrows-turn-right','venue','Индивидуальное занятие','Точность передач'],
  pace:['gauge-high','speed','Индивидуальное занятие','Скорость на поле'],
- stamina:['heart-pulse','attack','Индивидуальное занятие','Работа над выносливостью'],
+ stamina:['heart-pulse','conditioning','Индивидуальное занятие','Работа над выносливостью'],
  keeping:['hands','medical','Индивидуальное занятие','Вратарская подготовка']
 };
 function trainingShop(root){

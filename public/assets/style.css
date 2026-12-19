@@ -4770,6 +4770,7 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 [data-shop-tone=medical]{--shop-ink:#b9eaf4;--shop-pad:#2f4d57;--shop-line:#527788;--shop-wash:#283d43}
 [data-shop-tone=attack]{--shop-ink:#fac8bc;--shop-pad:#58403d;--shop-line:#91685e;--shop-wash:#42332e}
 [data-shop-tone=speed]{--shop-ink:#ffe3a2;--shop-pad:#544931;--shop-line:#87764d;--shop-wash:#433e2c}
+[data-shop-tone=conditioning]{--shop-ink:#ffd3aa;--shop-pad:#594532;--shop-line:#926f57;--shop-wash:#43372d}
 [data-shop-tone=funding]{--shop-ink:#ffe0a2;--shop-pad:#51472f;--shop-line:#8a744a;--shop-wash:#3c3528}
 
 [data-shop-tone] .store-tile-icon.kf-shop-mark{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;margin:0;border:1px solid var(--shop-line);border-radius:10px;box-sizing:border-box;color:var(--shop-ink);background:var(--shop-pad)}
@@ -4783,6 +4784,7 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;min-width:0;margin-top:auto;padding-top:9px;border-top:1px solid #ffffff20
 }
 .kf-shop-card-footer .button,.kf-shop-commerce .store-tile-footer .button{min-height:36px;padding:5px 9px;white-space:normal;line-height:1.2}
+.shared-training-purchase.kf-shop-commerce .kf-shop-card-footer>.button{width:auto}
 .kf-shop-commerce,.kf-personal-product[data-shop-tone],#shared-career-window[data-view=shop] .kf-shop-commerce{
  display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;
  gap:8px!important;padding:clamp(11px,1.1vw,17px)!important;
@@ -4803,7 +4805,8 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
  width:fit-content;padding:3px 7px;border-radius:15px;background:#ffffff10;color:#d9e8dd;font-size:11px;line-height:1.25
 }
 .kf-shop-commerce[data-current=true] .stadium-tier-status{background:#355d44;color:#d5f7c7}
-.kf-shop-commerce .stadium-tier-price{font-size:12px;line-height:1.25;color:#deeee1}
+.kf-shop-commerce .stadium-tier-price{font-size:13px;font-weight:750;line-height:1.25;color:#ffdc91}
+.kf-shop-commerce[data-current=true] .stadium-tier-price{color:#deeee1}
 .kf-shop-section-heading{display:grid;gap:3px;margin:6px 0 10px}
 .kf-shop-section-heading :is(h3,p){margin:0}
 .kf-shop-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0}
@@ -4818,7 +4821,7 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-shop-funding-trigger::-webkit-details-marker{display:none}
 .kf-shop-funding-trigger .kf-shop-mark:last-child{margin-inline-start:auto}
 .store-topup[open]>.kf-shop-funding-trigger .kf-shop-mark:last-child{transform:rotate(180deg)}
-.store-topup[data-shop-tone]>.kc-packages{margin:0;padding:10px;border-top:1px solid var(--shop-line);min-width:0}
+.store-topup[data-shop-tone]>.kc-packages{margin:0;padding:10px;border:0;border-top:1px solid var(--shop-line);border-radius:0 0 11px 11px;min-width:0;background:linear-gradient(145deg,#2c2e23,#202d23)}
 [data-shop-tone=funding] .store-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .kf-shop-funding-title h3{margin:0;min-width:0;font-size:clamp(14px,1.35vw,19px)}
 [data-shop-tone=funding] .kc-presets .kc-preset{
@@ -4833,8 +4836,11 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 [data-shop-tone=funding] .kc-total{border-color:var(--shop-line);background:radial-gradient(ellipse at 50% 5%,#8c713e4d,transparent 58%),linear-gradient(140deg,#373226,#1d2b22)}
 .kf-shop-bill-label{display:inline-flex;align-items:center;gap:5px}
 [data-shop-tone=funding] .kc-purchase-row{border-color:#736448}
+@media(min-width:1020px){
+ #shared-career-window[data-view=shop] .stadium-tiers.kf-shop-commerce-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
 @media(min-width:360px) and (max-width:700px){
- #shared-career-window[data-view=shop] .kf-shop-commerce-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;grid-auto-rows:auto}
+ #shared-career-window[data-view=shop] :is(.store-grid,.training-shop-grid,.stadium-tiers).kf-shop-commerce-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;grid-auto-rows:auto}
 }
 @media(max-width:700px){
  #shared-career-window[data-view=shop] .store-categories .kf-shop-tab{gap:4px;min-height:38px;padding:4px 2px;font-size:11px}
