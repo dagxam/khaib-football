@@ -452,9 +452,9 @@ function dashboardStaff(grid,d,tab=dashboardStaffTab){
   const count=node('div','restored-med-summary');count.append(node('strong','',d.staff.length+' / 3 в штате'),node('small','muted',Object.keys(d.injuries).length+' травм.'));body.append(count);
   for(const [id,[title]] of Object.entries(medics))row(title,d.staff.includes(id)?'В штате':'Не нанят',d.staff.includes(id),id==='surgeon'?'shield-halved':id==='therapist'?'heart':'star');
  }else if(tab==='scouts'){
-  const network=world.scoutNetwork||{},tiers=network.tiers||[],hired=network.hired||[],active=(network.missions||[]).filter(m=>m.status==='active');
-  body.append(node('p','muted small',hired.length+' в штате · '+active.length+' в поиске'));
-  for(const t of tiers.slice(0,3))row(staffLabel('Скаут',t.id),active.some(m=>m.tier===t.id)?'В поиске':hired.includes(t.id)?'Свободен':'Не нанят',hired.includes(t.id),'compass');
+  const slots=scoutCapacity(),active=(world.scoutNetwork?.missions||[]).filter(m=>m.status==='active').length;
+  body.append(node('p','muted small',slots.staff+' в штате · '+active+' в поиске'));
+  row('Скаут',slots.free?'Свободно '+slots.free:slots.staff?'Нет свободных':'Не нанят',slots.staff>0,'compass');
  }else{
   const x=world.store||{},employment=x.employment?.staff||{};
   const manager=x.leadership?.people?.find(p=>p.role==='manager'&&!p.acting);
