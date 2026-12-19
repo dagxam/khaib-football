@@ -443,27 +443,27 @@ function dashboardStaff(grid,d,tab=dashboardStaffTab){
  const staff=dashboardPanel(grid,'Персонал клуба','users','restored-medical');
  function redraw(key){const anchor=staff.nextSibling;staff.remove();const replacement=dashboardStaff(grid,d,key);grid.insertBefore(replacement,anchor);setupDashboardFit(grid);}
  const body=node('div','dashboard-staff-body');staff.append(staffTabBar(tab,key=>{dashboardStaffTab=key;redraw(key);}),body);
- function row(title,note,hired,icon){
+ function row(title,note,hired,role){
   const b=button('',()=>navigateClub(tab),true),info=node('div');
   b.className='restored-med-row '+(hired?'hired':'vacant');
-  info.append(node('strong','',title),node('small','',note));b.append(tileIcon(icon),info,node('b','',hired?'✓':'—'));body.append(b);
+  info.append(node('strong','',title),node('small','',note));staffRoleCard(b,role);b.append(staffRoleIcon(role),info,node('b','',hired?'✓':'—'));body.append(b);
  }
  if(tab==='medical'){
   const count=node('div','restored-med-summary');count.append(node('strong','',d.staff.length+' / 3 в штате'),node('small','muted',Object.keys(d.injuries).length+' травм.'));body.append(count);
-  for(const [id,[title]] of Object.entries(medics))row(title,d.staff.includes(id)?'В штате':'Не нанят',d.staff.includes(id),id==='surgeon'?'shield-halved':id==='therapist'?'heart':'star');
+  for(const [id,[title]] of Object.entries(medics))row(title,d.staff.includes(id)?'В штате':'Не нанят',d.staff.includes(id),id);
  }else if(tab==='scouts'){
   const slots=scoutCapacity(),active=(world.scoutNetwork?.missions||[]).filter(m=>m.status==='active').length;
   body.append(node('p','muted small',slots.staff+' в штате · '+active+' в поиске'));
-  row('Скаут',slots.free?'Свободно '+slots.free:slots.staff?'Нет свободных':'Не нанят',slots.staff>0,'compass');
+  row('Скаут',slots.free?'Свободно '+slots.free:slots.staff?'Нет свободных':'Не нанят',slots.staff>0,'scout');
  }else{
   const x=world.store||{},employment=x.employment?.staff||{};
   const manager=x.leadership?.people?.find(p=>p.role==='manager'&&!p.acting);
-  const people=[['coach','Главный тренер',employment.coach||x.coaches?.main||(x.leadership?.people||[]).find(p=>p.role==='coach'&&!p.acting),'football-pitch'],['youth','Тренер U19',x.coaches?.youth,'seedling'],['keeper','Тренер вратарей',x.coaches?.keeper,'shield-halved'],['manager','Менеджер',employment.manager||x.clubManager||manager,'chess-knight'],['reserve','Тренер резерва',x.coaches?.reserve,'football-pitch'],['psychologist','Психологи',x.psychologists?.gold||x.psychologists?.red?'В штате':null,'heart']];
+  const people=[['coach','Главный тренер',employment.coach||x.coaches?.main||(x.leadership?.people||[]).find(p=>p.role==='coach'&&!p.acting),'coach-main'],['youth','Тренер U19',x.coaches?.youth,'coach-youth'],['keeper','Тренер вратарей',x.coaches?.keeper,'coach-keeper'],['manager','Менеджер',employment.manager||x.clubManager||manager,'club-manager'],['reserve','Тренер резерва',x.coaches?.reserve,'coach-reserve'],['psychologist','Психолог',x.psychologists?.gold||x.psychologists?.red?'В штате':null,'psychologist']];
   const visible=people.filter(([role])=>role!==careerRole());
   const bar=node('div','kf-personnel-bar');
   bar.append(node('small','',x.growth===2?'Полный штат · развитие ×2':visible.filter(p=>p[2]).length+' / '+visible.length+' в штате'));
   body.append(bar);body.classList.add('kf-personnel-list');
-  for(const [role,name,person,icon] of visible)row(name,person?'В штате':'Вакансия',!!person,icon);
+  for(const [,name,person,key] of visible)row(name,person?'В штате':'Вакансия',!!person,key);
  }
  body.style.setProperty("--staff-row",staffRowPercent(body.querySelectorAll(".restored-med-row").length)+"%");
  return staff;
@@ -482,6 +482,31 @@ function staffDetails(title,card){
 function staffGrade(tier){return ({red:'RED',silver:'GREEN',green:'GREEN',gold:'GOLD',platinum:'PLATINUM',basic:'RED',pro:'GREEN',elite:'GOLD'})[tier]||'';}
 function staffLabel(role,tier){const grade=staffGrade(tier);return grade?role+' · '+grade:role;}
 function staffGradeBadge(tier){const grade=staffGrade(tier),tag=node('b','staff-tier-label kf-personnel-grade',grade);tag.dataset.grade=grade.toLowerCase();return tag;}
+// Visual identity is independent of product tiers, ownership, permissions and player-rating colors.
+const staffRoles={
+ 'club-manager':{label:'Менеджер',section:'office',group:'Руководство',icon:'user-tie',purpose:'Управление клубом'},
+ 'coach-main':{label:'Главный тренер',section:'coaches',group:'Тренерский штаб',icon:'clipboard-list',purpose:'Состав и тактика'},
+ 'coach-reserve':{label:'Тренер резерва',section:'coaches',group:'Тренерский штаб',icon:'people-group',purpose:'Подготовка резерва'},
+ 'coach-youth':{label:'Тренер U19',section:'coaches',group:'Тренерский штаб',icon:'person-running',purpose:'Развитие состава U19'},
+ 'coach-keeper':{label:'Тренер вратарей',section:'coaches',group:'Тренерский штаб',icon:'hand',purpose:'Подготовка вратарей'},
+ psychologist:{label:'Психолог',section:'support',group:'Поддержка команды',icon:'brain',purpose:'Психологическая подготовка'},
+ 'academy-coach':{label:'Тренер академии',section:'academy',group:'Академия',icon:'user-graduate',purpose:'Развитие воспитанников'},
+ 'academy-scout':{label:'Скаут академии',section:'academy',group:'Академия',icon:'magnifying-glass',purpose:'Поиск талантов академии'},
+ scout:{label:'Скаут',section:'scouting',group:'Скаутская сеть',icon:'binoculars',purpose:'Поиск молодых игроков'},
+ masseur:{label:'Массажист',section:'medical',group:'Медицинский центр',icon:'hand-holding-medical',purpose:'Восстановительная терапия'},
+ therapist:{label:'Терапевт',section:'medical',group:'Медицинский центр',icon:'stethoscope',purpose:'Комплексное лечение'},
+ surgeon:{label:'Хирург',section:'medical',group:'Медицинский центр',icon:'user-doctor',purpose:'Лечение сложных травм'}
+};
+function staffRoleCard(card,role){
+ const spec=staffRoles[role];if(!spec)return card;
+ card.dataset.staffRole=role;card.dataset.staffSection=spec.section;return card;
+}
+function staffRoleIcon(role){
+ const icon=tileIcon(staffRoles[role].icon);icon.classList.add('kf-role-icon');icon.setAttribute('aria-hidden','true');return icon;
+}
+function staffStoreHeading(card,top,role){
+ staffRoleCard(card,role);top.append(staffRoleIcon(role),node('small','kf-role-unit',staffRoles[role].group));
+}
 const singleStaffProducts={'club-manager':'club-manager-red','coach-main':'coach-main-standard','coach-keeper':'coach-keeper-standard','coach-youth':'coach-youth-standard','coach-reserve':'coach-reserve-standard',psychologist:'psychologist-standard'};
 function staffShopTitle(p){const role=shopTypes[p.type];return singleStaffProducts[p.type]?role.label:role?.group==='staff'?staffLabel(role.label,p.tier):p.name;}
 let staffDirectoryFilter='all';
@@ -498,29 +523,31 @@ function staffDirectory(staff){
    const key=card.classList.contains('scout')?'scout':card.classList.contains('green')?'green':null;
    if(!key)continue;
    const hired=key==='scout'?!!academy?.staff?.scout:['red','green','gold'].some(t=>academy?.staff?.[t]);
+   const role=key==='scout'?'academy-scout':'academy-coach';
    const detail=()=>{
     if(!hired&&!card.disabled){card.click();return;}
     const panel=node('div','kf-staff-detail-copy');
     panel.append(node('p','',card.title),node('p','muted',hired?'Специалист работает в академии клуба.':'Найм сейчас недоступен. Проверьте условия в разделе академии.'));
     staffDetails(label,panel);
    };
-   entries.push({label,group:'Академия',hired,icon:key==='scout'?'compass':'seedling',note:key==='scout'?'Поиск талантов':(hired?'Развивает игроков академии':'Позиция свободна'),open:detail});
+   entries.push({role,label,hired,note:staffRoles[role].purpose,open:detail});
   }else if(coach){
-   const team=coachRoles[label],person=store.coaches?.[team],human=team==='main'?store.employment?.staff?.coach:null,hired=!!(person||human),tier=person?.tier||'';
-   entries.push({label,group:'Тренерский штаб',hired,tier,icon:team==='keeper'?'shield-halved':'football-pitch',note:human?'@'+human.login:person?.profile?.name|| (hired?'В штате':'Позиция свободна'),open:()=>staffDetails(staffLabel(label,tier),card)});
-  }else if(label==='Психологи'){
-   const count=Object.values(store.psychologists||{}).filter(Boolean).length;entries.push({label:'Психолог',group:'Поддержка команды',hired:count>0,icon:'heart',note:count>1?'В штате: '+count:count?'Работает с командой':'Позиция свободна',open:()=>staffDetails('Психолог',card)});
+   const team=card.dataset.staffRole?.replace(/^coach-/,'')||coachRoles[label],person=store.coaches?.[team],human=team==='main'?store.employment?.staff?.coach:null,hired=!!(person||human),tier=person?.tier||'';
+   const role='coach-'+team;
+   if(staffRoles[role])entries.push({role,label,hired,tier,note:human?'@'+human.login:person?.profile?.name||staffRoles[role].purpose,open:()=>staffDetails(staffLabel(label,tier),card)});
+  }else if(card.dataset.staffRole==='psychologist'||label==='Психологи'){
+   const count=Object.values(store.psychologists||{}).filter(Boolean).length;entries.push({role:'psychologist',label:'Психолог',hired:count>0,note:count>1?'В штате: '+count:staffRoles.psychologist.purpose,open:()=>staffDetails('Психолог',card)});
   }else if(owner||card.classList.contains('manager-card')){
    const person=store.employment?.staff?.manager||(owner?store.clubManager:null)||store.leadership?.people?.find(p=>p.role==='manager'&&!p.acting),hired=!!person;
-   const tier='',role='Менеджер';entries.push({label:role,group:'Руководство',hired,tier,icon:'chess-knight',note:person?.profile?.name||person?.name||person?.login|| (hired?'В штате':'Позиция свободна'),open:()=>staffDetails(staffLabel(role,tier),card)});
+   const tier='',role='Менеджер';entries.push({role:'club-manager',label:role,hired,tier,note:person?.profile?.name||person?.name||person?.login||staffRoles['club-manager'].purpose,open:()=>staffDetails(staffLabel(role,tier),card)});
   }
  }
  for(const [id,[label]] of Object.entries(medics)){
   const hired=(world.development?.staff||[]).includes(id);
-  entries.push({label,group:'Медицинский центр',hired,icon:id==='therapist'?'heart':id==='surgeon'?'shield-halved':'star',note:hired?'Заботится о здоровье игроков':'Позиция свободна',open:()=>navigateClub('medical')});
+  entries.push({role:id,label,hired,note:staffRoles[id].purpose,open:()=>navigateClub('medical')});
  }
  if(world.scoutNetwork?.tiers?.length){
-  const count=world.scoutNetwork.tiers.reduce((n,t)=>n+scoutHiredCount(t.id),0);entries.push({label:'Скаут',group:'Скаутская сеть',hired:count>0,icon:'compass',note:count?'В штате: '+count:'Позиция свободна',open:()=>{if(count)navigateClub('scouts');else{shopGroup='staff';navigateClub('shop');}}});
+  const count=world.scoutNetwork.tiers.reduce((n,t)=>n+scoutHiredCount(t.id),0);entries.push({role:'scout',label:'Скаут',hired:count>0,note:count?'В штате: '+count:staffRoles.scout.purpose,open:()=>{if(count)navigateClub('scouts');else{shopGroup='staff';navigateClub('shop');}}});
  }
  const heading=node('div','kf-staff-heading'),intro=node('div','kf-staff-intro'),summary=node('div','kf-staff-summary'),grid=node('div','kf-staff-directory'),filters=node('div','kf-staff-filters');
  const total=entries.filter(e=>e.hired).length;
@@ -548,10 +575,10 @@ function staffDirectory(staff){
   grid.style.setProperty('--kf-staff-rows',String(Math.max(1,Math.ceil(visible.length/columns))));
   if(!shown.length){grid.append(node('p','kf-staff-empty',staffDirectoryFilter==='hired'?'Пока нет нанятых специалистов. Откройте магазин персонала.':'Здесь пока никого нет.'));return;}
   for(const e of visible){
-   const b=button('',e.open,true),top=node('span','kf-staff-card-top'),text=node('span','kf-job-text'),status=node('span','kf-staff-status',e.hired?'● В штате':'○ Вакансия');
-   b.classList.add('kf-job-tile');b.dataset.employment=e.hired?'hired':'vacant';const grade=staffGrade(e.tier);if(grade)b.dataset.tier=grade.toLowerCase();
-   const display=staffLabel(e.label,e.tier);b.setAttribute('aria-label',display+' · '+(e.hired?'в штате':'вакансия')+' · '+e.note);b.title=display+' · '+e.note;top.append(tileIcon(e.icon));if(grade)top.append(staffGradeBadge(e.tier));top.append(status);
-   text.append(node('small','kf-staff-group',e.group),node('strong','',e.label),node('small','kf-staff-note',e.note));
+   const b=button('',e.open,true),top=node('span','kf-staff-card-top'),text=node('span','kf-job-text'),status=node('span','kf-staff-status',e.hired?'В штате':'Вакансия');
+   b.classList.add('kf-job-tile');staffRoleCard(b,e.role);b.dataset.employment=e.hired?'hired':'vacant';const grade=staffGrade(e.tier);if(grade)b.dataset.tier=grade.toLowerCase();
+   const display=staffLabel(e.label,e.tier);b.setAttribute('aria-label',display+' · '+(e.hired?'в штате':'вакансия')+' · '+e.note);b.title=display+' · '+e.note;top.append(staffRoleIcon(e.role));if(grade)top.append(staffGradeBadge(e.tier));top.append(status);
+   text.append(node('small','kf-staff-group',staffRoles[e.role].group),node('strong','',e.label),node('small','kf-staff-note',e.note));
    b.append(top,text,node('span','kf-staff-open',e.hired?'Подробнее →':'Открыть →'));grid.append(b);
   }
  }
@@ -1001,11 +1028,12 @@ function academyStaff(root,a,shopView=false,storeCards=false){
     if(await act('board-request',{to,kind:'shop',action:'academy-hire',selection:quote})){boardFilter='outgoing';navigateClub('leadership');}
    }else await act('academy',{op:'hire',club:clubId,...quote});
   },true);
-  row.title=hint;if(!storeCards)row.classList.add('kf-ac-hire',key);row.disabled=!!hired||(!request&&!a.canHire);
+  const role=key==='scout'?'academy-scout':'academy-coach';
+  row.title=hint;if(!storeCards){row.classList.add('kf-ac-hire',key);staffRoleCard(row,role);}row.disabled=!!hired||(!request&&!a.canHire);
   const cta=hired?'В штате':(request?'Запросить · ':shopView?'Купить · ':'')+price+' КС';
   const meta=node('small','kf-academy-meta',shopView?hint:(hired&&pace?pace:days)+' дн.');row.setAttribute('aria-label',label+' · '+cta);
-  if(storeCards){const card=node('article','store-tile kf-shop-specialist'),top=node('div','store-tile-top'),footer=node('div','store-tile-footer');top.append(tileIcon(key==='scout'?'compass':'seedling'),node('small','','Академия'));row.textContent=hired?'В штате':request?'Запросить':'Нанять';footer.append(node('strong','store-price',marketMoney(price)),row);card.append(top,node('strong','store-title',label),node('p','store-description',hint),footer);root.append(card);}
-  else{row.append(node('span','',label),meta,node('b','',cta));root.append(row);}
+  if(storeCards){const card=node('article','store-tile kf-shop-specialist'),top=node('div','store-tile-top'),footer=node('div','store-tile-footer');staffStoreHeading(card,top,role);row.textContent=hired?'В штате':request?'Запросить':'Нанять';footer.append(node('strong','store-price',marketMoney(price)),row);card.append(top,node('strong','store-title',label),node('p','store-description',hint),footer);root.append(card);}
+  else{const name=node('span','kf-ac-role-label');name.append(staffRoleIcon(role),node('span','',label));row.append(name,meta,node('b','',cta));root.append(row);}
  }
 }
 function academyDashboard(grid,own,a){
@@ -1973,7 +2001,7 @@ function matches(){
 }
 
 async function logoFile(file){if(!file)throw Error('Выбери изображение.');if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Выбери PNG, JPEG или WebP до 5 МБ.');const b=await createImageBitmap(file);if(b.width<16||b.height<16||b.width>4096||b.height>4096){b.close();throw Error('Размер изображения: от 16 до 4096 пикселей.');}const canvas=document.createElement('canvas');canvas.width=canvas.height=144;const ctx=canvas.getContext('2d'),s=Math.min(144/b.width,144/b.height);ctx.drawImage(b,(144-b.width*s)/2,(144-b.height*s)/2,b.width*s,b.height*s);b.close();return canvas.toDataURL('image/webp',.8);}
-const shopTypes={'psychologist':{label:'Психолог',icon:'heart',group:'staff'},'coach-reserve':{label:'Тренер резерва',icon:'football-pitch',group:'staff'},'coach-keeper':{label:'Тренер вратарей',icon:'shield-halved',group:'staff'},'coach-main':{label:'Главный тренер',icon:'football-pitch',group:'staff'},'coach-youth':{label:'Тренер U19',icon:'seedling',group:'staff'},'club-manager':{label:'Менеджер',icon:'chess-knight',group:'staff'},logo:{label:'Эмблема',icon:'shield-halved',group:'services'},rename:{label:'Название клуба',icon:'tower-observation',group:'services'},avatar:{label:'Аватар менеджера',icon:'chess-knight',group:'services'},initials:{label:'Инициалы менеджера',icon:'star',group:'services'},kit:{label:'Форма',icon:'crown',group:'kits'},bundle:{label:'Набор',icon:'gem',group:'kits'},player:{label:'Футболист',icon:'futbol',group:'players'}};
+const shopTypes={...Object.fromEntries(['psychologist','coach-reserve','coach-keeper','coach-main','coach-youth','club-manager'].map(role=>[role,{label:staffRoles[role].label,icon:staffRoles[role].icon,group:'staff'}])),logo:{label:'Эмблема',icon:'shield-halved',group:'services'},rename:{label:'Название клуба',icon:'tower-observation',group:'services'},avatar:{label:'Аватар менеджера',icon:'chess-knight',group:'services'},initials:{label:'Инициалы менеджера',icon:'star',group:'services'},kit:{label:'Форма',icon:'crown',group:'kits'},bundle:{label:'Набор',icon:'gem',group:'kits'},player:{label:'Футболист',icon:'futbol',group:'players'}};
 let shopGroup='services',shopFundingOpen=false;
 function tileIcon(icon){const mark=node('span','store-tile-icon');mark.style.setProperty('--store-icon','url("/assets/icons/'+icon+'.svg")');return mark;}
 function entryForm(title,build,submit,options){const section=node('section','career-entry-form'),header=node('div','entry-page-heading'),heading=node('div'),back=button('← Назад',options.back||entryReturn,true);heading.append(node('p','eyebrow','KHAIB FOOTBALL / НАЧАЛО КАРЬЕРЫ'),node('h1','',title));header.append(heading,back);const f=node('form','store-form'),error=node('p','entry-form-error');error.setAttribute('role','alert');build(f);const ok=node('button','button entry-next',options.submit||'Подтвердить');ok.type='submit';const actions=node('div','entry-form-actions'),switchAccount=f.querySelector('.entry-account-switch');if(switchAccount)actions.append(switchAccount);actions.append(ok);f.append(error,actions);f.onsubmit=async e=>{e.preventDefault();if(ok.disabled)return;ok.disabled=true;back.disabled=true;error.textContent='';try{if(!await submit(f))error.textContent='Операция не завершена. Проверь статус и повтори.';}catch(e){error.textContent=e.message;}finally{ok.disabled=false;back.disabled=false;}};section.dataset.entryKind=entryPage==='create'?'founder':f.querySelector('.entry-credentials-grid')?(f.querySelector('.entry-profile-preview')?'register':'login'):'contract';section.append(header,f);content.replaceChildren(section);document.title=title+' — KHAIB FOOTBALL';window.scrollTo(0,0);}
@@ -2191,7 +2219,7 @@ function clubRequestLimit(){return coachBudgetHidden()?100000000:(world.store?.w
 function clubMoneyLabel(){return coachBudgetHidden()?'Накопленная зарплата':'Бюджет клуба';}
 function clubMoneyText(){return coachBudgetHidden()?stadiumNumber(world.manager?.wallet):marketMoney(world.store?.wallet??0);}
 function careerRoleLabel(){return ({coach:'Главный тренер',manager:'Менеджер',president:'Президент'})[careerRole()]||'Менеджер';}
-function staffProfileCard(p,type){const card=node('div','staff-candidate-profile'),head=node('div','staff-candidate-head'),portrait=node('div','staff-candidate-avatar'),info=node('div');card.dataset.staffTier=staffGrade(p.tier).toLowerCase();portrait.append(entryAvatar(p.avatar,type==='club-manager'));info.append(node('strong','',p.name),node('small','muted',p.nationality+' · '+p.age+' лет'),...(type==='club-manager'?[]:[staffGradeBadge(p.tier)]));head.append(portrait,info);card.append(head);for(const [key,val] of Object.entries(p.skills||{})){const row=node('div','staff-candidate-skill'),track=node('div','staff-skill-track'),fill=node('i');fill.style.width=val+'%';track.append(fill);row.append(node('small','',staffSkillLabels[key]||key),track,node('b','',val));card.append(row);}return card;}
+function staffProfileCard(p,type){const card=node('div','staff-candidate-profile'),head=node('div','staff-candidate-head'),portrait=node('div','staff-candidate-avatar'),info=node('div');card.dataset.staffTier=staffGrade(p.tier).toLowerCase();portrait.append(entryAvatar(p.avatar,type==='club-manager'));info.append(node('strong','',p.name),node('small','muted',p.nationality+' · '+p.age+' лет'),...(type==='club-manager'?[]:[staffGradeBadge(p.tier)]));head.append(portrait,info);if(staffRoles[type]){staffRoleCard(card,type);const role=staffRoleIcon(type);role.title=staffRoles[type].label;head.append(role);}card.append(head);for(const [key,val] of Object.entries(p.skills||{})){const row=node('div','staff-candidate-skill'),track=node('div','staff-skill-track'),fill=node('i');fill.style.width=val+'%';track.append(fill);row.append(node('small','',staffSkillLabels[key]||key),track,node('b','',val));card.append(row);}return card;}
 function purchaseQuantity(f,unit,max){
  const box=node('div','purchase-quantity'),label=node('label','','Количество'),input=node('input'),controls=node('div','purchase-quantity-stepper'),total=node('strong');
  input.type='number';input.min=1;input.max=Math.max(1,max);input.step=1;input.value=1;input.required=true;
@@ -2240,7 +2268,7 @@ function scoutShop(root){
  const network=world.scoutNetwork,t=network?.tiers?.find(t=>t.id===(network.hireOffer||'elite'));if(!t)return;
  const count=scoutHiredCount(t.id),total=network.tiers.reduce((n,x)=>n+scoutHiredCount(x.id),0),requesting=!!boardSelection||careerRole()==='coach';
  const card=node('article','store-tile kf-shop-specialist'),top=node('div','store-tile-top'),footer=node('div','store-tile-footer');
- top.append(tileIcon('compass'),node('small','','Скаутская сеть'));
+ staffStoreHeading(card,top,'scout');
  const buy=button(requesting?'Запросить найм':total?'Нанять ещё':'Нанять',()=>scoutHireDialog(t),false);
  buy.disabled=count>=100||!clubCanAfford(t.hire);
  footer.append(node('strong','store-price',marketMoney(t.hire)),buy);
@@ -2342,7 +2370,7 @@ function shop(){
   const med=node('section','kf-med-shop');med.append(node('h3','','Медперсонал'),medicalStaffCards());content.append(med);return;
  }
  if(shopGroup==='training'){trainingShop(content);return;}
- const grid=node('div','store-grid'),inv=store.inventory||{};for(const p of store.shop){const kind=shopTypes[p.type];if(singleStaffProducts[p.type]&&p.id!==singleStaffProducts[p.type])continue;if(!kind||shopGroup!==kind.group)continue;const card=node('article','store-tile'+(p.type==='player'?' store-player':'')),top=node('div','store-tile-top');top.append(tileIcon(kind.icon));if(kind.group==='staff'){card.classList.add('club-manager-product');if(!singleStaffProducts[p.type]){card.dataset.staffTier=staffGrade(p.tier).toLowerCase();top.append(staffGradeBadge(p.tier));}}else top.append(node('small','',kind.label));if(p.color){const color=node('span','store-kit-color');color.style.backgroundColor=p.color;top.append(color);}const productTitle=p.player?playerName(p.player,'strong',p.name):node('strong','',kind.group==='staff'?kind.label:p.name);productTitle.classList.add('store-title');card.append(top,productTitle);if(p.player){card.dataset.tier=ratingTier(p.player.rating);card.append(playerNationality(p.player));const d=node('p','store-description');d.append(document.createTextNode(playerRole(p.player)+' · '+p.player.age+' лет · '),quality('strong','',p.player.rating),document.createTextNode(' / '),quality('strong','',p.player.potential));card.append(d);}else card.append(node('p','store-description',p.id==='kit-classic'?'Одна настройка домашней и выездной формы клуба.':p.description));const footer=node('div','store-tile-footer'),price=node('strong','store-price',p.price.toLocaleString('ru-RU')+' KC');const available=p.id==='kit-classic'?kitUses(inv):p.type==='logo'?inv.logos||0:inv.services?.[p.type]||0;const isCoach=p.type.startsWith('coach-'),team=p.type.slice(6),staffLocked=p.type==='club-manager'&&!store.president&&boardSelection?.to!=='president',staffOwned=p.type==='psychologist'?Object.values(store.psychologists||{}).some(Boolean):p.type==='club-manager'?!!(store.clubManager||store.employment?.staff?.manager):isCoach&&(singleStaffProducts[p.type]?!!(store.coaches?.[team]||team==='main'&&store.employment?.staff?.coach):(staffRank[store.coaches?.[team]?.tier]||0)>=(staffRank[p.tier]||1));const buy=button(staffLocked?'Только президенту':staffOwned?(singleStaffProducts[p.type]?'В штате':'Уже нанят / выше'):p.stock===0?'Нет в наличии':(p.type==='club-manager'||isCoach||p.type==='psychologist')?'Нанять':'Купить',()=>{if(['club-manager','coach-main','coach-youth','coach-keeper','coach-reserve'].includes(p.type)){staffHire(p);return;}let quantity;storeDialog(staffShopTitle(p),f=>{f.append(node('p','',marketMoney(p.price)+' за ед.'));const repeatable=p.id==='kit-classic'||['logo','rename','avatar','initials'].includes(p.type);quantity=purchaseQuantity(f,p.price,repeatable?Math.min(100,p.stock??100,Math.floor(clubRequestLimit()/Math.max(1,p.price))):1);},async()=>{const requesting=!!boardSelection,type=p.id==='kit-classic'?'kit':p.type,before=serviceUses(type);const ok=await act('purchase',{product:p.id,expectedPrice:p.price,quantity:quantity()});if(ok&&!requesting&&canUseClubStyle(type)&&serviceUses(type)>before){$('store-dialog')?.addEventListener('close',()=>{queueMicrotask(()=>applyStoreService(type));},{once:true});}return ok;},{submit:boardSelection||coachBudgetHidden()?'Отправить заявку':'Купить'});});buy.disabled=!world.mine||!clubCanAfford(p.price)||p.stock===0||staffLocked||staffOwned;footer.append(price,buy);card.append(footer);if(available&&(['logo','rename','avatar','initials'].includes(p.type)||p.id==='kit-classic')){const service=p.id==='kit-classic'?'kit':p.type,brand=clubStyleLabels[service];const use=button((brand||'В настройках')+' · '+available,()=>brand||embedded?applyStoreService(service):navigateClub('manager'),true);if(service==='rename'&&!world.store.president){use.textContent='Изменит президент · '+available;use.disabled=true;}card.append(use);}else if(inv.kits?.[p.id]&&p.id!=='kit-classic')card.append(node('small','store-owned','В коллекции'));grid.append(card);}if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);}if(!grid.children.length)grid.append(node('p','muted small','В этой категории пока нет товаров.'));content.append(grid);
+ const grid=node('div','store-grid'),inv=store.inventory||{};for(const p of store.shop){const kind=shopTypes[p.type];if(singleStaffProducts[p.type]&&p.id!==singleStaffProducts[p.type])continue;if(!kind||shopGroup!==kind.group)continue;const card=node('article','store-tile'+(p.type==='player'?' store-player':'')),top=node('div','store-tile-top');if(kind.group==='staff'){staffStoreHeading(card,top,p.type);card.classList.add('club-manager-product');if(!singleStaffProducts[p.type]){card.dataset.staffTier=staffGrade(p.tier).toLowerCase();top.append(staffGradeBadge(p.tier));}}else top.append(tileIcon(kind.icon),node('small','',kind.label));if(p.color){const color=node('span','store-kit-color');color.style.backgroundColor=p.color;top.append(color);}const productTitle=p.player?playerName(p.player,'strong',p.name):node('strong','',kind.group==='staff'?kind.label:p.name);productTitle.classList.add('store-title');card.append(top,productTitle);if(p.player){card.dataset.tier=ratingTier(p.player.rating);card.append(playerNationality(p.player));const d=node('p','store-description');d.append(document.createTextNode(playerRole(p.player)+' · '+p.player.age+' лет · '),quality('strong','',p.player.rating),document.createTextNode(' / '),quality('strong','',p.player.potential));card.append(d);}else card.append(node('p','store-description',p.id==='kit-classic'?'Одна настройка домашней и выездной формы клуба.':p.description));const footer=node('div','store-tile-footer'),price=node('strong','store-price',p.price.toLocaleString('ru-RU')+' KC');const available=p.id==='kit-classic'?kitUses(inv):p.type==='logo'?inv.logos||0:inv.services?.[p.type]||0;const isCoach=p.type.startsWith('coach-'),team=p.type.slice(6),staffLocked=p.type==='club-manager'&&!store.president&&boardSelection?.to!=='president',staffOwned=p.type==='psychologist'?Object.values(store.psychologists||{}).some(Boolean):p.type==='club-manager'?!!(store.clubManager||store.employment?.staff?.manager):isCoach&&(singleStaffProducts[p.type]?!!(store.coaches?.[team]||team==='main'&&store.employment?.staff?.coach):(staffRank[store.coaches?.[team]?.tier]||0)>=(staffRank[p.tier]||1));const buy=button(staffLocked?'Только президенту':staffOwned?(singleStaffProducts[p.type]?'В штате':'Уже нанят / выше'):p.stock===0?'Нет в наличии':(p.type==='club-manager'||isCoach||p.type==='psychologist')?'Нанять':'Купить',()=>{if(['club-manager','coach-main','coach-youth','coach-keeper','coach-reserve'].includes(p.type)){staffHire(p);return;}let quantity;storeDialog(staffShopTitle(p),f=>{f.append(node('p','',marketMoney(p.price)+' за ед.'));const repeatable=p.id==='kit-classic'||['logo','rename','avatar','initials'].includes(p.type);quantity=purchaseQuantity(f,p.price,repeatable?Math.min(100,p.stock??100,Math.floor(clubRequestLimit()/Math.max(1,p.price))):1);},async()=>{const requesting=!!boardSelection,type=p.id==='kit-classic'?'kit':p.type,before=serviceUses(type);const ok=await act('purchase',{product:p.id,expectedPrice:p.price,quantity:quantity()});if(ok&&!requesting&&canUseClubStyle(type)&&serviceUses(type)>before){$('store-dialog')?.addEventListener('close',()=>{queueMicrotask(()=>applyStoreService(type));},{once:true});}return ok;},{submit:boardSelection||coachBudgetHidden()?'Отправить заявку':'Купить'});});buy.disabled=!world.mine||!clubCanAfford(p.price)||p.stock===0||staffLocked||staffOwned;footer.append(price,buy);card.append(footer);if(available&&(['logo','rename','avatar','initials'].includes(p.type)||p.id==='kit-classic')){const service=p.id==='kit-classic'?'kit':p.type,brand=clubStyleLabels[service];const use=button((brand||'В настройках')+' · '+available,()=>brand||embedded?applyStoreService(service):navigateClub('manager'),true);if(service==='rename'&&!world.store.president){use.textContent='Изменит президент · '+available;use.disabled=true;}card.append(use);}else if(inv.kits?.[p.id]&&p.id!=='kit-classic')card.append(node('small','store-owned','В коллекции'));grid.append(card);}if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);}if(!grid.children.length)grid.append(node('p','muted small','В этой категории пока нет товаров.'));content.append(grid);
  // Previously purchased entitlements remain usable if an administrator hides their product.
  if(world.mine){const offered=new Set(store.shop.map(p=>p.type));const available=['logo','rename','avatar','initials'].filter(t=>!offered.has(t)&&(t==='logo'?inv.logos:inv.services?.[t]));if(available.length){const row=node('div','store-categories');for(const t of available){const b=button(clubStyleLabels[t]||shopTypes[t].label,()=>clubStyleLabels[t]||embedded?applyStoreService(t):navigateClub('manager'),true);if(t==='rename'&&!world.store.president){b.textContent='Название изменит президент';b.disabled=true;}row.append(b);}content.append(row);}}
 }
@@ -2379,7 +2407,7 @@ function playingTimeLabel(mode){
  return ({starter:'Место в стартовом составе',rotation:'Стартовый состав через матч'})[mode]||'';
 }
 function contractPlayerCard(q,expanded=true){
- if(!q.playerProfile&&!q.profile)return q.staffProfile?staffProfileCard(q.staffProfile,'coach-main'):null;
+ if(!q.playerProfile&&!q.profile)return q.staffProfile?staffProfileCard(q.staffProfile,world.store?.shop?.find(p=>p.id===q.product)?.type):null;
  const p=q.playerProfile||q.profile,card=node('div','kf-contract-player'),identity=node('div','market-online-identity'),info=node('div'),metrics=node('div','kf-contract-player-metrics');
  card.dataset.tier=ratingTier(p.rating);info.append(playerName(p),node('small','muted',playerRole(p)+' · '+p.age+' лет'),playerNationality(p));identity.append(quality('b','market-online-rating',p.rating),info);
  metrics.append(node('span','','Потенциал'),quality('strong','',p.potential));card.append(identity,metrics);
@@ -2390,7 +2418,7 @@ function contractPlayerCard(q,expanded=true){
  return card;
 }
 function approvalProfile(q){
- if(q.staffProfile)return staffProfileCard(q.staffProfile,'coach-main');
+ if(q.staffProfile)return staffProfileCard(q.staffProfile,world.store?.shop?.find(p=>p.id===q.product)?.type);
  if(!q.profile&&!q.playerProfile)return null;
  const p=q.profile||q.playerProfile,box=node('details','kf-approval-profile'),summary=node('summary');
  const text=node('span');text.append(playerName(p),node('small','muted',playerRole(p)+' · '+p.age+' лет · потенциал '+p.potential));
@@ -2466,9 +2494,9 @@ function reservePanel(root){
  }
  section.append(button('Управлять составом',()=>navigateClub('squad'),true));
  const staff=['red','gold'].filter(t=>s.psychologists?.[t]);
- const psychology=node('section','manager-card'),head=node('h3','','Психологи');
+ const psychology=staffRoleCard(node('section','manager-card'),'psychologist'),head=node('h3','','Психолог');
  psychology.append(head);
- psychology.append(profileStat('heart','Психолог',staff.length>1?'В штате: '+staff.length:staff.length?'В штате':'Не нанят','kf-profile-card-head'));
+ psychology.append(profileStat(staffRoles.psychologist.icon,'Психолог',staff.length>1?'В штате: '+staff.length:staff.length?'В штате':'Не нанят','kf-profile-card-head'));
  for(const tier of staff)psychology.append(dismissStaffButton('psychologist',tier,staff.length>1?staffLabel('Психолог',tier):'Психолог'));
  if(!staff.length)psychology.append(button('Открыть магазин персонала',()=>{shopGroup='staff';navigateClub('shop');},true));
  const cards=node('div','manager-overview-grid');cards.append(section,psychology);root.append(cards);
@@ -2864,11 +2892,12 @@ function medicalStaffCards() {
         const price = world.economy?.[id] ?? defaultPrice;
         const hired = staff.includes(id);
         const card = node('article', 'kf-med-card');
+        staffRoleCard(card,id);
         card.dataset.specialist = id;
         card.dataset.hired = String(hired);
         const info = node('div', 'kf-med-card-info');
-        const emblem = node('span', 'kf-med-emblem', '+');
-        emblem.setAttribute('aria-hidden', 'true');
+        const emblem = staffRoleIcon(id);
+        emblem.classList.add('kf-med-emblem');
         info.append(emblem, node('h4', '', name), node('small', 'kf-med-tier', tier));
         const effect = node('div', 'kf-med-effect');
         effect.append(node('span', '', description), node('strong', '', days + ' дн.'));
@@ -3115,7 +3144,7 @@ function scoutPanel(){
  if(!bands[s.ratingBand])s.ratingBand='all';
  title.append(node('p','eyebrow','KHAIB / GLOBAL SCOUTING'),node('h2','','Поиск молодых талантов'),node('p','muted small',slots.instant?'Отчёт приходит сразу после отправки.':'Выбери страну, амплуа и рейтинг. Скаутов можно нанять в магазине персонала.'));balance.append(node('small','muted',clubMoneyLabel().toUpperCase()),node('strong','',clubMoneyText()),node('small','muted','U19 · '+world.development.youth.length+'/30'));intro.append(title,balance);root.append(intro);
  const scout=node('article','kf-scout-single'),scoutInfo=node('div'),scoutStatus=node('small','scout-count-label',slots.staff?'Свободно '+slots.free+' из '+slots.staff:'Требуется найм');
- scoutInfo.append(node('strong','','Скаут'),node('small','muted',scoutDuration(t)+' · до '+t.count+' игроков за вылет'));scout.append(tileIcon('compass'),scoutInfo,scoutStatus);
+ staffRoleCard(scout,'scout');scoutInfo.append(node('strong','','Скаут'),node('small','muted',scoutDuration(t)+' · до '+t.count+' игроков за вылет'));scout.append(staffRoleIcon('scout'),scoutInfo,scoutStatus);
  const dismissSlot=data.tiers.find(item=>scoutHiredCount(item.id)>0&&canDismissStaff('scout',item.id));
  if(dismissSlot)scout.append(dismissStaffButton('scout',dismissSlot.id,'Скаут'));
  root.append(scout);
@@ -3576,7 +3605,7 @@ function dismissStaffButton(kind,slot,name){
  if(!canDismissStaff(kind,slot))return node('span','kf-staff-no-fire');
  const b=button('Уволить',()=>storeDialog('Увольнение сотрудника',f=>f.append(node('h3','',name),node('p','muted','Должность освободится. Стоимость найма не возвращается. '+(kind==='scout'?'Оплаченные экспедиции завершатся в обычном порядке.':'Бонусы сотрудника больше не действуют.'))),()=>act('staff-dismiss',{kind,slot,confirm:true}),{submit:'Уволить'}),true);b.classList.add('kf-dismiss-staff');return b;
 }
-function clubStaffPanel(root){const store=world.store||{},grid=node('div','manager-overview-grid');root.append(node('h3','',store.growth===2?'Тренерский штаб · развитие ×2':'Тренерский штаб'));for(const [team,title] of [['main','Главный тренер'],['youth','Тренер U19'],['keeper','Тренер вратарей'],['reserve','Тренер резерва']]){if(team==='main'&&careerRole()==='coach')continue;const staff=store.coaches?.[team],human=team==='main'?store.employment?.staff?.coach:null,card=node('article','manager-card coach-staff-card');card.append(node('h3','',title));if(human){card.append(node('p','','Игрок @'+human.login),node('small','muted','Действующий трудовой договор'));if(store.president)card.append(button('Уволить',()=>confirmEmploymentEnd('coach',human.login),true));grid.append(card);continue;}if(staff){const row=node('div','president-staff');row.dataset.staffTier=staffGrade(staff.tier).toLowerCase();row.append(tileIcon(team==='main'?'football-pitch':'seedling'),staffGradeBadge(staff.tier),node('small','',staff.enabled?'Автоуправление включено':'Ручное управление'),button(staff.enabled?'Отключить':'Включить',()=>act('coach-toggle',{team,enabled:!staff.enabled}),true));card.append(row,dismissStaffButton('coach',team,title));if(staff.profile)card.append(staffProfileCard(staff.profile,'coach-'+team));if(staff.report)card.append(node('small','muted','Подготовка '+gameDate(staff.report.day)+(staff.report.players?.length?' · '+(staff.report.team==='youth'?'U19':staff.report.team==='reserve'?'Резерв':'Основа')+(' · +'+(staff.report.growth||1)+(team==='keeper'?' ВРТ · ':' к навыку · '))+staff.report.players.join(', '):staff.report.training?' · тренировка проведена':team==='keeper'?' · нет подходящих вратарей или занятий':'')));}else card.append(node('p','muted small',team==='reserve'?'Тренирует игроков резерва перед официальной игрой.':team==='keeper'?'Развивает вратарей основы и U19 перед играми.':team==='youth'?'Автоматически подбирает состав, тактику и проводит занятия U19.':'Пока нет тренера — управление вручную.'));if(!staff)card.append(button('Нанять тренера',()=>{shopGroup='staff';navigateClub('shop');},true));grid.append(card);}root.append(grid);}
+function clubStaffPanel(root){const store=world.store||{},grid=node('div','manager-overview-grid');root.append(node('h3','',store.growth===2?'Тренерский штаб · развитие ×2':'Тренерский штаб'));for(const [team,title] of [['main','Главный тренер'],['youth','Тренер U19'],['keeper','Тренер вратарей'],['reserve','Тренер резерва']]){if(team==='main'&&careerRole()==='coach')continue;const staff=store.coaches?.[team],human=team==='main'?store.employment?.staff?.coach:null,card=staffRoleCard(node('article','manager-card coach-staff-card'),'coach-'+team);const heading=node('h3','kf-role-heading');heading.append(staffRoleIcon('coach-'+team),node('span','',title));card.append(heading);if(human){card.append(node('p','','Игрок @'+human.login),node('small','muted','Действующий трудовой договор'));if(store.president)card.append(button('Уволить',()=>confirmEmploymentEnd('coach',human.login),true));grid.append(card);continue;}if(staff){const row=node('div','president-staff');row.dataset.staffTier=staffGrade(staff.tier).toLowerCase();row.append(staffGradeBadge(staff.tier),node('small','',staff.enabled?'Автоуправление включено':'Ручное управление'),button(staff.enabled?'Отключить':'Включить',()=>act('coach-toggle',{team,enabled:!staff.enabled}),true));card.append(row,dismissStaffButton('coach',team,title));if(staff.profile)card.append(staffProfileCard(staff.profile,'coach-'+team));if(staff.report)card.append(node('small','muted','Подготовка '+gameDate(staff.report.day)+(staff.report.players?.length?' · '+(staff.report.team==='youth'?'U19':staff.report.team==='reserve'?'Резерв':'Основа')+(' · +'+(staff.report.growth||1)+(team==='keeper'?' ВРТ · ':' к навыку · '))+staff.report.players.join(', '):staff.report.training?' · тренировка проведена':team==='keeper'?' · нет подходящих вратарей или занятий':'')));}else card.append(node('p','muted small',team==='reserve'?'Тренирует игроков резерва перед официальной игрой.':team==='keeper'?'Развивает вратарей основы и U19 перед играми.':team==='youth'?'Автоматически подбирает состав, тактику и проводит занятия U19.':'Пока нет тренера — управление вручную.'));if(!staff)card.append(button('Нанять тренера',()=>{shopGroup='staff';navigateClub('shop');},true));grid.append(card);}root.append(grid);}
 function presidentSportPanel(root){
  const control=world.store.sportControl||{},section=node('section','kf-president-sport'),head=node('header','kf-president-section-head');
  head.append(tileIcon('bullseye'),node('h3','','Спортивное руководство'));section.append(head,node('p','muted','Сохранение тактики президентом закрепляет состав и настройки. Тренер предлагает изменения, но не применяет их без согласия.'));
@@ -3681,7 +3710,7 @@ function seasonGoals(root,p,club,rank,teamCount){
 function careerFinanceWarning(root,p){
  const role=careerRole();
  if(p.financialWarning){const card=node('article','manager-card career-financial-warning');card.append(node('h3','','Финансовый кризис'),node('p','muted small',role==='president'?'Бюджет клуба исчерпан. Пополни баланс или заверши управление клубом.':'Президент клуба предлагает завершить контракт из-за нехватки средств.'),button(role==='president'?'Объявить банкротство':'Расторгнуть контракт',()=>role==='president'?confirmBankruptcy():storeDialog('Завершение управления',f=>f.append(node('p','','Аккаунт и опыт сохранятся. Команда продолжит участие в чемпионате без менеджера.')),()=>act('leave',{confirm:'leave-club'})),true));root.append(card);}}
-function presidentPanel(){const store=world.store,c=club(world.mine),box=node('section','president-card'),head=node('div','president-card-head'),copy=node('div');box.dataset.president=String(!!store.president);head.append(tileIcon('crown'),copy);copy.append(node('small','eyebrow','УПРАВЛЕНИЕ КЛУБОМ'),node('h3','',store.president?'Президент клуба':'Стать президентом клуба'));box.append(head);if(!store.president){box.append(node('p','muted small','Постоянный статус владельца. Сезонные результаты не лишают клуба. Открывается найм менеджера.'),node('strong','president-price',marketMoney(store.presidentPrice)));const b=button('Стать президентом',()=>storeDialog('Стать президентом клуба',f=>f.append(node('p','','Стоимость: '+marketMoney(store.presidentPrice)+' из бюджета клуба. Твой клуб, состав и результаты сохранятся.')),()=>act('president-buy',{price:store.presidentPrice})));b.disabled=store.wallet<store.presidentPrice;box.append(b);return box;}if(world.manager){const info=specialtyProfileData(world.manager,'president'),stats=node('div','kf-owner-stats');for(const [title,value] of [['Уровень',info.level],['Опыт',info.xp+' XP'],['Доход объектов','+'+Math.min(50,(info.level-1)*2)+'%']]){const v=node('div');v.append(node('small','',title),node('strong','',value));stats.append(v);}box.append(stats,button('Характеристики президента',()=>openSpecialtyProfile('president'),true));}if(store.employment?.staff?.manager){const person=store.leadership?.people?.find(p=>p.role==='manager');if(person)box.append(boardIdentity(person));box.append(node('p','','Менеджер клуба: @'+store.employment.staff.manager.login),button('Трудовые договоры',()=>{managerSection='employment';render();},true));return box;}const staff=store.clubManager;box.append(node('p','muted small','Клуб принадлежит тебе. Управляй самостоятельно или передай подготовку команды менеджеру.'));if(staff){const row=node('div','president-staff');row.dataset.staffTier=staffGrade(staff.tier).toLowerCase();row.append(tileIcon('chess-knight'),node('strong','','Менеджер'),node('small','',staff.enabled?'Автоуправление включено':'Ручное управление'));const b=button(staff.enabled?'Отключить':'Включить',()=>act('staff-toggle',{enabled:!staff.enabled}),true);row.append(b);box.append(row,dismissStaffButton('manager','manager','Менеджер'));if(staff.profile){const profile=staffProfileCard(staff.profile,'club-manager');profile.classList.add('kf-chief');box.append(profile);}if(staff.report)box.append(node('small','muted','Последняя подготовка · '+gameDate(staff.report.day)+' · '+(staff.report.team==='youth'?'U19':'основа')+(staff.report.training?' · тренировка':'')+'.'));}else box.append(node('p','muted small','Менеджер пока не нанят.'));if(staff){const count=(store.staffRequests||[]).filter(q=>q.status==='pending').length;box.append(button('Запросы менеджера · '+count,()=>{managerSection='approvals';render();},true));}if(!staff)box.append(button('Нанять менеджера',()=>{shopGroup='staff';navigateClub('shop');},true));return box;}
+function presidentPanel(){const store=world.store,c=club(world.mine),box=node('section','president-card'),head=node('div','president-card-head'),copy=node('div');box.dataset.president=String(!!store.president);head.append(tileIcon('crown'),copy);copy.append(node('small','eyebrow','УПРАВЛЕНИЕ КЛУБОМ'),node('h3','',store.president?'Президент клуба':'Стать президентом клуба'));box.append(head);if(!store.president){box.append(node('p','muted small','Постоянный статус владельца. Сезонные результаты не лишают клуба. Открывается найм менеджера.'),node('strong','president-price',marketMoney(store.presidentPrice)));const b=button('Стать президентом',()=>storeDialog('Стать президентом клуба',f=>f.append(node('p','','Стоимость: '+marketMoney(store.presidentPrice)+' из бюджета клуба. Твой клуб, состав и результаты сохранятся.')),()=>act('president-buy',{price:store.presidentPrice})));b.disabled=store.wallet<store.presidentPrice;box.append(b);return box;}if(world.manager){const info=specialtyProfileData(world.manager,'president'),stats=node('div','kf-owner-stats');for(const [title,value] of [['Уровень',info.level],['Опыт',info.xp+' XP'],['Доход объектов','+'+Math.min(50,(info.level-1)*2)+'%']]){const v=node('div');v.append(node('small','',title),node('strong','',value));stats.append(v);}box.append(stats,button('Характеристики президента',()=>openSpecialtyProfile('president'),true));}if(store.employment?.staff?.manager){const person=store.leadership?.people?.find(p=>p.role==='manager');if(person)box.append(boardIdentity(person));box.append(node('p','','Менеджер клуба: @'+store.employment.staff.manager.login),button('Трудовые договоры',()=>{managerSection='employment';render();},true));return box;}const staff=store.clubManager;box.append(node('p','muted small','Клуб принадлежит тебе. Управляй самостоятельно или передай подготовку команды менеджеру.'));if(staff){const row=staffRoleCard(node('div','president-staff'),'club-manager');row.dataset.staffTier=staffGrade(staff.tier).toLowerCase();row.append(staffRoleIcon('club-manager'),node('strong','','Менеджер'),node('small','',staff.enabled?'Автоуправление включено':'Ручное управление'));const b=button(staff.enabled?'Отключить':'Включить',()=>act('staff-toggle',{enabled:!staff.enabled}),true);row.append(b);box.append(row,dismissStaffButton('manager','manager','Менеджер'));if(staff.profile){const profile=staffProfileCard(staff.profile,'club-manager');profile.classList.add('kf-chief');box.append(profile);}if(staff.report)box.append(node('small','muted','Последняя подготовка · '+gameDate(staff.report.day)+' · '+(staff.report.team==='youth'?'U19':'основа')+(staff.report.training?' · тренировка':'')+'.'));}else box.append(node('p','muted small','Менеджер пока не нанят.'));if(staff){const count=(store.staffRequests||[]).filter(q=>q.status==='pending').length;box.append(button('Запросы менеджера · '+count,()=>{managerSection='approvals';render();},true));}if(!staff)box.append(button('Нанять менеджера',()=>{shopGroup='staff';navigateClub('shop');},true));return box;}
 function founderFunding(quote){
  const row=node('div','kf-founding-funding');
  for(const [icon,label,value] of [
