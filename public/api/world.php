@@ -1702,9 +1702,9 @@ function kf_scout_quotes(array $w): array {
  return array_values($tiers);
 }
 function kf_scout_tiers(array $w=[]): array {
- $tiers=['basic'=>['id'=>'basic','name'=>'Региональный','min'=>0,'max'=>65,'hire'=>250,'fee'=>100,'minDays'=>5,'maxDays'=>7,'count'=>4,'chance'=>75],
- 'pro'=>['id'=>'pro','name'=>'Профессиональный','min'=>66,'max'=>85,'hire'=>900,'fee'=>300,'minDays'=>3,'maxDays'=>6,'count'=>3,'chance'=>55],
- 'elite'=>['id'=>'elite','name'=>'Элитный','min'=>85,'max'=>99,'hire'=>2500,'fee'=>750,'minDays'=>2,'maxDays'=>4,'count'=>2,'chance'=>35]];
+ $tiers=['basic'=>['id'=>'basic','name'=>'Скаут','grade'=>'RED','min'=>0,'max'=>65,'hire'=>250,'fee'=>100,'minDays'=>5,'maxDays'=>7,'count'=>4,'chance'=>75],
+ 'pro'=>['id'=>'pro','name'=>'Скаут','grade'=>'GREEN','min'=>66,'max'=>85,'hire'=>900,'fee'=>300,'minDays'=>3,'maxDays'=>6,'count'=>3,'chance'=>55],
+ 'elite'=>['id'=>'elite','name'=>'Скаут','grade'=>'GOLD','min'=>85,'max'=>99,'hire'=>2500,'fee'=>750,'minDays'=>2,'maxDays'=>4,'count'=>2,'chance'=>35]];
  $eco=kf_economy($w);
  foreach(['basic'=>'Basic','pro'=>'Pro','elite'=>'Elite'] as $id=>$name){
   $tiers[$id]['hire']=$eco['scout'.$name.'Hire'];
@@ -1716,6 +1716,7 @@ function kf_scout_tiers(array $w=[]): array {
  }
  return $tiers;
 }
+function kf_scout_label(array $tier): string {return $tier['name'].' · '.$tier['grade'];}
 function kf_scout_region(string $country): ?string {foreach(kf_scout_regions() as $region=>$codes)if(in_array($country,$codes,true))return $region;return null;}
 function kf_scout_name(string $country,string $region,string $seed): string {
  $names=[
