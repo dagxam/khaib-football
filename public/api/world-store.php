@@ -201,7 +201,7 @@ function kf_board_deal_execute(array &$w,string $id,array $deal): string {
 }
 function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequest=false): array {
  $action=$v['action']??null;$input=$v['selection']??null;
- $shop=['academy-hire'=>['staff','price'],'purchase'=>['product','expectedPrice','candidate','quantity'],'medical'=>['staff','mode','expectedPrice'],'train'=>['mode','scope','skill','expectedPrice','quantity'],'scout-hire'=>['tier','price','quantity'],'scout-send'=>['tier','country','role','price'],'scout-sign'=>['mission','player','price','seasons'],'player-bonus'=>['player','youth','amount']];
+ $shop=['academy-hire'=>['staff','price'],'purchase'=>['product','expectedPrice','candidate','quantity'],'medical'=>['staff','mode','expectedPrice'],'train'=>['mode','scope','skill','expectedPrice','quantity'],'scout-hire'=>['tier','price','quantity'],'scout-send'=>['tier','country','role','ratingBand','price'],'scout-sign'=>['mission','player','price','seasons'],'player-bonus'=>['player','youth','amount']];
  $market=['transfer-request'=>['seller','player','price'],'market-negotiate'=>['seller','player','price'],'prospect-buy'=>['player','price','offer'],
   'market-free-sign'=>['player','price','offer'],'player-rent'=>['seller','player','term','price','offer'],'human-listing-buy'=>['id','price']];
  $options=match($kind){
@@ -241,7 +241,8 @@ function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequ
  }elseif($action==='scout-send'){
   $tier=$args['tier']??null;$spec=is_string($tier)?(kf_scout_tiers($w)[$tier]??null):null;
   if(!$spec||!is_string($args['country']??null))throw new DomainException('Выберите направление скаута.');
-  $name='Вылет · '.kf_scout_label($spec).' · '.$args['country'];$subject=$tier;
+  $band=kf_scout_rating_band($args);$range=$band===null?null:KF_SCOUT_RATING_BANDS[$band];
+  $name='Вылет · '.($range===null?kf_scout_label($spec):'Скаут').' · '.$args['country'].($range===null?'':' · рейтинг '.$range[0].'–'.$range[1]);$subject=$tier;
  }elseif($action==='scout-sign'){
   $mission=$args['mission']??null;$pid=$args['player']??null;
   if(!is_string($mission)||!is_string($pid))throw new DomainException('Выберите футболиста из отчёта.');
@@ -320,8 +321,11 @@ function kf_board_request(array &$w,string $id,string $uid,array $v): string {
  $items=$w['boardRequests'][$id]??[];$active=0;foreach($items as $old){if($old['sender']!==$uid)continue;$same=$purchase?($old['data']['subject']??null)===$subject:$old['kind']===$kind;if($purchase&&($data['action']??null)==='scout-send')$same=false;if($old['status']==='pending'){$active++;if($same)throw new DomainException('Такой запрос уже рассматривается.');}if($same&&$old['day']>$day-3)throw new DomainException('Повторный запрос доступен через три игровых дня.');}if($active>=4)throw new DomainException('Не более четырёх открытых запросов.');
  if($purchase&&($data['action']??null)==='scout-send'){
   $tier=$data['args']['tier'];$owner=$w['clubs'][$id]['owner'];
-  $pending=count(array_filter($items,fn($q)=>$q['status']==='pending'&&($q['data']['action']??null)==='scout-send'&&($q['data']['args']['tier']??null)===$tier));
-  if($pending+kf_scout_assigned($w,$id,$tier,$w['scoutMissions'][$owner]??[])>=kf_scout_count($w,$id,$tier))throw new DomainException('Все скауты этого уровня уже заняты или запрошены.');
+  $missions=$w['scoutMissions'][$owner]??[];$modern=isset($data['args']['ratingBand']);
+  $pending=array_filter($items,fn($q)=>$q['status']==='pending'&&($q['data']['action']??null)==='scout-send');
+  $tierPending=count(array_filter($pending,fn($q)=>($q['data']['args']['tier']??null)===$tier));
+  $slots=kf_scout_slots($w,$id,$missions);
+  if(count($pending)>=$slots['free']||(!$modern&&$tierPending+kf_scout_assigned($w,$id,$tier,$missions)>=kf_scout_count($w,$id,$tier)))throw new DomainException('Все скауты уже заняты или запрошены.');
  }
  $recipient=kf_board_person($w,$id,$to);$key=bin2hex(random_bytes(12));$due=$day+1+($purchase?kf_rand($w['seed'].'|board|'.$key,2):0);
  $q=['id'=>$key,'owner'=>$w['clubs'][$id]['owner'],'sender'=>$uid,'from'=>$from,'to'=>$to,'decisionRole'=>$to,'recipient'=>$recipient['identity'],'kind'=>$kind,'title'=>$title,'detail'=>$detail,'reason'=>trim($reason),'data'=>$data,'day'=>$day,'due'=>$due,'expires'=>$day+($purchase?3:7),'status'=>'pending','result'=>''];

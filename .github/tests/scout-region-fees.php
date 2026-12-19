@@ -54,3 +54,36 @@ function kf_test_regional_scout_fees(): void {
  echo "PASS 591 country fares and 18 regional scout prices, country validation, exact budget, stale quotes, new tariffs and existing expeditions\n";
 }
 kf_test_regional_scout_fees();
+
+function kf_test_unified_scout_ratings(): void {
+ $check=static function(bool $ok,string $why): void{if(!$ok)throw new RuntimeException('Scout rating filter: '.$why);};
+ $w=kf_init('scout-all-ratings');kf_store_init($w);kf_enable_shared_career($w);
+ $club='kf-5-01';$uid='55311';kf_claim($w,$uid,$club);$w['wallets'][$club]=12000;
+ $tiers=kf_scout_tiers($w);$t=$tiers['elite'];
+ // A club that hired the older scout can use the new window without paying to rehire.
+ kf_scout_hire($w,$club,['tier'=>'pro','price'=>$tiers['pro']['hire']]);
+ $v=['tier'=>'elite','country'=>'RU','role'=>'ВРТ','ratingBand'=>'red','price'=>kf_scout_fare($t,'Europe','RU')];$before=$w;
+ foreach([['ratingBand'=>'unknown'],['tier'=>'pro'],['ratingBand'=>[]]] as $bad){
+  try{kf_scout_send($w,$uid,$club,array_replace($v,$bad),1000);throw new RuntimeException('invalid range accepted');}
+  catch(DomainException $e){$check($w===$before,'invalid settings not charged');}
+ }
+ kf_scout_send($w,$uid,$club,$v,1000);$mission=reset($w['scoutMissions'][$uid]);
+ $check($mission['ratingBand']==='red'&&$mission['tier']==='elite'&&$mission['role']==='ВРТ','server persisted filter with scout and role');
+ $check(kf_balance($w,$club)===kf_balance($before,$club)-$v['price']&&$mission['dueDay']-$mission['startDay']>=2&&$mission['dueDay']-$mission['startDay']<=4,'original elite fee and duration');
+ $check(kf_scout_public($w,$uid)['slots']['free']===0&&kf_scout_public($w,$uid)['slots']['staff']===1,'existing scout used without duplicate capacity');
+ $w['calendar']['day']=$mission['dueDay'];kf_scout_tick($w,2000);$ready=reset($w['scoutMissions'][$uid]);
+ $check($ready['status']==='ready'&&count($ready['players'])>0,'filtered expedition resolves');
+ foreach($ready['players'] as $x)$check($x['player']['rating']<=39,'reported red player');
+ foreach(KF_SCOUT_RATING_BANDS as $band=>[$min,$max]){
+  $seen=[];
+  for($i=0;$i<90;$i++){
+   $m=array_replace($mission,['id'=>'range-'.$i,'ratingBand'=>$band]);
+   foreach(kf_scout_generate($w,$m) as $x){$rating=$x['player']['rating'];$seen[$rating]=true;$check($rating>=$min&&$rating<=$max&&$x['player']['position']==='ВРТ','range and role enforced');}
+  }
+  $check(count($seen)>1,'range produces varied candidates');
+  if($band==='all')$check(min(array_keys($seen))<40&&max(array_keys($seen))>=85,'all levels include red and gold');
+ }
+ unset($mission['ratingBand']);foreach(kf_scout_generate($w,$mission) as $x)$check($x['player']['rating']>=85,'legacy elite expedition still uses original range');
+ echo "PASS one neutral scout, all rating filters, existing staff, original fees and legacy expeditions\n";
+}
+kf_test_unified_scout_ratings();

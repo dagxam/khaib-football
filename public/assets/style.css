@@ -4688,3 +4688,17 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-academy-meta{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
 .scout-tier-emblem .store-tile-icon{width:24px;height:24px}
 @media(max-width:430px){.kf-staff-card-top .store-tile-icon{display:none}}
+
+/* The scout card has no grade. Grade colors belong only to the talent filters. */
+.kf-scout-single{display:flex;align-items:center;gap:clamp(7px,1vw,14px);padding:clamp(8px,1.3dvh,14px);border:1px solid #53675a;border-radius:12px;background:#23382c;min-width:0;flex-wrap:wrap}
+.kf-scout-single>.store-tile-icon{display:inline-flex;width:32px;height:32px;color:#d4ded7;flex:none}
+.kf-scout-single>div{display:grid;gap:3px;flex:1;min-width:0}
+.kf-scout-single .scout-count-label{color:#d4ded7}
+.kf-scout-rating-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:7px;min-width:0}
+.kf-scout-rating-options>.button{display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:7px 8px;min-height:44px;min-width:0;white-space:normal;text-align:left;background:#1e3127;border-color:#53675a}
+.kf-scout-rating-options>.button[aria-pressed=true]{border-color:#b8e889;background:#304b37;box-shadow:inset 0 0 0 1px #b8e889}
+.kf-scout-rating-options>.button:focus-visible{outline:2px solid #dbfabd;outline-offset:1px}
+.kf-scout-rating-copy{display:grid;gap:2px}.kf-scout-rating-copy small{color:#c1d0c3}
+.kf-scout-player-icon{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:8px;color:var(--quality,#d4ded7);background:var(--quality-bg,#34483b)}
+.kf-scout-player-icon svg{width:21px;height:21px}
+@media(max-width:600px){.kf-scout-rating-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
