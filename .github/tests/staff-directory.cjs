@@ -60,3 +60,11 @@ assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFil
 assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Скаут академии','scout')",context),'Скаут академии');
 for(const [id,grade] of [['basic','RED'],['pro','GREEN'],['elite','GOLD'],['platinum','PLATINUM']])assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+'\nstaffGrade('+JSON.stringify(id)+')',{...context,staffDirectoryFilter:undefined}),grade);
 console.log('PASS unified personnel roles and grades with compatible storage IDs');
+const manager=node('article','president-card');world.store.clubManager={tier:'platinum',profile:{name:'Нанятый менеджер'}};
+root.cards=[manager];context.buildStaffDirectory(root);root.children[2].children[0].click();
+const managerTile=root.children[3].children.find(x=>x.attributes['aria-label'].startsWith('Менеджер · '));
+assert.ok(managerTile);assert.match(managerTile.attributes['aria-label'],/Нанятый менеджер/);assert.equal(managerTile.dataset.tier,undefined);
+assert.equal(world.store.clubManager.tier,'platinum');
+const shopTypes={'club-manager':{label:'Менеджер',group:'staff'}};
+assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffShopTitle({type:'club-manager',tier:'gold',name:'Устаревший вариант'})",{shopTypes}),'Менеджер');
+console.log('PASS single manager title preserves an existing manager grade');
