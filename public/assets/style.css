@@ -4675,3 +4675,16 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 @media(max-height:700px){.kf-staff-summary,.kf-staff-open{display:none}}
 @media(max-height:540px){.kf-staff-directory .kf-staff-group{display:none}.kf-staff-directory .kf-job-tile .kf-job-text{font-size:12px}}
 @media(max-height:430px){.kf-staff-directory .kf-staff-note{display:none}.kf-staff-directory .kf-job-tile{gap:2px}}
+
+/* Personnel grades use the same labels and colors in the directory, academy, scouting and shop. */
+.kf-personnel-grade{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:2px 6px;border-radius:6px;color:var(--grade-ink,#cfe6d1);background:var(--grade-bg,#304b3b);font-size:clamp(9px,1.3dvh,12px);font-weight:800;line-height:1.2;white-space:nowrap}
+.kf-personnel-grade:empty{display:none}
+.kf-personnel-grade[data-grade=red]{--grade-ink:#ffd3cf;--grade-bg:#743c3b}
+.kf-personnel-grade[data-grade=green]{--grade-ink:#d7ffcb;--grade-bg:#3e633f}
+.kf-personnel-grade[data-grade=gold]{--grade-ink:#fff0aa;--grade-bg:#6e5928}
+.kf-personnel-grade[data-grade=platinum]{--grade-ink:#deefff;--grade-bg:#3c5670}
+.kf-staff-card-top{flex-wrap:wrap;justify-content:flex-start;align-items:center}
+.kf-staff-card-top .kf-staff-status{margin-inline-start:auto}
+.kf-academy-meta{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.scout-tier-emblem .store-tile-icon{width:24px;height:24px}
+@media(max-width:430px){.kf-staff-card-top .store-tile-icon{display:none}}
