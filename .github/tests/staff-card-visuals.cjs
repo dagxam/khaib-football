@@ -18,8 +18,8 @@ const events=[],medics={masseur:['Массажист',150],therapist:['Тера�
 const ctx={node,button,content,world,medics,authenticated:false,boardSelection:null,boardSelectionNotice(){},careerRole:()=>'president',coachBudgetHidden:()=>false,clubCanAfford:n=>n<=world.store.wallet,clubMoneyLabel:()=>'Бюджет',clubMoneyText:()=>'5000 КС',marketMoney:n=>n+' КС',scoutHiredCount:()=>1,scoutDuration:()=>'2–4 игр. дн.',scoutFareRange:()=>'90 КС',scoutHireDialog:t=>events.push(t.id),staffHire:p=>events.push(p.id),dismissStaffButton:()=>node('span'),storeDialog:title=>events.push(title)};
 const ui=slice('function staffGrade(','let staffDirectoryFilter')+slice('const shopTypes=','function entryForm(')+slice('function academyStaff(','function academyDashboard(')+slice('function scoutShop(','function personalFunding(')+slice('function shop(){','const skillNames=')+slice('const specialists =','function playerInjuryStatus(')+slice('function medicalStaffCards()','function medicalPanel(');
 vm.runInNewContext(ui+'\nfunction render(){content.replaceChildren();shop();}render();',ctx);
-const select=label=>{const b=walk(content).find(n=>n.tag==='button'&&n.textContent===label);assert.ok(b,label);b.click();};
-select('Персонал');
+const select=id=>{const b=walk(content).find(n=>n.tag==='button'&&n.dataset.shopTab===id);assert.ok(b,id);b.click();};
+select('staff');
 const cards=walk(content).filter(n=>n.tag==='article'&&n.dataset.staffRole),catalog=new Map(cards.map(c=>[c.dataset.staffRole,c]));
 assert.equal(cards.length,9);assert.equal(catalog.size,9);assert.equal(catalog.get('scout').dataset.staffSection,'scouting');
 const action=c=>walk(c).find(n=>n.tag==='button');
@@ -28,7 +28,7 @@ assert.equal(byClass(catalog.get('academy-coach'),'store-price').textContent,'55
 assert.equal(byClass(catalog.get('scout'),'store-price').textContent,'755 КС');assert.equal(action(catalog.get('academy-scout')).disabled,true);
 assert.equal(byClass(catalog.get('scout'),'kf-personnel-grade'),undefined);
 action(catalog.get('coach-main')).click();action(catalog.get('scout')).click();assert.deepEqual(events,['coach-main-standard','elite']);
-select('Медцентр');const doctors=walk(content).filter(n=>n.tag==='article'&&n.dataset.staffRole);assert.equal(doctors.length,3);
+select('medics');const doctors=walk(content).filter(n=>n.tag==='article'&&n.dataset.staffRole);assert.equal(doctors.length,3);
 for(const c of doctors)catalog.set(c.dataset.staffRole,c);assert.equal(action(catalog.get('therapist')).textContent,'Подробнее');assert.equal(action(catalog.get('surgeon')).textContent,'Нанять');
 const deploy=fs.readFileSync('.github/workflows/deploy.yml','utf8'),pack=new Set(deploy.match(/for icon in (.+?); do/)[1].split(/\s+/));
 for(const [role,id] of Object.entries(roles)){const c=catalog.get(role),icon=byClass(c,'kf-role-icon');assert.ok(icon,role);assert.equal(icon.css['--store-icon'],'url("/assets/icons/'+id+'.svg")');assert.equal(icon.attrs['aria-hidden'],'true');assert.ok(pack.has(id),id+' missing from the self-hosted Font Awesome set');}

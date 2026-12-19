@@ -4760,3 +4760,97 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
  .kf-staff-directory .kf-staff-status::before{display:none}
 }
 @media(prefers-reduced-motion:reduce){.kf-staff-directory .kf-job-tile[data-staff-role]{transition:none}}
+
+/* Shop UI: product colors are decorative; price, stock and order states are also written out. */
+[data-shop-tone]{--shop-ink:#b6dfec;--shop-pad:#2d4850;--shop-line:#527984;--shop-wash:#253b42}
+[data-shop-tone=profile]{--shop-ink:#c5d6fb;--shop-pad:#36465e;--shop-line:#5d708c;--shop-wash:#293a49}
+[data-shop-tone=kit]{--shop-ink:#e0d1ff;--shop-pad:#483e62;--shop-line:#796a99;--shop-wash:#373247}
+[data-shop-tone=training]{--shop-ink:#cbecaa;--shop-pad:#3d5437;--shop-line:#66845c;--shop-wash:#2d422e}
+[data-shop-tone=venue]{--shop-ink:#aaeee2;--shop-pad:#2b524b;--shop-line:#507e72;--shop-wash:#28423c}
+[data-shop-tone=medical]{--shop-ink:#b9eaf4;--shop-pad:#2f4d57;--shop-line:#527788;--shop-wash:#283d43}
+[data-shop-tone=attack]{--shop-ink:#fac8bc;--shop-pad:#58403d;--shop-line:#91685e;--shop-wash:#42332e}
+[data-shop-tone=speed]{--shop-ink:#ffe3a2;--shop-pad:#544931;--shop-line:#87764d;--shop-wash:#433e2c}
+[data-shop-tone=conditioning]{--shop-ink:#ffd3aa;--shop-pad:#594532;--shop-line:#926f57;--shop-wash:#43372d}
+[data-shop-tone=funding]{--shop-ink:#ffe0a2;--shop-pad:#51472f;--shop-line:#8a744a;--shop-wash:#3c3528}
+
+[data-shop-tone] .store-tile-icon.kf-shop-mark{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;margin:0;border:1px solid var(--shop-line);border-radius:10px;box-sizing:border-box;color:var(--shop-ink);background:var(--shop-pad)}
+[data-shop-tone] .store-tile-icon.kf-shop-mark::before{width:53%;height:53%}
+[data-shop-tone] .store-tile-icon.kf-shop-mark-mini{width:22px;height:22px;border-width:0;border-radius:6px;background:transparent}
+[data-shop-tone] .store-tile-icon.kf-shop-mark-mini::before{width:67%;height:67%}
+.kf-shop-eyebrow{font-size:10px;font-weight:750;line-height:1.28;letter-spacing:.085em;text-transform:uppercase;color:var(--shop-ink);overflow-wrap:anywhere}
+.kf-shop-card-top,.kf-shop-funding-title{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0}
+.kf-shop-card-top .store-kit-color{flex:none;margin-inline-start:auto;border:1px solid #fff9}
+.kf-shop-card-footer,.kf-shop-commerce .store-tile-footer{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;min-width:0;margin-top:auto;padding-top:9px;border-top:1px solid #ffffff20
+}
+.kf-shop-card-footer .button,.kf-shop-commerce .store-tile-footer .button{min-height:36px;padding:5px 9px;white-space:normal;line-height:1.2}
+.shared-training-purchase.kf-shop-commerce .kf-shop-card-footer>.button{width:auto}
+.kf-shop-commerce,.kf-personal-product[data-shop-tone],#shared-career-window[data-view=shop] .kf-shop-commerce{
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;
+ gap:8px!important;padding:clamp(11px,1.1vw,17px)!important;
+ border:1px solid var(--shop-line);border-top-width:2px;border-radius:13px;
+ background:linear-gradient(145deg,var(--shop-wash) 0%,#1a2e24 79%);
+ color:#f3f6ef
+}
+.kf-personal-product[data-shop-tone]{--product-accent:var(--shop-ink)}
+.kf-shop-commerce:focus-within,.kf-personal-product[data-shop-tone]:focus-within,
+#shared-career-window[data-view=shop] .kf-shop-commerce:is(:hover,:focus-within){border-color:var(--shop-ink)}
+.kf-shop-commerce .store-title,.kf-shop-card-title{
+ color:#f4f7ef;font-size:clamp(15px,1.3vw,20px)!important;line-height:1.22;
+ font-weight:800;letter-spacing:-.012em;min-width:0;white-space:normal;overflow-wrap:anywhere
+}
+.kf-shop-commerce :is(.store-description,.kf-shop-description){margin:0;color:#cbdbd0;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.kf-shop-commerce .store-price{color:#ffdc91;white-space:nowrap;font-size:clamp(13px,1.1vw,17px);font-variant-numeric:tabular-nums}
+.kf-shop-commerce .kf-shop-stock,.kf-shop-commerce .stadium-tier-status{
+ width:fit-content;padding:3px 7px;border-radius:15px;background:#ffffff10;color:#d9e8dd;font-size:11px;line-height:1.25
+}
+.kf-shop-commerce[data-current=true] .stadium-tier-status{background:#355d44;color:#d5f7c7}
+.kf-shop-commerce .stadium-tier-price{font-size:13px;font-weight:750;line-height:1.25;color:#ffdc91}
+.kf-shop-commerce[data-current=true] .stadium-tier-price{color:#deeee1}
+.kf-shop-section-heading{display:grid;gap:3px;margin:6px 0 10px}
+.kf-shop-section-heading :is(h3,p){margin:0}
+.kf-shop-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.store-toolbar .kf-shop-tab .kf-shop-mark{width:18px;height:18px}
+.store-toolbar .kf-shop-tab[aria-pressed=true]{background:var(--shop-pad);color:#f3f8f2;border-color:var(--shop-ink);box-shadow:inset 0 -2px var(--shop-ink)}
+.store-toolbar .kf-shop-tab[aria-pressed=false]:is(:focus-visible,:hover){border-color:var(--shop-line)}
+.kf-shop-wallet-copy{display:grid;gap:0;line-height:1.25}
+.store-wallet-compact[data-shop-tone]{gap:7px;padding:5px 10px;border:1px solid var(--shop-line);background:#292c20;border-radius:9px;max-width:100%}
+.store-wallet-compact[data-shop-tone] strong{color:var(--shop-ink)}
+.store-topup[data-shop-tone]{margin:0 0 10px;border:1px solid var(--shop-line);border-radius:12px;background:#292d23;min-width:0}
+.store-topup > .kf-shop-funding-trigger{display:flex;align-items:center;gap:7px;min-height:38px;width:auto;padding:5px 10px;list-style:none;color:var(--shop-ink);font-weight:750}
+.kf-shop-funding-trigger::-webkit-details-marker{display:none}
+.kf-shop-funding-trigger .kf-shop-mark:last-child{margin-inline-start:auto}
+.store-topup[open]>.kf-shop-funding-trigger .kf-shop-mark:last-child{transform:rotate(180deg)}
+.store-topup[data-shop-tone]>.kc-packages{margin:0;padding:10px;border:0;border-top:1px solid var(--shop-line);border-radius:0 0 11px 11px;min-width:0;background:linear-gradient(145deg,#2c2e23,#202d23)}
+[data-shop-tone=funding] .store-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.kf-shop-funding-title h3{margin:0;min-width:0;font-size:clamp(14px,1.35vw,19px)}
+[data-shop-tone=funding] .kc-presets .kc-preset{
+ display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:start;gap:3px 7px;
+ min-width:0;min-height:48px;padding:7px;border:1px solid #6c6045;border-radius:10px;
+ background:linear-gradient(145deg,#463a29,#2d3025);color:#fbefd5
+}
+[data-shop-tone=funding] .kc-preset .kf-shop-mark{grid-row:span 2;align-self:center;width:18px;height:18px;color:var(--shop-ink)}
+[data-shop-tone=funding] .kc-preset small{color:#ead9af}
+[data-shop-tone=funding] .kc-preset[aria-pressed=true]{border-color:#f5d894;background:#66502b;box-shadow:inset 0 0 0 1px #e1ba65;color:#fff4db}
+[data-shop-tone=funding] .kc-preset:focus-visible,.store-topup > .kf-shop-funding-trigger:focus-visible{outline:2px solid #f7e0a4;outline-offset:-3px}
+[data-shop-tone=funding] .kc-total{border-color:var(--shop-line);background:radial-gradient(ellipse at 50% 5%,#8c713e4d,transparent 58%),linear-gradient(140deg,#373226,#1d2b22)}
+.kf-shop-bill-label{display:inline-flex;align-items:center;gap:5px}
+[data-shop-tone=funding] .kc-purchase-row{border-color:#736448}
+@media(min-width:1020px){
+ #shared-career-window[data-view=shop] .stadium-tiers.kf-shop-commerce-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:360px) and (max-width:700px){
+ #shared-career-window[data-view=shop] :is(.store-grid,.training-shop-grid,.stadium-tiers).kf-shop-commerce-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;grid-auto-rows:auto}
+}
+@media(max-width:700px){
+ #shared-career-window[data-view=shop] .store-categories .kf-shop-tab{gap:4px;min-height:38px;padding:4px 2px;font-size:11px}
+ .store-toolbar .kf-shop-tab .kf-shop-mark{width:15px;height:15px}
+ .kf-shop-commerce .kf-shop-mark{width:32px;height:32px}
+ .kf-shop-commerce .kf-shop-card-top{gap:6px}
+ .kf-shop-commerce .kf-shop-eyebrow{font-size:9px;letter-spacing:.05em}
+}
+@media(max-width:455px){
+ [data-shop-tone=funding] .kc-presets .kc-preset{gap:3px 4px;padding:6px 4px}
+ [data-shop-tone=funding] .kc-preset .kf-shop-mark{width:14px;height:14px}
+}
+@media(prefers-reduced-motion:reduce){[data-shop-tone] .kc-preset{transition:none}}
