@@ -103,14 +103,14 @@ foreach(['manager'=>$manager,'coach'=>$coach] as $role=>$uid){
  kf_employment_reply($w,$uid,['id'=>array_key_last($w['employmentOffers']),'accept'=>true]);
 }
 $tiers=array_column(kf_scout_quotes($w),null,'id');$before=kf_balance($w,$club);
-$request=kf_board_request($w,$club,$coach,['to'=>'manager','kind'=>'scout-shop','action'=>'scout-hire','selection'=>['tier'=>'basic','price'=>$tiers['basic']['hire']]]);
+$request=kf_board_request($w,$club,$coach,['to'=>'manager','kind'=>'scout-shop','action'=>'scout-hire','selection'=>['tier'=>'pro','price'=>$tiers['pro']['hire']]]);
 ck(kf_balance($w,$club)===$before&&kf_scout_public($w,$coach)['hired']===[],'scout request costs nothing before approval');
 kf_board_reply($w,$club,$manager,['id'=>$request,'accept'=>true]);
 ck(kf_balance($w,$club)===$before,'manager forwards the request to the president');
 kf_board_reply($w,$club,$president,['id'=>$request,'accept'=>true]);
-ck(kf_scout_public($w,$coach)['hired']===['basic']&&kf_balance($w,$club)===$before-$tiers['basic']['hire'],'approved scout is available to the club');
+ck(kf_scout_public($w,$coach)['hired']===['pro']&&kf_balance($w,$club)===$before-$tiers['pro']['hire'],'approved scout is available to the club');
 foreach(['basic'=>$coach,'pro'=>$manager,'elite'=>$president] as $tier=>$uid){
- if($tier!=='basic')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
+ if($tier!=='pro')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
  $selection=['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['countryFees']['BR']];
  if($uid===$coach){
   try{kf_employee_guard($w,$club,$uid,'scout-send',$selection);throw new RuntimeException('coach dispatched without approval');}catch(DomainException $e){}
@@ -517,7 +517,7 @@ $legacyShop=kf_init('store-migration-232');kf_store_init($legacyShop);$legacySho
 $newProducts=['coach-reserve-red','coach-reserve-gold','psychologist-red','psychologist-gold'];
 foreach($newProducts as $product)unset($legacyShop['shop'][$product]);
 $legacyShop['shop']['logo-service']['price']=333;
-ck(kf_store_init($legacyShop)&&$legacyShop['shopVersion']===7,'upgrade already initialized production catalog');
+ck(kf_store_init($legacyShop)&&$legacyShop['shopVersion']===8,'upgrade already initialized production catalog');
 foreach($newProducts as $product)ck(isset($legacyShop['shop'][$product]),'specialist added to old catalog');
 ck(!kf_store_init($legacyShop)&&$legacyShop['shop']['logo-service']['price']===333,'catalog migration idempotent and preserves custom prices');
 echo "PASS migrate installed shop version five with preserved prices\n";
@@ -601,7 +601,7 @@ ck($w['clubs'][$id]['clubManager']['tier']==='platinum','existing manager contra
 echo "PASS single manager listing and preserved existing hire contracts\n";
 $w=kf_init('single-staff');kf_store_init($w);$id='kf-5-01';kf_claim($w,'993',$id);$w['wallets'][$id]=10000;
 $shop=kf_store_public($w,'993')['shop'];
-foreach(['coach-main'=>1538,'coach-keeper'=>600,'coach-youth'=>450,'psychologist'=>530] as $role=>$price){
+foreach(['coach-main'=>1538,'coach-keeper'=>600,'coach-youth'=>450,'coach-reserve'=>585,'psychologist'=>530] as $role=>$price){
  $cards=array_values(array_filter($shop,fn($p)=>$p['type']===$role));
  ck(count($cards)===1&&$cards[0]['id']===$role.'-standard'&&$cards[0]['price']===$price,'one averaged offer '.$role);
 }
@@ -615,3 +615,9 @@ ck($w===$before,'no duplicate and old psychologist preserved');
 $migration=$w;unset($migration['shop']['coach-keeper-standard']);$migration['shopVersion']=6;$migration['shop']['coach-keeper-red']['price']=450;
 ck(kf_store_init($migration)&&$migration['shop']['coach-keeper-standard']['price']===650&&$migration['shop']['coach-keeper-red']['price']===450&&!kf_store_init($migration),'migration averages configured prices without rewriting legacy items');
 echo "PASS single specialists at averaged prices and unchanged legacy contracts and staff\n";
+$before=$w;
+try{kf_scout_hire_new($w,$id,['tier'=>'elite','price'=>kf_scout_tiers($w)['elite']['hire']]);throw new RuntimeException('retired scout offered');}catch(DomainException $e){}
+ck($w===$before,'legacy scout offer rejected without spending');
+kf_scout_hire_new($w,$id,['tier'=>'pro','price'=>kf_scout_tiers($w)['pro']['hire']]);
+ck(kf_scout_count($w,$id,'pro')===1&&kf_scout_public($w,'993')['hireOffer']==='pro','one scout offer for new hires');
+echo "PASS single scout offer and existing expeditions supported\n";
