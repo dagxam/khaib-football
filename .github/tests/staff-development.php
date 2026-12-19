@@ -98,7 +98,8 @@ $w=$base;$w['clubs'][$id]['coaches']['main']['tier']='silver';
 $defaultStyle=kf_power($w,$id)-kf_power($w,$rival)>=0?'defense':'attack';
 $w['tactics'][$id]['style']=$defaultStyle;$better=staff_mature($w,$id,'coach-main');
 kf_staff_prepare($w,$id,false,$rival,'legacy-analysis-prep');kf_staff_prepare($better,$id,false,$rival,'legacy-analysis-prep');
-staff_check($w['tactics'][$id]['style']===$defaultStyle&&$better['tactics'][$id]['style']!==$defaultStyle,'old head coach unlocks real opponent analysis through development');
+staff_check($w['tacticProposals'][$id]['main']['cfg']['style']===$defaultStyle&&$better['tacticProposals'][$id]['main']['cfg']['style']!==$defaultStyle&&
+ $better['tactics'][$id]['style']===$defaultStyle,'veteran unlocks real opponent analysis in proposals, without overriding the president');
 $w=$base;kf_calendar_training($w,$id,true,'youth-saved-session');kf_use_youth_reserve($w);$saved=$w;kf_use_youth_reserve($w);
 staff_check(staff_profile($w,$id,'coach-youth')['xp']===6&&$w===$saved,'U19 reserve free session applies one successful work event');
 $w=$base;$better=staff_mature($base,$id,'coach-keeper');
