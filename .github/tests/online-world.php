@@ -430,14 +430,17 @@ foreach(['coach'=>$scCoach,'manager'=>$scManager] as $role=>$uid){
  $invite=array_key_last($sc['employmentOffers']);kf_employment_reply($sc,$uid,['id'=>$invite,'accept'=>true]);
 }
 $sc['wallets'][$scClub]=10000;
-$testAc=$sc;$offerAc=['staff'=>'gold','price'=>950,'club'=>$scClub,'op'=>'hire'];
+$testAc=$sc;$offerAc=['staff'=>'green','price'=>550,'club'=>$scClub,'op'=>'hire'];
 try{kf_academy_action($testAc,$scClub,$scCoach,$offerAc);throw new RuntimeException('Direct academy hire by coach');}catch(DomainException $ignored){}
 $reqAc=kf_board_request($testAc,$scClub,$scCoach,['to'=>'manager','kind'=>'shop','action'=>'academy-hire','selection'=>$offerAc]);
-check(kf_balance($testAc,$scClub)===10000&&empty($testAc['academies'][$scClub]['staff']['gold']),'No payment before approval');
+check(kf_balance($testAc,$scClub)===10000&&empty($testAc['academies'][$scClub]['staff']['green']),'No payment before approval');
 kf_board_reply($testAc,$scClub,$scManager,['id'=>$reqAc,'accept'=>true]);
-check(kf_balance($testAc,$scClub)===9050&&!empty($testAc['academies'][$scClub]['staff']['gold']),'Manager approves academy coach once');
-kf_academy_action($testAc,$scClub,$scManager,array_replace($offerAc,['staff'=>'red','price'=>250]));
-check(kf_balance($testAc,$scClub)===8800,'Manager hires directly');
+check(kf_balance($testAc,$scClub)===9450&&!empty($testAc['academies'][$scClub]['staff']['green']),'Manager approves academy coach once');
+$beforeAc=$testAc;
+try{kf_academy_action($testAc,$scClub,$scManager,array_replace($offerAc,['staff'=>'red','price'=>250]));throw new RuntimeException('Legacy academy coach offered');}catch(DomainException $ignored){}
+check($testAc===$beforeAc,'Legacy academy tier not offered');
+kf_academy_action($testAc,$scClub,$scManager,array_replace($offerAc,['staff'=>'scout','price'=>350]));
+check(kf_balance($testAc,$scClub)===9100&&kf_academy_public($testAc,$scClub,$scManager)['hireOffers']===['green','scout'],'One trainer and one academy scout');
 echo "PASS academy store authorization and payment\n";
 foreach(kf_scout_tiers($sc) as $tier=>$item)kf_scout_hire($sc,$scClub,['tier'=>$tier,'price'=>$item['hire']]);
 $dispatch=function(string $tier,string $country)use($sc): array {
@@ -578,8 +581,8 @@ $ac['calendar']=kf_calendar_state($ac);$senior=kf_roster($ac,$id);$u19=kf_youth_
 $kids=$ac['academies'][$id]['players'];
 check(count($kids)===18&&array_unique(array_column($kids,'country'))===['BR']&&min(array_column($kids,'age'))>=6&&max(array_column($kids,'age'))<=14,'academy national roster');
 foreach(KF_ACADEMY_STAFF as $slot=>$cost){
- $hire=['op'=>'hire','club'=>$id,'staff'=>$slot,'price'=>$cost];kf_academy_action($ac,$id,$uid,$hire);
- $cash=kf_balance($ac,$id);try{kf_academy_action($ac,$id,$uid,$hire);throw new RuntimeException('duplicate staff');}catch(DomainException $ex){}
+ $hire=['op'=>'hire','club'=>$id,'staff'=>$slot,'price'=>$cost];kf_academy_hire($ac,$id,$hire); // previously signed tiers still work
+ $cash=kf_balance($ac,$id);try{kf_academy_hire($ac,$id,$hire);throw new RuntimeException('duplicate staff');}catch(DomainException $ex){}
  check($cash===kf_balance($ac,$id),'idempotent staff hire');
 }
 check(kf_academy_pace(['red'=>true])['growth']>kf_academy_pace(['green'=>true])['growth']&&kf_academy_pace(['green'=>true])['growth']>kf_academy_pace(['gold'=>true])['growth'],'coach speed tiers');
