@@ -1,0 +1,55 @@
+name: Project checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-root-password
+          MYSQL_DATABASE: khaib_test
+          MYSQL_USER: khaib_test
+          MYSQL_PASSWORD: test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptest-root-password"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, pdo_sqlite, curl
+          coverage: none
+      - name: Check source syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do php -l "$file"; done < <(find public database .github/tests -name '*.php' -print0)
+          while IFS= read -r -d '' file; do node --check "$file"; done < <(find public .github/tests -type f \( -name '*.js' -o -name '*.cjs' \) -print0)
+          python3 -m py_compile .github/scripts/deploy.py
+      - name: Verify isolated MySQL service
+        env:
+          MYSQL_PWD: test-password
+        run: mysql --protocol=tcp -h 127.0.0.1 -u khaib_test khaib_test -e 'SELECT VERSION();'
+      - name: Run JavaScript tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in .github/tests/*.cjs; do echo "::group::$test"; node "$test"; echo '::endgroup::'; done
+      - name: Run PHP tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in .github/tests/*.php; do echo "::group::$test"; php "$test"; echo '::endgroup::'; done

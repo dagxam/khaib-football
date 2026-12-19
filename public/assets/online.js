@@ -479,25 +479,56 @@ function staffDetails(title,card){
  d.addEventListener('close',()=>{detailAbort.abort();d.remove();},{once:true});
  document.body.append(d);d.showModal();
 }
+let staffDirectoryFilter='all';
 function staffDirectory(staff){
- const grid=node('div','kf-staff-directory'),heading=node('div','kf-staff-heading');
- heading.append(node('strong','',world.store.growth===2?'Полный штат · развитие ×2':'Специалисты клуба'),button('Магазин',()=>{shopGroup='staff';navigateClub('shop');},true));
+ const store=world.store||{},academy=world.academy,entries=[];
  const cards=[...staff.querySelectorAll(':scope > .manager-overview-grid > *, :scope > .kf-ac-staff .kf-ac-hire, :scope > .president-card, :scope > .manager-card')];
+ const coachRoles={'Главный тренер':'main','Тренер U19':'youth','Тренер вратарей':'keeper','Тренер резерва':'reserve'};
  for(const card of cards){
-  const academy=card.classList.contains('kf-ac-hire'),coach=card.classList.contains('coach-staff-card'),owner=card.classList.contains('president-card'),reserve=card.classList.contains('kf-reserve-list');
-  const label=academy?card.querySelector('span').textContent:owner?'Управляющий':card.querySelector('h3')?.textContent||'Менеджер клуба';
-  const sub=academy?'Академия · '+card.querySelector('b').textContent:coach?(card.querySelector('.staff-candidate-head strong,.president-staff strong')?.textContent||card.querySelector('p:not(.muted)')?.textContent||'Вакансия'):reserve?'Управлять составом':owner?'Задачи и характеристики':label==='Психологи'?'В штате · '+Object.values(world.store.psychologists||{}).filter(Boolean).length:'Руководство клуба';
-  const b=button('',()=>academy?card.click():staffDetails(label,card),true),copy=node('span','kf-job-text');
-  b.classList.add('kf-job-tile');b.title=academy?card.title:label+' · '+sub;
-  b.dataset.kind=academy?'academy':coach?'coach':'club';
-  if(academy){const tier=['red','green','gold'].find(t=>card.classList.contains(t));if(tier){b.dataset.tier=tier;b.style.borderInlineStart='4px solid '+({red:'#dc5353',green:'#35a36b',gold:'#d4a72c'}[tier]);}const hired=card.querySelector('b')?.textContent==='В штате';b.dataset.employment=hired?'hired':'vacant';copy.lastElementChild.style.color=hired?'#35a36b':'#8b929d';}
-  if(!academy)b.setAttribute('aria-haspopup','dialog');
-  copy.append(node('strong','',label),node('small','',sub));
-  b.append(tileIcon(academy?'seedling':coach?'football-pitch':reserve?'users':label==='Психологи'?'heart':'chess-knight'),copy,node('b','',academy&&card.disabled?'✓':'›'));
-  b.disabled=academy&&card.disabled;grid.append(b);
+  const isAcademy=card.classList.contains('kf-ac-hire'),coach=card.classList.contains('coach-staff-card'),owner=card.classList.contains('president-card'),reserve=card.classList.contains('kf-reserve-list');
+  const label=isAcademy?card.querySelector('span')?.textContent:owner?'Управляющий':card.querySelector('h3')?.textContent||'Менеджер клуба';
+  if(reserve)continue; // The reserve squad is managed from the squad screen, not a staff member.
+  if(isAcademy){
+   const key=['scout','red','green','gold'].find(t=>card.classList.contains(t)),hired=!!academy?.staff?.[key],tier=key==='scout'?'':key;
+   const detail=()=>{if(!hired){card.click();return;}const panel=node('div','kf-staff-detail-copy');panel.append(node('p','',card.title),node('p','muted','Специалист работает в академии клуба.'));staffDetails(label,panel);};
+   entries.push({label,group:'Академия',hired,tier,icon:key==='scout'?'compass':'seedling',note:tier?(staffTierLabels[tier]||tier.toUpperCase()):'Поиск талантов',open:detail});
+  }else if(coach){
+   const team=coachRoles[label],person=store.coaches?.[team],human=team==='main'?store.employment?.staff?.coach:null,hired=!!(person||human),tier=person?.tier||'';
+   entries.push({label,group:'Тренерский штаб',hired,tier,icon:team==='keeper'?'shield-halved':'football-pitch',note:human?'@'+human.login:person?.profile?.name|| (hired?(staffTierLabels[tier]||tier||'В штате'):'Позиция свободна'),open:()=>staffDetails(label,card)});
+  }else if(label==='Психологи'){
+   for(const tier of ['red','gold']){const hired=!!store.psychologists?.[tier];entries.push({label:'Психолог '+tier.toUpperCase(),group:'Поддержка команды',hired,tier,icon:'heart',note:hired?'Работает с командой':'Позиция свободна',open:()=>staffDetails('Психологи',card)});}
+  }else if(owner||card.classList.contains('manager-card')){
+   const person=store.clubManager||store.employment?.staff?.manager||store.leadership?.people?.find(p=>p.role==='manager'&&!p.acting),hired=!!person;
+   entries.push({label,group:'Руководство',hired,icon:'chess-knight',note:person?.profile?.name||person?.name||person?.login|| (hired?'В штате':'Позиция свободна'),open:()=>staffDetails(label,card)});
+  }
  }
- staff.replaceChildren(heading,grid);
+ for(const [id,[label]] of Object.entries(medics)){
+  const hired=(world.development?.staff||[]).includes(id);
+  entries.push({label,group:'Медицинский центр',hired,icon:id==='therapist'?'heart':id==='surgeon'?'shield-halved':'star',note:hired?'Заботится о здоровье игроков':'Позиция свободна',open:()=>navigateClub('medical')});
+ }
+ for(const scout of world.scoutNetwork?.tiers||[]){
+  const count=scoutHiredCount(scout.id);entries.push({label:scout.name,group:'Скаутская сеть',hired:count>0,icon:'compass',note:count?'В штате: '+count:'Позиция свободна',open:()=>navigateClub('scouts')});
+ }
+ const heading=node('div','kf-staff-heading'),intro=node('div','kf-staff-intro'),summary=node('div','kf-staff-summary'),grid=node('div','kf-staff-directory'),filters=node('div','kf-staff-filters');
+ const total=entries.filter(e=>e.hired).length;
+ intro.append(node('span','kf-staff-kicker','КОМАНДА ЗА КОМАНДОЙ'),node('strong','','Персонал клуба'),node('small','',total+' из '+entries.length+' позиций в штате'));
+ const shop=button('Магазин персонала',()=>{shopGroup='staff';navigateClub('shop');},true);shop.classList.add('kf-staff-shop');heading.append(intro,shop);
+ summary.append(node('span','kf-staff-summary-icon','✦'),node('div','',store.growth===2?'Полный тренерский штаб · развитие ×2':'Специалисты помогают клубу развиваться'));
+ function draw(){
+  filters.replaceChildren();for(const [key,label] of [['all','Все'],['hired','В штате'],['vacant','Вакансии']]){const b=button(label,()=>{staffDirectoryFilter=key;draw();},key!==staffDirectoryFilter);b.setAttribute('aria-pressed',String(key===staffDirectoryFilter));filters.append(b);}
+  grid.replaceChildren();const shown=entries.filter(e=>staffDirectoryFilter==='all'||(staffDirectoryFilter==='hired'?e.hired:!e.hired)).sort((a,b)=>Number(b.hired)-Number(a.hired));
+  if(!shown.length){grid.append(node('p','kf-staff-empty',staffDirectoryFilter==='hired'?'Пока нет нанятых специалистов. Откройте магазин персонала.':'Здесь пока никого нет.'));return;}
+  for(const e of shown){
+   const b=button('',e.open,true),top=node('span','kf-staff-card-top'),text=node('span','kf-job-text'),status=node('span','kf-staff-status',e.hired?'● В штате':'○ Вакансия');
+   b.classList.add('kf-job-tile');b.dataset.employment=e.hired?'hired':'vacant';if(e.tier)b.dataset.tier=e.tier;
+   b.setAttribute('aria-label',e.label+' · '+(e.hired?'в штате':'вакансия')+' · '+e.note);top.append(tileIcon(e.icon),status);
+   text.append(node('small','kf-staff-group',e.group),node('strong','',e.label),node('small','kf-staff-note',e.note));
+   b.append(top,text,node('span','kf-staff-open',e.hired?'Подробнее →':'Открыть →'));grid.append(b);
+  }
+ }
+ draw();staff.replaceChildren(heading,summary,filters,grid);
 }
+
 function staffWorkspace(){
  content.append(staffTabBar(tab,key=>navigateClub(key),true));
  if(tab==='medical')medicalPanel();
