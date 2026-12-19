@@ -1,0 +1,194 @@
+<?php
+declare(strict_types=1);
+/*
+ * Club employee development. Work advances the current assignment only; player career
+ * XP, contract prices and the parameters of already started activities are separate.
+ * Old worlds need no migration: any occupied position without a work record starts at 1.
+ */
+const KF_STAFF_DEV_LEVELS=[0,24,52,84,120,160,204,252,304,360];
+const KF_STAFF_DEV_DAILY=16;
+const KF_STAFF_DEVELOPMENT=[
+ 'club-manager'=>['work'=>'Выполняет поручения и оформляет новые трансферные переговоры.', 'attributes'=>['negotiation'=>['Переговоры',55,3],'selection'=>['Подбор игроков',52,2]]],
+ 'coach-main'=>['work'=>'Готовит основной состав и проводит командные занятия.', 'attributes'=>['preparation'=>['Подготовка',54,3],'analysis'=>['Анализ соперника',51,2]]],
+ 'coach-reserve'=>['work'=>'Тренирует доступных игроков резерва перед матчем.', 'attributes'=>['rotation'=>['Ротация резерва',52,3],'technique'=>['Техника упражнений',48,2]]],
+ 'coach-keeper'=>['work'=>'Проводит оплаченные вратарские занятия без дополнительных расходов.', 'attributes'=>['reaction'=>['Работа над реакцией',54,3],'technique'=>['Вратарская техника',53,2]]],
+ 'coach-youth'=>['work'=>'Готовит состав U19 и проводит занятия для молодёжи.', 'attributes'=>['mentoring'=>['Наставничество',53,3],'cohesion'=>['Игра в команде',50,2]]],
+ 'academy-coach'=>['work'=>'Проводит циклы занятий для воспитанников академии.', 'attributes'=>['lessons'=>['Методика занятий',51,3],'development'=>['Развитие детей',53,2]]],
+ 'psychologist'=>['work'=>'Помогает игрокам основы и U19 снизить агрессию перед матчем.', 'attributes'=>['calm'=>['Самообладание',53,3],'motivation'=>['Мотивация',51,2]]],
+ 'scout'=>['work'=>'Получает опыт после завершения своего вылета, даже если на этот раз никого не нашёл.', 'attributes'=>['network'=>['Связи',51,3],'assessment'=>['Оценка потенциала',54,2]]],
+ 'academy-scout'=>['work'=>'Находит новых воспитанников для академии.', 'attributes'=>['observation'=>['Наблюдательность',52,3],'talent'=>['Распознавание таланта',55,2]]],
+ 'surgeon'=>['work'=>'Лечит новые травмы. Опыт не меняет срок уже начатого лечения.', 'attributes'=>['diagnosis'=>['Диагностика',54,3],'rehabilitation'=>['Реабилитация',53,2]]]
+];
+function kf_staff_dev_slot(array $w,string $id,string $role): array {
+ $c=$w['clubs'][$id]??[];$staff=$w['academies'][$id]['staff']??[];$owned=($c['owner']??null)!==null&&!empty($w['clubs'][$id])&&empty($c['retired'])&&empty($c['bankrupt'])&&empty($c['bankOwned']);
+ if(!$owned)return ['hired'=>false,'active'=>false,'human'=>false,'legacyCount'=>0];
+ $human=match($role){
+  'club-manager'=>isset($w['employees'][$id]['manager'])||kf_profession($w,$id)==='manager',
+  'coach-main'=>isset($w['employees'][$id]['coach'])||kf_profession($w,$id)==='coach',
+  default=>false
+ };
+ $record=$role==='club-manager'?($c['clubManager']??[]):(str_starts_with($role,'coach-')?($c['coaches'][substr($role,6)]??[]):null);
+ $count=match($role){
+  'psychologist'=>count(array_filter(array_intersect_key($c['psychologists']??[],['red'=>true,'gold'=>true]))),
+  'academy-coach'=>count(array_filter(array_intersect_key($staff,['red'=>true,'green'=>true,'gold'=>true]))),
+  'academy-scout'=>(int)!empty($staff['scout']),
+  'scout'=>kf_scout_capacity($w,$id),
+  'surgeon'=>count(array_intersect(array_keys(KF_MEDICS),$w['medicalStaff'][$id]??[])),
+  default=>(int)!empty($record)
+ };
+ return ['hired'=>$human||$count>0,'active'=>!$human&&$count>0&&($record===null||!empty($record['enabled'])),'human'=>$human,'legacyCount'=>$role==='scout'?0:$count];
+}
+function kf_staff_dev_level(int $xp): int {
+ $level=1;
+ foreach(KF_STAFF_DEV_LEVELS as $i=>$required){if($xp<$required)break;$level=$i+1;}
+ return $level;
+}
+function kf_staff_dev_stats(string $role,int $total): array {
+ $spec=KF_STAFF_DEVELOPMENT[$role];$total=max(0,min(max(KF_STAFF_DEV_LEVELS),$total));$level=kf_staff_dev_level($total);
+ $floor=KF_STAFF_DEV_LEVELS[$level-1];$attributes=[];
+ foreach($spec['attributes'] as $key=>[$label,$base,$gain])$attributes[]=['key'=>$key,'label'=>$label,'value'=>min(100,$base+($level-1)*$gain),'max'=>100];
+ return ['level'=>$level,'maxLevel'=>count(KF_STAFF_DEV_LEVELS),'xp'=>$total-$floor,'xpNext'=>isset(KF_STAFF_DEV_LEVELS[$level])?KF_STAFF_DEV_LEVELS[$level]-$floor:null,
+  'attributes'=>$attributes,'effects'=>kf_staff_dev_effects($role,$total),'work'=>$spec['work']];
+}
+function kf_staff_dev_gains(string $role,int $xp): array {
+ $steps=kf_staff_dev_level($xp)-1;$gains=[];
+ foreach(KF_STAFF_DEVELOPMENT[$role]['attributes'] as $key=>[$label,$base,$gain])$gains[$key]=min(100-$base,$steps*$gain);
+ return $gains;
+}
+function kf_staff_dev_mods(string $role,int $xp): array {
+ $g=kf_staff_dev_gains($role,$xp);
+ return match($role){
+  'club-manager'=>['contractChance'=>min(45,2*$g['negotiation']),'alternatives'=>min(2,intdiv($g['selection'],8))],
+  'coach-main'=>['fatigue'=>min(2,intdiv($g['preparation'],9)),'analysis'=>min(12,$g['analysis'])],
+  'coach-reserve'=>['extraPlayer'=>min(1,intdiv($g['rotation'],12)),'extraGainChance'=>min(30,2*$g['technique'])],
+  'coach-keeper'=>['extraGainChance'=>min(60,2*$g['reaction']+$g['technique'])],
+  'coach-youth'=>['gainChance'=>min(15,$g['mentoring']),'chemistry'=>min(2,intdiv($g['cohesion'],6))],
+  'academy-coach'=>['extraGainChance'=>min(40,$g['lessons']+$g['development'])],
+  'psychologist'=>['aggression'=>min(2,intdiv($g['calm']+$g['motivation'],15))],
+  'scout'=>['findChance'=>min(12,intdiv($g['network'],2)),'potential'=>min(2,intdiv($g['assessment'],7))],
+  'academy-scout'=>['potential'=>min(3,intdiv($g['observation']+$g['talent'],12))],
+  'surgeon'=>['recoveryChance'=>min(45,$g['diagnosis']+$g['rehabilitation'])],
+ };
+}
+function kf_staff_dev_effects(string $role,int $xp): array {
+ $b=kf_staff_dev_mods($role,$xp);$pct=static fn(int $n):string=>$n?'+' . $n . ' п. п.':'Без надбавки';
+ $gain=static fn(int $n):string=>$n?'+' . $n:'Без надбавки';
+ $t=match($role){
+  'club-manager'=>[['Шанс ускорить новые переговоры на день',$pct($b['contractChance'])],['Доп. варианты в поручении по подбору',$gain($b['alternatives'])]],
+  'coach-main'=>[['Меньше усталости после командной тренировки',$b['fatigue']?'−'.$b['fatigue'].' ед. нагрузки':'Обычная нагрузка'],['Анализ соперника при выборе тактики',$gain($b['analysis'])]],
+  'coach-reserve'=>[['Доп. игрок на тренировке резерва',$gain($b['extraPlayer'])],['Шанс дополнительно поднять навык на 1',$pct($b['extraGainChance'])]],
+  'coach-keeper'=>[['Шанс дополнительно поднять вратарский навык на 1',$pct($b['extraGainChance'])]],
+  'coach-youth'=>[['Шанс роста навыка на занятии U19',$pct($b['gainChance'])],['Сыгранность на занятии U19',$gain($b['chemistry'])]],
+  'academy-coach'=>[['Шанс доп. роста навыка у воспитанника',$pct($b['extraGainChance'])]],
+  'psychologist'=>[['Дополнительное снижение агрессии',$b['aggression']?'−'.$b['aggression']:'Обычное снижение']],
+  'scout'=>[['Шанс получить полный отчёт',$pct($b['findChance'])],['Потенциал найденного игрока',$gain($b['potential'])]],
+  'academy-scout'=>[['Потенциал найденного воспитанника',$gain($b['potential'])]],
+  'surgeon'=>[['Шанс сократить восстановление после новой травмы на день',$pct($b['recoveryChance'])]],
+ };
+ return array_map(static fn(array $x):array=>['label'=>$x[0],'text'=>$x[1]],$t);
+}
+function kf_staff_dev_xp(array $w,string $id,string $role): int {
+ return kf_staff_dev_slot($w,$id,$role)['active']?(int)($w['staffDevelopment'][$id][$role]['total']??0):0;
+}
+function kf_staff_dev_bonuses(array $w,string $id,string $role): array {
+ return kf_staff_dev_mods($role,kf_staff_dev_xp($w,$id,$role));
+}
+function kf_staff_dev_negotiation_days(array $w,string $id,string $ref,int $days): int {
+ $chance=kf_staff_dev_bonuses($w,$id,'club-manager')['contractChance'];
+ return $days>1&&kf_rand($w['seed'].'|manager|'.$ref,100)<$chance?$days-1:$days;
+}
+function kf_staff_dev_reset(array &$w,string $id,string $role): void {
+ if(isset($w['staffDevelopment'][$id][$role]))unset($w['staffDevelopment'][$id][$role]);
+}
+function kf_staff_dev_credit(array &$record,int $day,string $event,int $xp): bool {
+ // At most 16 nonzero awards can fit in a day. Keep enough hashes for all
+ // awards from today and yesterday even when many one-point events occur.
+ $last=(int)($record['day']??-1);$total=(int)($record['total']??0);
+ $event=substr(hash('sha256',$event),0,16);
+ if($day<$last||$xp<=0||$total>=max(KF_STAFF_DEV_LEVELS)||in_array($event,$record['recent']??[],true))return false;
+ $taken=$day===$last?(int)($record['daily']??0):0;
+ $earned=min($xp,KF_STAFF_DEV_DAILY-$taken,max(KF_STAFF_DEV_LEVELS)-$total);
+ if($earned<=0)return false;
+ $recent=$record['recent']??[];$recent[]=$event;
+ $record=['total'=>$total+$earned,'day'=>$day,'daily'=>$taken+$earned,'recent'=>array_slice($recent,-32)];
+ return true;
+}
+function kf_staff_dev_work(array &$w,string $id,string $role,string $event,int $xp): bool {
+ if($role==='scout'||!kf_staff_dev_slot($w,$id,$role)['active'])return false;
+ $r=$w['staffDevelopment'][$id][$role]??[];
+ if(!kf_staff_dev_credit($r,kf_clock($w),$event,$xp))return false;
+ $w['staffDevelopment'][$id][$role]=$r;return true;
+}
+function kf_staff_scout_book(array $w,string $club,string $tier): array {
+ $count=kf_scout_count($w,$club,$tier);
+ $book=$w['staffScoutDevelopment'][$club][$tier]??['next'=>0,'members'=>[]];
+ if(count($book['members'])>$count)$book['members']=array_slice($book['members'],0,$count,true);
+ while(count($book['members'])<$count){$key=++$book['next'];$book['members'][$key]=[];}
+ return $book;
+}
+function kf_staff_scout_sync(array &$w,string $club,string $tier): void {
+ $w['staffScoutDevelopment'][$club][$tier]=kf_staff_scout_book($w,$club,$tier);
+}
+function kf_staff_scout_depart(array &$w,string $club,array $missions,?string $onlyTier=null): ?array {
+ if(!kf_staff_dev_slot($w,$club,'scout')['active'])return null;
+ $day=kf_clock($w);$occupied=[];$unassigned=0;
+ foreach($missions as $m){
+  if($m['club']!==$club||$m['status']==='cancelled'||($m['status']!=='active'&&($m['startDay']??null)!==$day))continue;
+  if(isset($m['recruitScout']))$occupied[$m['recruitScout']['tier']][$m['recruitScout']['key']]=true;
+  elseif($onlyTier===null||$m['tier']===$onlyTier)$unassigned++;
+ }
+ $choices=[];foreach(array_keys(kf_scout_tiers($w)) as $tier){
+  if($onlyTier!==null&&$tier!==$onlyTier)continue;
+  if(!kf_scout_count($w,$club,$tier))continue;
+  kf_staff_scout_sync($w,$club,$tier);
+  foreach($w['staffScoutDevelopment'][$club][$tier]['members'] as $key=>$r)if(empty($occupied[$tier][$key]))$choices[]=['tier'=>$tier,'key'=>$key,'xp'=>(int)($r['total']??0)];
+ }
+ if(count($choices)<=$unassigned)return null;
+ usort($choices,static fn(array $a,array $b):int=>$b['xp']<=>$a['xp']?:($a['tier']<=>$b['tier'])?:($a['key']<=>$b['key']));
+ if($unassigned)$choices=array_slice($choices,0,-$unassigned);
+ $pick=$choices[0];
+ return ['tier'=>$pick['tier'],'key'=>$pick['key'],'bonus'=>kf_staff_dev_mods('scout',$pick['xp'])];
+}
+function kf_staff_scout_report(array &$w,array $mission): void {
+ if(!isset($mission['recruitScout']))return; // Expeds underway before the update retain their original terms.
+ $m=$mission['recruitScout'];$club=$mission['club'];$tier=$m['tier'];$key=$m['key'];
+ if(!kf_staff_dev_slot($w,$club,'scout')['active']||!isset($w['staffScoutDevelopment'][$club][$tier]['members'][$key]))return;
+ $r=$w['staffScoutDevelopment'][$club][$tier]['members'][$key];
+ if(kf_staff_dev_credit($r,kf_clock($w),'mission:'.$mission['id'],8))$w['staffScoutDevelopment'][$club][$tier]['members'][$key]=$r;
+}
+function kf_staff_dev_human_public(array $w,string $id,string $role): array {
+ $specialty=$role==='club-manager'?'manager':'coach';
+ $uid=$w['employees'][$id][$specialty]['uid']??$w['clubs'][$id]['owner'];
+ $profile=$w['managers'][$uid]??[];kf_specialty_migrate($profile);kf_xp_init($profile);
+ $total=max(0,(int)($profile['specialties'][$specialty]['xp']??0));$attributes=[];
+ $labels=['negotiation'=>'Переговоры','transfers'=>'Трансферы','budget'=>'Бюджет','scouting'=>'Селекция','personnel'=>'Работа с персоналом','reputation'=>'Репутация',
+  'tactics'=>'Тактика','preparation'=>'Подготовка','motivation'=>'Мотивация','youth'=>'Работа с молодёжью','discipline'=>'Дисциплина','analysis'=>'Анализ соперника'];
+ foreach(kf_xp_keys($specialty) as $key)$attributes[]=['key'=>$key,'label'=>$labels[$key],'value'=>max(0,min(100,(int)($profile['skillAttributes'][$specialty][$key]??0))),'max'=>100];
+ return ['level'=>1+intdiv($total,100),'maxLevel'=>null,'xp'=>$total%100,'xpNext'=>100,'attributes'=>$attributes,'effects'=>[],
+  'work'=>'Развивается в своей карьерной специализации. Это характеристики живого сотрудника.'];
+}
+function kf_staff_dev_public(array $w,?string $id): array {
+ $out=[];
+ foreach(KF_STAFF_DEVELOPMENT as $role=>$spec){
+  $slot=kf_staff_dev_slot($w,$id??'',$role);
+  $xp=$slot['hired']&&!$slot['human']?(int)($w['staffDevelopment'][$id][$role]['total']??0):0;
+  $preview=kf_staff_dev_stats($role,0);
+  $item=$slot+kf_staff_dev_stats($role,$xp)+['preview'=>$preview];
+  if($role==='scout'&&$slot['hired']){
+   $list=[];$ordinal=0;
+   foreach(array_keys(kf_scout_tiers($w)) as $tier)foreach(kf_staff_scout_book($w,$id,$tier)['members'] as $key=>$r){
+    $total=(int)($r['total']??0);
+    $list[]=$slot+kf_staff_dev_stats($role,$total)+['label'=>'Скаут №'.++$ordinal,'total'=>$total];
+   }
+   if($list){
+    $highest=max(array_column($list,'total'));
+    $item=$slot+kf_staff_dev_stats($role,$highest)+['preview'=>$preview];
+    foreach($list as &$entry)unset($entry['total']);unset($entry);$item['members']=$list;
+   }
+  }
+  if($slot['legacyCount']>1)$item['effects'][]=['label'=>'Прежние назначения','text'=>$role==='surgeon'&&$slot['legacyCount']===3?'Сохранено мгновенное восстановление.':'Бонус прежнего состава сохранён.'];
+  if($slot['human'])$item=$slot+kf_staff_dev_human_public($w,$id,$role)+['preview'=>$preview];
+  $out[$role]=$item;
+ }
+ return $out;
+}

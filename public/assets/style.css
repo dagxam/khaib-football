@@ -4858,3 +4858,59 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-med-center>.kf-med-card[data-staff-role=surgeon]{width:min(100%,36rem);box-sizing:border-box}
 .kf-med-center>.kf-med-card .kf-med-effect>strong{color:#f0e2e4;text-align:end}
 .kf-med-center>.kf-med-card .kf-med-card-foot{flex-wrap:wrap}
+
+/* Club personnel progression. Keep the directory paged; larger content lives in the role dialog. */
+.kf-staff-progress{display:grid;min-width:0;gap:5px;font-variant-numeric:tabular-nums}
+.kf-staff-progress-line{display:flex;justify-content:space-between;align-items:center;gap:5px;line-height:1.15}
+.kf-staff-level{color:var(--role-ink,#c7e9ae);font-weight:750}
+.kf-staff-xp{color:#d9e6d9;white-space:nowrap}
+.kf-staff-progress.is-compact{gap:3px;font-size:clamp(10px,1.5dvh,12px)}
+.kf-staff-progress.is-compact .kf-staff-level{white-space:nowrap}
+.kf-staff-career-mark{color:var(--role-ink,#c7e9ae);font-size:clamp(10px,1.5dvh,12px);line-height:1.2}
+.kf-staff-meter{display:block;width:100%;height:5px;border-radius:20px;overflow:hidden;background:#101f17}
+.kf-staff-meter>i{display:block;height:100%;border-radius:inherit;background:var(--role-ink,#bde99e)}
+.kf-staff-progress.is-compact .kf-staff-meter{height:3px}
+.kf-staff-directory .kf-job-tile[data-development=true] .kf-staff-progress{flex:none}
+.kf-staff-directory .kf-job-tile[data-development=true] .kf-staff-group{display:none}
+.kf-staff-directory .kf-job-tile[data-development=true] .kf-job-text>strong{flex-shrink:0}
+.kf-staff-directory .kf-job-tile[data-human=true] .kf-staff-progress .kf-staff-level::after{
+ content:" · карьера";font-weight:500;
+}
+.kf-staff-development{
+ display:grid;gap:12px;padding:clamp(10px,2.4vw,16px);min-width:0;
+ border:1px solid var(--role-line);border-radius:13px;
+ background:linear-gradient(145deg,var(--role-wash),#1a2e24 83%);
+}
+.kf-job-detail .kf-staff-development:not(:last-child){margin-bottom:14px}
+.kf-staff-development-heading{display:flex;align-items:start;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.kf-staff-development-heading>small{color:var(--role-ink);font-weight:650}
+.kf-staff-development-record{display:grid;gap:12px;min-width:0;font-size:14px}
+.kf-staff-attributes,.kf-staff-effects{margin:0;display:grid;min-width:0;gap:8px}
+.kf-staff-attributes{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.kf-staff-attribute{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;gap:6px;
+ padding:8px;border-radius:8px;background:#10221980;
+}
+.kf-staff-development :is(dt,dd){margin:0;overflow-wrap:anywhere}
+.kf-staff-attribute>dd{font-variant-numeric:tabular-nums;color:var(--role-ink);font-weight:700;white-space:nowrap}
+.kf-staff-attribute .kf-staff-meter{grid-column:1/-1}
+.kf-staff-effects-title{font-size:13px;color:var(--role-ink)}
+.kf-staff-effects>div{display:grid;gap:3px;padding-inline-start:8px;border-inline-start:2px solid var(--role-line)}
+.kf-staff-effects dt{font-weight:700}
+.kf-staff-effects dd,.kf-staff-work-note{color:#d5e0d6;line-height:1.35}
+.kf-staff-work-note{font-size:13px;margin:0}
+.kf-staff-members{display:grid;gap:7px;min-width:0}
+.kf-staff-member{background:#11271b73;border:1px solid var(--role-line);border-radius:9px;padding:8px}
+.kf-staff-member>summary{cursor:pointer;color:var(--role-ink);padding:3px}
+.kf-staff-member>summary .kf-staff-progress{margin-top:5px}
+.kf-staff-member[open]>.kf-staff-development-record{border-top:1px solid var(--role-line);padding:9px 3px 0;margin-top:8px}
+.kf-staff-inspect.button{min-height:32px;max-width:100%;white-space:normal;line-height:1.15;text-align:center}
+.store-grid .kf-staff-inspect{align-self:start;color:var(--role-ink);border-color:var(--role-line);margin-block-end:3px}
+.kf-staff-detail-copy{display:grid;align-items:start;gap:8px}
+.kf-staff-clinic-progress{display:grid;min-width:0;align-items:center;gap:8px}
+.kf-scout-single .kf-staff-progress{width:min(100%,190px);margin-top:2px}
+@media(max-width:660px){
+ .kf-staff-directory .kf-job-tile[data-development=true] .kf-staff-note{display:none}
+ .kf-staff-directory .kf-job-tile[data-human=true] .kf-staff-progress .kf-staff-level::after{content:none}
+ .kf-staff-inspect.button{min-height:44px}
+}
