@@ -375,7 +375,7 @@ foreach(['team-session','player-keeping'] as $key){
 }
 foreach([$owner,$manager,$coach] as $uid){
  $copy=$w;
- foreach(['coach-keeper-green','coach-youth-green'] as $pid){
+ foreach(['coach-keeper-standard','coach-youth-standard'] as $pid){
   $p=$copy['shop'][$pid];$candidate=kf_staff_candidates($copy,$id,$p)[1];$cash=kf_balance($copy,$id);
   $v=['product'=>$pid,'expectedPrice'=>$p['price'],'candidate'=>$candidate['id']];
   if($uid===$coach){
@@ -517,7 +517,7 @@ $legacyShop=kf_init('store-migration-232');kf_store_init($legacyShop);$legacySho
 $newProducts=['coach-reserve-red','coach-reserve-gold','psychologist-red','psychologist-gold'];
 foreach($newProducts as $product)unset($legacyShop['shop'][$product]);
 $legacyShop['shop']['logo-service']['price']=333;
-ck(kf_store_init($legacyShop)&&$legacyShop['shopVersion']===6,'upgrade already initialized production catalog');
+ck(kf_store_init($legacyShop)&&$legacyShop['shopVersion']===7,'upgrade already initialized production catalog');
 foreach($newProducts as $product)ck(isset($legacyShop['shop'][$product]),'specialist added to old catalog');
 ck(!kf_store_init($legacyShop)&&$legacyShop['shop']['logo-service']['price']===333,'catalog migration idempotent and preserves custom prices');
 echo "PASS migrate installed shop version five with preserved prices\n";
@@ -599,3 +599,19 @@ ck($w===$before,'legacy hires rejected without changes');
 kf_contract_execute($w,$id,'992','purchase',['product'=>'club-manager-platinum','expectedPrice'=>$w['shop']['club-manager-platinum']['price']]);
 ck($w['clubs'][$id]['clubManager']['tier']==='platinum','existing manager contract stays compatible');
 echo "PASS single manager listing and preserved existing hire contracts\n";
+$w=kf_init('single-staff');kf_store_init($w);$id='kf-5-01';kf_claim($w,'993',$id);$w['wallets'][$id]=10000;
+$shop=kf_store_public($w,'993')['shop'];
+foreach(['coach-main'=>1538,'coach-keeper'=>600,'coach-youth'=>450,'psychologist'=>530] as $role=>$price){
+ $cards=array_values(array_filter($shop,fn($p)=>$p['type']===$role));
+ ck(count($cards)===1&&$cards[0]['id']===$role.'-standard'&&$cards[0]['price']===$price,'one averaged offer '.$role);
+}
+$before=$w;
+try{kf_specialist_hire($w,$id,'993',['product'=>'coach-youth-green','expectedPrice'=>650]);throw new RuntimeException('retired specialist accepted');}catch(DomainException $e){}
+ck($w===$before,'retired direct specialist hire rejected');
+kf_deliver($w,$id,'psychologist-red');
+$before=$w;
+try{kf_specialist_hire($w,$id,'993',['product'=>'psychologist-standard','expectedPrice'=>530]);throw new RuntimeException('second psychologist accepted');}catch(DomainException $e){}
+ck($w===$before,'no duplicate and old psychologist preserved');
+$migration=$w;unset($migration['shop']['coach-keeper-standard']);$migration['shopVersion']=6;$migration['shop']['coach-keeper-red']['price']=450;
+ck(kf_store_init($migration)&&$migration['shop']['coach-keeper-standard']['price']===650&&$migration['shop']['coach-keeper-red']['price']===450&&!kf_store_init($migration),'migration averages configured prices without rewriting legacy items');
+echo "PASS single specialists at averaged prices and unchanged legacy contracts and staff\n";
