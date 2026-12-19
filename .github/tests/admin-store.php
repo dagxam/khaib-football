@@ -103,14 +103,22 @@ foreach(['manager'=>$manager,'coach'=>$coach] as $role=>$uid){
  kf_employment_reply($w,$uid,['id'=>array_key_last($w['employmentOffers']),'accept'=>true]);
 }
 $tiers=array_column(kf_scout_quotes($w),null,'id');$before=kf_balance($w,$club);
-$request=kf_board_request($w,$club,$coach,['to'=>'manager','kind'=>'scout-shop','action'=>'scout-hire','selection'=>['tier'=>'pro','price'=>$tiers['pro']['hire']]]);
+$request=kf_board_request($w,$club,$coach,['to'=>'manager','kind'=>'scout-shop','action'=>'scout-hire','selection'=>['tier'=>'elite','price'=>$tiers['elite']['hire']]]);
 ck(kf_balance($w,$club)===$before&&kf_scout_public($w,$coach)['hired']===[],'scout request costs nothing before approval');
 kf_board_reply($w,$club,$manager,['id'=>$request,'accept'=>true]);
 ck(kf_balance($w,$club)===$before,'manager forwards the request to the president');
 kf_board_reply($w,$club,$president,['id'=>$request,'accept'=>true]);
-ck(kf_scout_public($w,$coach)['hired']===['pro']&&kf_balance($w,$club)===$before-$tiers['pro']['hire'],'approved scout is available to the club');
+ck(kf_scout_public($w,$coach)['hired']===['elite']&&kf_balance($w,$club)===$before-$tiers['elite']['hire'],'approved scout is available to the club');
+$unified=$w;kf_scout_hire($unified,$club,['tier'=>'pro','price'=>$tiers['pro']['hire']]);
+$filtered=['tier'=>'elite','country'=>'BR','role'=>'НАП','ratingBand'=>'silver','price'=>$tiers['elite']['countryFees']['BR']];
+$approval=kf_board_request($unified,$club,$coach,['to'=>'president','kind'=>'scout-shop','action'=>'scout-send','selection'=>$filtered]);
+ck($unified['boardRequests'][$club][$approval]['data']['args']['ratingBand']==='silver','coach request retains search filter');
+kf_board_reply($unified,$club,$president,['id'=>$approval,'accept'=>true]);
+$filteredMission=reset($unified['scoutMissions'][$president]);
+ck($filteredMission['ratingBand']==='silver'&&$filteredMission['status']==='ready','approved search preserves filter and pooled instant bonus');
+foreach($filteredMission['players'] as $x)ck($x['player']['rating']>=65&&$x['player']['rating']<=84,'approved search finds only gray ratings');
 foreach(['basic'=>$coach,'pro'=>$manager,'elite'=>$president] as $tier=>$uid){
- if($tier!=='pro')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
+ if($tier!=='elite')kf_scout_hire($w,$club,['tier'=>$tier,'price'=>$tiers[$tier]['hire']]);
  $selection=['tier'=>$tier,'country'=>'BR','role'=>'НАП','price'=>$tiers[$tier]['countryFees']['BR']];
  if($uid===$coach){
   try{kf_employee_guard($w,$club,$uid,'scout-send',$selection);throw new RuntimeException('coach dispatched without approval');}catch(DomainException $e){}
@@ -616,8 +624,8 @@ $migration=$w;unset($migration['shop']['coach-keeper-standard']);$migration['sho
 ck(kf_store_init($migration)&&$migration['shop']['coach-keeper-standard']['price']===650&&$migration['shop']['coach-keeper-red']['price']===450&&!kf_store_init($migration),'migration averages configured prices without rewriting legacy items');
 echo "PASS single specialists at averaged prices and unchanged legacy contracts and staff\n";
 $before=$w;
-try{kf_scout_hire_new($w,$id,['tier'=>'elite','price'=>kf_scout_tiers($w)['elite']['hire']]);throw new RuntimeException('retired scout offered');}catch(DomainException $e){}
+try{kf_scout_hire_new($w,$id,['tier'=>'pro','price'=>kf_scout_tiers($w)['pro']['hire']]);throw new RuntimeException('retired scout offered');}catch(DomainException $e){}
 ck($w===$before,'legacy scout offer rejected without spending');
-kf_scout_hire_new($w,$id,['tier'=>'pro','price'=>kf_scout_tiers($w)['pro']['hire']]);
-ck(kf_scout_count($w,$id,'pro')===1&&kf_scout_public($w,'993')['hireOffer']==='pro','one scout offer for new hires');
+kf_scout_hire_new($w,$id,['tier'=>'elite','price'=>kf_scout_tiers($w)['elite']['hire']]);
+ck(kf_scout_count($w,$id,'elite')===1&&kf_scout_public($w,'993')['hireOffer']==='elite','one scout offer for new hires');
 echo "PASS single scout offer and existing expeditions supported\n";
