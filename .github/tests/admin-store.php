@@ -132,7 +132,7 @@ ck($w===$before,'a scout cannot be dispatched twice by different officers');
 $scouts=kf_scout_public($w,$manager);ck($scouts['instant'],'complete scout team enables instant reports');
 foreach($scouts['missions'] as $m){
  ck($m['status']==='ready'&&$m['players'],'fully staffed scouting completes current and new searches');
- ck($m['tier']==='elite'?$m['dueDay']===$m['startDay']:($m['dueDay']>=2&&$m['dueDay']<=7),'normal search duration and instant elite report');
+ ck($m['tier']==='basic'?($m['dueDay']>=2&&$m['dueDay']<=7):$m['dueDay']===$m['startDay'],'normal search duration before the full legacy staff bonus');
 }
 $w['calendar']['day']=7;kf_scout_tick($w,1800);
 $report=kf_scout_public($w,$coach)['missions'][0];
