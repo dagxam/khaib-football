@@ -3,19 +3,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const source=fs.readFileSync('public/assets/online.js','utf8');
 const code=source.slice(source.indexOf("let staffDirectoryFilter='all';"),source.indexOf('\nfunction staffWorkspace(){'));
 class Element {
- constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.textContent=String(text);this.children=[];this.dataset={};this.attributes={};this.classList={contains:x=>this.className.split(' ').includes(x),add:x=>{this.className+=' '+x;}};}
+ constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.textContent=String(text);this.children=[];this.style={setProperty:()=>{}};this.dataset={};this.attributes={};this.classList={contains:x=>this.className.split(' ').includes(x),add:x=>{this.className+=' '+x;}};}
  append(...items){this.children.push(...items);}
  replaceChildren(...items){this.children=[...items];}
  setAttribute(k,v){this.attributes[k]=v;}
  querySelector(q){return this.selectors?.[q]||null;}
  querySelectorAll(){return this.cards||[];}
  click(){if(!this.disabled&&this.onclick)this.onclick();}
+ focus(){this.focused=true;}
 }
 const node=(tag,cls='',text='')=>new Element(tag,cls,text);
 const button=(label,fn)=>{const b=node('button','',label);b.onclick=fn;return b;};
-let opened=[];
+let opened=[],resize,cols=2;
 const world={store:{growth:1,coaches:{youth:{tier:'gold',profile:{name:'Али Тестов'}}},psychologists:{red:true}},academy:{staff:{scout:true,red:false,green:true,gold:false}},development:{staff:['therapist']},scoutNetwork:{tiers:[{id:'regional',name:'Скаут региона'}],hiredCounts:{regional:2}}};
-const context={world,node,button,medics:{masseur:['Массажист'],therapist:['Терапевт'],surgeon:['Хирург']},staffTierLabels:{red:'Red',green:'Green',gold:'Gold'},tileIcon:name=>node('span','icon',name),scoutHiredCount:id=>world.scoutNetwork.hiredCounts[id]||0,navigateClub:id=>opened.push(id),staffDetails:(title,card)=>opened.push([title,card]),shopGroup:''};
+const context={world,node,button,ResizeObserver:class {constructor(cb){resize=cb;}observe(grid){grid.isConnected=true;}disconnect(){}},getComputedStyle:()=>({getPropertyValue:()=>cols}),medics:{masseur:['Массажист'],therapist:['Терапевт'],surgeon:['Хирург']},staffTierLabels:{red:'Red',green:'Green',gold:'Gold'},tileIcon:name=>node('span','icon',name),scoutHiredCount:id=>world.scoutNetwork.hiredCounts[id]||0,navigateClub:id=>opened.push(id),staffDetails:(title,card)=>opened.push([title,card]),shopGroup:''};
 vm.runInNewContext(code+'\nthis.buildStaffDirectory=staffDirectory;',context);
 const coach=node('article','coach-staff-card');coach.selectors={'h3':node('h3','','Тренер U19')};
 const psychology=node('article','manager-card');psychology.selectors={'h3':node('h3','','Психологи')};
@@ -37,3 +38,21 @@ world.academy.staff={};world.store.coaches={};world.store.psychologists={};world
 assert.equal(root.children[3].children.length,11); // retained vacant filter and no exception on empty staffing
 root.children[2].children[1].click();assert.match(root.children[3].children[0].textContent,/Пока нет/);
 console.log('PASS personnel directory: purchases, academy, medical, scouts, filters and actions');
+
+const paged=root.children[3],pager=root.children[4];root.children[2].children[0].click();
+const sameFilter=root.children[2].children[0];sameFilter.click();assert.equal(root.children[2].children[0],sameFilter);
+resize([{contentRect:{width:300,height:174}}]);
+assert.equal(paged.children.length,4);assert.equal(pager.children[1].textContent,'1 / 3');
+pager.children[2].click();assert.equal(pager.children[1].textContent,'2 / 3');
+pager.children[2].click();assert.equal(paged.children.length,3);assert.ok(pager.children[2].disabled);assert.ok(pager.children[0].focused);
+resize([{contentRect:{width:300,height:80}}]);
+assert.equal(pager.children[1].textContent,'5 / 6');
+root.cards.find(x=>x.classList.contains('red')).disabled=true;
+context.buildStaffDirectory(root);
+assert.equal(root.children[4].children[1].textContent,'5 / 6'); // preserves active page after a world-state refresh
+root.children[2].children[0].click();
+root.children[4].children[2].click();root.children[4].children[2].click();
+const blocked=root.children[3].children.find(x=>x.attributes['aria-label'].includes('Red'));
+assert.ok(blocked);blocked.click();assert.equal(opened.at(-1)[0],'Тренер академии');
+assert.match(opened.at(-1)[1].children[1].textContent,/Найм сейчас недоступен/);
+console.log('PASS personnel pages, focus retention and unavailable hiring feedback');
