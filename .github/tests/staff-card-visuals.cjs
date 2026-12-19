@@ -56,3 +56,35 @@ ctx.entryAvatar=id=>{assert.match(id,/^manager-(?:[1-9]|1[0-6])$/);return node('
 const old=vm.runInNewContext(withProfile+'\nstaffProfileCard({name:"Воспитанник",tier:"green",age:39,nationality:"Россия"},"coach-youth")',ctx);
 assert.equal(byClass(old,'staff-candidate-avatar').children[0].textContent,'manager-1');assert.equal(old.dataset.staffRole,'coach-youth');
 console.log('PASS profile without a valid portrait still opens the club Personnel window');
+
+world.mine='test';world.development={staff:['surgeon']};
+world.store.staffDevelopment=Object.fromEntries(Object.keys(roles).map((role,i)=>[role,{
+ hired:true,active:true,level:4,maxLevel:10,xp:20,xpNext:90,
+ attributes:[{key:'job',label:'Навык сотрудника',value:87,max:100}],effects:[],work:'Опыт клуба',
+ preview:{level:1,maxLevel:10,xp:0,xpNext:90,attributes:[{key:'job',label:'Стартовый навык '+role,value:44+i,max:100}],effects:[],work:'Работа после найма'}
+}]));
+const dialogs=[];
+ctx.staffDetails=(title,body,options)=>dialogs.push({title,body,options});
+ctx.redrawShop();select('staff');
+const offers=walk(content).filter(n=>n.tag==='article'&&n.dataset.staffRole);
+assert.equal(offers.length,10);
+const actionCount=events.length;
+for(const offer of offers){
+ const role=offer.dataset.staffRole,dev=world.store.staffDevelopment[role],previewButton=byClass(offer,'kf-staff-inspect');
+ assert.ok(previewButton,role);
+ previewButton.click();
+ assert.equal(dialogs.at(-1).options.preview,true);
+ assert.equal(dialogs.at(-1).options.data,dev.preview);
+ assert.equal(dialogs.at(-1).options.data.attributes[0].label,'Стартовый навык '+role);
+ assert.equal(dialogs.at(-1).options.data.xp,0);
+ assert.ok(offer.children.find(n=>n.className==='store-tile-footer').children.find(n=>n.tag==='button'),role);
+}
+assert.equal(events.length,actionCount);
+const loneDoctor=ctx.viewClinic();assert.equal(loneDoctor.dataset.hired,'true');
+byClass(loneDoctor,'kf-staff-inspect').click();
+assert.equal(dialogs.at(-1).options.data,world.store.staffDevelopment.surgeon);
+assert.equal(dialogs.at(-1).options.preview,false);
+delete world.store.staffDevelopment;
+ctx.redrawShop();select('staff');
+assert.equal(byClass(content,'kf-staff-inspect'),undefined);
+console.log('PASS accurate starter skill previews, independent hire buttons, clinic experience, and old-server fallback');
