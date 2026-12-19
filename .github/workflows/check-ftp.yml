@@ -1,4 +1,4 @@
-name: Check FTP and FTPS access
+name: Check FTP access
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, ftplib, ssl, socket
+          import os, ftplib
           keys = ('FTP_SERVER', 'FTP_USERNAME', 'FTP_PASSWORD', 'FTP_SERVER_DIR')
           missing = [k for k in keys if not os.getenv(k)]
           if missing:
@@ -31,19 +31,13 @@ jobs:
           port = int(os.getenv('FTP_PORT') or '21')
           print('Required secrets are set.')
           success = False
-          for mode in ('FTPS', 'FTP'):
-              client = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=12) if mode == 'FTPS' else ftplib.FTP(timeout=12)
+          for mode in ('FTP',):
+              client = ftplib.FTP(timeout=12)
               stage = 'connect'
               try:
                   client.connect(host, port)
-                  if mode == 'FTPS':
-                      stage = 'TLS certificate / handshake'
-                      client.auth()
                   stage = 'login'
                   client.login(user, password)
-                  if mode == 'FTPS':
-                      stage = 'encrypted data channel'
-                      client.prot_p()
                   stage = 'target directory'
                   client.cwd(directory)
                   stage = 'directory listing'

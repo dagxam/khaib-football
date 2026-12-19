@@ -1,0 +1,39 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('public/assets/online.js','utf8');
+const code=source.slice(source.indexOf("let staffDirectoryFilter='all';"),source.indexOf('\nfunction staffWorkspace(){'));
+class Element {
+ constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.textContent=String(text);this.children=[];this.dataset={};this.attributes={};this.classList={contains:x=>this.className.split(' ').includes(x),add:x=>{this.className+=' '+x;}};}
+ append(...items){this.children.push(...items);}
+ replaceChildren(...items){this.children=[...items];}
+ setAttribute(k,v){this.attributes[k]=v;}
+ querySelector(q){return this.selectors?.[q]||null;}
+ querySelectorAll(){return this.cards||[];}
+ click(){if(!this.disabled&&this.onclick)this.onclick();}
+}
+const node=(tag,cls='',text='')=>new Element(tag,cls,text);
+const button=(label,fn)=>{const b=node('button','',label);b.onclick=fn;return b;};
+let opened=[];
+const world={store:{growth:1,coaches:{youth:{tier:'gold',profile:{name:'Али Тестов'}}},psychologists:{red:true}},academy:{staff:{scout:true,red:false,green:true,gold:false}},development:{staff:['therapist']},scoutNetwork:{tiers:[{id:'regional',name:'Скаут региона'}],hiredCounts:{regional:2}}};
+const context={world,node,button,medics:{masseur:['Массажист'],therapist:['Терапевт'],surgeon:['Хирург']},staffTierLabels:{red:'Red',green:'Green',gold:'Gold'},tileIcon:name=>node('span','icon',name),scoutHiredCount:id=>world.scoutNetwork.hiredCounts[id]||0,navigateClub:id=>opened.push(id),staffDetails:(title,card)=>opened.push([title,card]),shopGroup:''};
+vm.runInNewContext(code+'\nthis.buildStaffDirectory=staffDirectory;',context);
+const coach=node('article','coach-staff-card');coach.selectors={'h3':node('h3','','Тренер U19')};
+const psychology=node('article','manager-card');psychology.selectors={'h3':node('h3','','Психологи')};
+const academy=(key)=>{const x=node('button','kf-ac-hire '+key);x.title='Академия';x.selectors={span:node('span','',key==='scout'?'Скаут академии':'Тренер академии')};x.onclick=()=>opened.push('hire-'+key);return x;};
+const root=node('section');root.cards=[coach,psychology,academy('scout'),academy('red'),academy('green'),academy('gold')];
+context.buildStaffDirectory(root);
+const [heading,summary,filters,grid]=root.children;
+assert.match(heading.children[0].children[2].textContent,/6 из 11/);
+assert.equal(grid.children.length,11);
+assert.ok(grid.children.slice(0,6).every(x=>x.dataset.employment==='hired'));
+const named=grid.children.find(x=>x.attributes['aria-label'].includes('Али Тестов'));assert.ok(named);named.click();assert.equal(opened[0][0],'Тренер U19');
+const hiredAcademy=grid.children.find(x=>x.attributes['aria-label'].includes('Скаут академии'));hiredAcademy.click();assert.equal(opened[1][0],'Скаут академии');
+const medic=grid.children.find(x=>x.attributes['aria-label'].includes('Терапевт'));medic.click();assert.equal(opened[2],'medical');
+const scout=grid.children.find(x=>x.attributes['aria-label'].includes('Скаут региона'));assert.match(scout.attributes['aria-label'],/2/);scout.click();assert.equal(opened[3],'scouts');
+filters.children[1].click();assert.equal(grid.children.length,6);assert.ok(grid.children.every(x=>x.dataset.employment==='hired'));
+filters.children[2].click();assert.equal(grid.children.length,5);assert.ok(grid.children.every(x=>x.dataset.employment==='vacant'));
+const vacantAcademy=grid.children.find(x=>x.attributes['aria-label'].includes('Тренер академии'));vacantAcademy.click();assert.match(opened[4],/^hire-/);
+world.academy.staff={};world.store.coaches={};world.store.psychologists={};world.development.staff=[];world.scoutNetwork.hiredCounts={};context.buildStaffDirectory(root);
+assert.equal(root.children[3].children.length,11); // retained vacant filter and no exception on empty staffing
+root.children[2].children[1].click();assert.match(root.children[3].children[0].textContent,/Пока нет/);
+console.log('PASS personnel directory: purchases, academy, medical, scouts, filters and actions');
