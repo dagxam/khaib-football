@@ -587,3 +587,15 @@ try{kf_admin_account_action($pwTest,$prUid,$edit);ck(false,'stale president chan
 echo "PASS president settings and stale edit protection\n";
 
 ck(kf_tactic_policy($pwTest,$prClub,false)['owner']===$prUid&&kf_tactic_policy($pwTest,$prClub,true)['owner']===$prUid,'initial policy identifies president');
+
+// One hire listing is public, but old product IDs stay usable by already approved contracts.
+$w=kf_init('single-manager');kf_store_init($w);kf_enable_shared_career($w);$id='kf-5-01';kf_claim($w,'992',$id);$w['wallets'][$id]=10000;kf_become_president($w,$id,['price'=>kf_president_price($w)]);
+$listed=array_values(array_filter(kf_store_public($w,'992')['shop'],fn($p)=>$p['type']==='club-manager'));
+ck(array_column($listed,'id')===['club-manager-red']&&$listed[0]['name']==='Менеджер','single published manager');
+$before=$w;
+try{kf_contract_request($w,$id,'purchase',['product'=>'club-manager-platinum']);throw new RuntimeException('retired manager negotiable');}catch(DomainException $e){}
+try{kf_shop_purchase($w,$id,'club-manager-gold',[]);throw new RuntimeException('retired manager purchasable');}catch(DomainException $e){}
+ck($w===$before,'legacy hires rejected without changes');
+kf_contract_execute($w,$id,'992','purchase',['product'=>'club-manager-platinum','expectedPrice'=>$w['shop']['club-manager-platinum']['price']]);
+ck($w['clubs'][$id]['clubManager']['tier']==='platinum','existing manager contract stays compatible');
+echo "PASS single manager listing and preserved existing hire contracts\n";
