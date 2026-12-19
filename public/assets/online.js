@@ -490,6 +490,7 @@ function staffDirectory(staff){
   const b=button('',()=>academy?card.click():staffDetails(label,card),true),copy=node('span','kf-job-text');
   b.classList.add('kf-job-tile');b.title=academy?card.title:label+' · '+sub;
   b.dataset.kind=academy?'academy':coach?'coach':'club';
+  if(academy){const tier=['red','green','gold'].find(t=>card.classList.contains(t));if(tier){b.dataset.tier=tier;b.style.borderInlineStart='4px solid '+({red:'#dc5353',green:'#35a36b',gold:'#d4a72c'}[tier]);}const hired=card.querySelector('b')?.textContent==='В штате';b.dataset.employment=hired?'hired':'vacant';copy.lastElementChild.style.color=hired?'#35a36b':'#8b929d';}
   if(!academy)b.setAttribute('aria-haspopup','dialog');
   copy.append(node('strong','',label),node('small','',sub));
   b.append(tileIcon(academy?'seedling':coach?'football-pitch':reserve?'users':label==='Психологи'?'heart':'chess-knight'),copy,node('b','',academy&&card.disabled?'✓':'›'));
@@ -915,7 +916,7 @@ function academyStanding(root,own,a){
 }
 function academyStaff(root,a,shopView=false){
  const request=coachBudgetHidden()||!!boardSelection;
- for(const [key,label,days] of [['scout','Скаут академии',8],['red','Красный тренер',8],['green','Зелёный тренер',5],['gold','Золотой тренер',3]]){
+ for(const [key,label,days] of [['scout','Скаут академии',8],['red','Тренер академии',8],['green','Тренер академии',5],['gold','Тренер академии',3]]){
   const price=a.prices[key],hired=a.staff[key],clubId=world.mine;
   const hint=key==='scout'?'Находит талант каждые 8 дней. Тренеры ускоряют поиск.':'Рост навыков раз в '+days+' дн. при работе без других тренеров.';
   const row=button('',async()=>{
