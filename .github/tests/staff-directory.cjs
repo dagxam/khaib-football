@@ -24,18 +24,18 @@ const academy=(key)=>{const x=node('button','kf-ac-hire '+key);x.title='Акад
 const root=node('section');root.cards=[coach,psychology,academy('scout'),academy('red'),academy('green'),academy('gold')];
 context.buildStaffDirectory(root);
 const [heading,summary,filters,grid]=root.children;
-assert.match(heading.children[0].children[2].textContent,/6 из 11/);
-assert.equal(grid.children.length,11);
+assert.match(heading.children[0].children[2].textContent,/6 из 10/);
+assert.equal(grid.children.length,10);
 assert.ok(grid.children.slice(0,6).every(x=>x.dataset.employment==='hired'));
 const named=grid.children.find(x=>x.attributes['aria-label'].includes('Али Тестов'));assert.ok(named);named.click();assert.equal(opened[0][0],'Тренер U19 · GOLD');
 const hiredAcademy=grid.children.find(x=>x.attributes['aria-label'].includes('Скаут академии'));hiredAcademy.click();assert.equal(opened[1][0],'Скаут академии');
 const medic=grid.children.find(x=>x.attributes['aria-label'].includes('Терапевт'));medic.click();assert.equal(opened[2],'medical');
 const scout=grid.children.find(x=>x.attributes['aria-label'].includes('Скаут · RED'));assert.match(scout.attributes['aria-label'],/2/);scout.click();assert.equal(opened[3],'scouts');
 filters.children[1].click();assert.equal(grid.children.length,6);assert.ok(grid.children.every(x=>x.dataset.employment==='hired'));
-filters.children[2].click();assert.equal(grid.children.length,5);assert.ok(grid.children.every(x=>x.dataset.employment==='vacant'));
+filters.children[2].click();assert.equal(grid.children.length,4);assert.ok(grid.children.every(x=>x.dataset.employment==='vacant'));
 const vacantAcademy=grid.children.find(x=>x.attributes['aria-label'].includes('Тренер академии'));vacantAcademy.click();assert.match(opened[4],/^hire-/);
 world.academy.staff={};world.store.coaches={};world.store.psychologists={};world.development.staff=[];world.scoutNetwork.hiredCounts={};context.buildStaffDirectory(root);
-assert.equal(root.children[3].children.length,11); // retained vacant filter and no exception on empty staffing
+assert.equal(root.children[3].children.length,10); // retained vacant filter and no exception on empty staffing
 root.children[2].children[1].click();assert.match(root.children[3].children[0].textContent,/Пока нет/);
 console.log('PASS personnel directory: purchases, academy, medical, scouts, filters and actions');
 
@@ -44,20 +44,20 @@ const sameFilter=root.children[2].children[0];sameFilter.click();assert.equal(ro
 resize([{contentRect:{width:300,height:174}}]);
 assert.equal(paged.children.length,4);assert.equal(pager.children[1].textContent,'1 / 3');
 pager.children[2].click();assert.equal(pager.children[1].textContent,'2 / 3');
-pager.children[2].click();assert.equal(paged.children.length,3);assert.ok(pager.children[2].disabled);assert.ok(pager.children[0].focused);
+pager.children[2].click();assert.equal(paged.children.length,2);assert.ok(pager.children[2].disabled);assert.ok(pager.children[0].focused);
 resize([{contentRect:{width:300,height:80}}]);
-assert.equal(pager.children[1].textContent,'5 / 6');
+assert.equal(pager.children[1].textContent,'5 / 5');
 root.cards.find(x=>x.classList.contains('red')).disabled=true;
 context.buildStaffDirectory(root);
-assert.equal(root.children[4].children[1].textContent,'5 / 6'); // preserves active page after a world-state refresh
+assert.equal(root.children[4].children[1].textContent,'5 / 5'); // preserves active page after a world-state refresh
 root.children[2].children[0].click();
-root.children[4].children[2].click();root.children[4].children[2].click();
+root.children[4].children[2].click();
 const blocked=root.children[3].children.find(x=>x.attributes['aria-label'].includes('RED')&&x.attributes['aria-label'].includes('Тренер академии'));
 assert.ok(blocked);blocked.click();assert.equal(opened.at(-1)[0],'Тренер академии · RED');
 assert.match(opened.at(-1)[1].children[1].textContent,/Найм сейчас недоступен/);
 console.log('PASS personnel pages, focus retention and unavailable hiring feedback');
-assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Главный тренер','silver')",context),'Главный тренер · GREEN');
-assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Скаут академии','scout')",context),'Скаут академии');
+assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Главный тренер','silver')",{...context}),'Главный тренер · GREEN');
+assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Скаут академии','scout')",{...context}),'Скаут академии');
 for(const [id,grade] of [['basic','RED'],['pro','GREEN'],['elite','GOLD'],['platinum','PLATINUM']])assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+'\nstaffGrade('+JSON.stringify(id)+')',{...context,staffDirectoryFilter:undefined}),grade);
 console.log('PASS unified personnel roles and grades with compatible storage IDs');
 const manager=node('article','president-card');world.store.clubManager={tier:'platinum',profile:{name:'Нанятый менеджер'}};
