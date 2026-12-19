@@ -143,7 +143,7 @@ function decorateButton(button,key,icon){accent(button,key);button.prepend(ico(i
 
 const economyGroups=[
  ['Основные настройки','economy',[['salaryPerKC','Единиц зарплаты за 1 KC'],['transferPercent','Трансферные цены, %'],['presidentPrice','Статус президента, KC']]],
- ['Медицинский центр','careers',[['masseur','Массажист'],['therapist','Терапевт'],['surgeon','Хирург']]],
+ ['Медицинский центр','careers',[['surgeon','Врач']]],
  ['Скауты · найм и базовая цена вылета','divisions',[['scoutBasicHire','Скаут · RED · найм'],['scoutBasicFee','Скаут · RED · вылет'],['scoutProHire','Скаут · GREEN · найм'],['scoutProFee','Скаут · GREEN · вылет'],['scoutEliteHire','Скаут · GOLD · найм'],['scoutEliteFee','Скаут · GOLD · вылет']]],
  ['За матч · от ×1 до ×2,2 по дивизионам','tournaments',[['matchWin','Победа · базовая ставка'],['matchDraw','Ничья'],['matchLoss','Поражение'],['khGroupWin','Кубок KH · победа в группе'],['cupParticipation','Кубки · участие в матче']]]
 ];

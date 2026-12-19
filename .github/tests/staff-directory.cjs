@@ -16,7 +16,7 @@ const node=(tag,cls='',text='')=>new Element(tag,cls,text);
 const button=(label,fn)=>{const b=node('button','',label);b.onclick=fn;return b;};
 let opened=[],resize,cols=2;
 const world={store:{growth:1,coaches:{youth:{tier:'gold',profile:{name:'Али Тестов'}}},psychologists:{red:true}},academy:{staff:{scout:true,red:false,green:true,gold:false}},development:{staff:['therapist']},scoutNetwork:{tiers:[{id:'basic',name:'Региональный'}],hiredCounts:{basic:2}}};
-const context={world,node,button,ResizeObserver:class {constructor(cb){resize=cb;}observe(grid){grid.isConnected=true;}disconnect(){}},getComputedStyle:()=>({getPropertyValue:()=>cols}),medics:{masseur:['Массажист'],therapist:['Терапевт'],surgeon:['Хирург']},staffTierLabels:{red:'Red',green:'Green',gold:'Gold'},tileIcon:name=>node('span','icon',name),scoutHiredCount:id=>world.scoutNetwork.hiredCounts[id]||0,navigateClub:id=>opened.push(id),staffDetails:(title,card)=>opened.push([title,card]),shopGroup:''};
+const context={world,node,button,ResizeObserver:class {constructor(cb){resize=cb;}observe(grid){grid.isConnected=true;}disconnect(){}},getComputedStyle:()=>({getPropertyValue:()=>cols}),staffTierLabels:{red:'Red',green:'Green',gold:'Gold'},tileIcon:name=>node('span','icon',name),scoutHiredCount:id=>world.scoutNetwork.hiredCounts[id]||0,navigateClub:id=>opened.push(id),staffDetails:(title,card)=>opened.push([title,card]),shopGroup:''};
 vm.runInNewContext(code+'\nthis.buildStaffDirectory=staffDirectory;',context);
 const coach=node('article','coach-staff-card');coach.selectors={'h3':node('h3','','Тренер U19')};
 const psychology=node('article','manager-card');psychology.selectors={'h3':node('h3','','Психологи')};
@@ -24,17 +24,17 @@ const academy=(key)=>{const x=node('button','kf-ac-hire '+key);x.title='Акад
 const root=node('section');root.cards=[coach,psychology,academy('scout'),academy('red'),academy('green'),academy('gold')];
 context.buildStaffDirectory(root);
 const [heading,summary,filters,grid]=root.children;
-assert.match(heading.children[0].children[2].textContent,/6 из 8/);
-assert.equal(grid.children.length,8);
+assert.match(heading.children[0].children[2].textContent,/6 из 6/);
+assert.equal(grid.children.length,6);
 assert.ok(grid.children.slice(0,6).every(x=>x.dataset.employment==='hired'));
 const named=grid.children.find(x=>x.attributes['aria-label'].includes('Али Тестов'));assert.ok(named);named.click();assert.equal(opened[0][0],'Тренер U19 · GOLD');
 const hiredAcademy=grid.children.find(x=>x.attributes['aria-label'].includes('Скаут академии'));hiredAcademy.click();assert.equal(opened[1][0],'Скаут академии');
-const medic=grid.children.find(x=>x.attributes['aria-label'].includes('Терапевт'));medic.click();assert.equal(opened[2],'medical');
+const medic=grid.children.find(x=>x.attributes['aria-label'].includes('Врач'));medic.click();assert.equal(opened[2],'medical');
 const scout=grid.children.find(x=>x.attributes['aria-label'].startsWith('Скаут · '));assert.match(scout.attributes['aria-label'],/2/);scout.click();assert.equal(opened[3],'scouts');
 filters.children[1].click();assert.equal(grid.children.length,6);assert.ok(grid.children.every(x=>x.dataset.employment==='hired'));
-filters.children[2].click();assert.equal(grid.children.length,2);assert.ok(grid.children.every(x=>x.dataset.employment==='vacant'));
+filters.children[2].click();assert.equal(grid.children.length,1);assert.match(grid.children[0].textContent,/Здесь пока никого нет/);
 world.academy.staff={};world.store.coaches={};world.store.psychologists={};world.development.staff=[];world.scoutNetwork.hiredCounts={};context.buildStaffDirectory(root);
-assert.equal(root.children[3].children.length,8); // retained vacant filter and no exception on empty staffing
+assert.equal(root.children[3].children.length,6); // retained vacant filter and no exception on empty staffing
 root.children[2].children[1].click();assert.match(root.children[3].children[0].textContent,/Пока нет/);
 console.log('PASS personnel directory: purchases, academy, medical, scouts, filters and actions');
 
@@ -44,12 +44,12 @@ const sameFilter=root.children[2].children[0];sameFilter.click();assert.equal(ro
 resize([{contentRect:{width:300,height:174}}]);
 assert.equal(paged.children.length,4);assert.equal(pager.children[1].textContent,'1 / 2');
 pager.children[2].click();assert.equal(pager.children[1].textContent,'2 / 2');
-assert.equal(paged.children.length,4);assert.ok(pager.children[2].disabled);assert.ok(pager.children[0].focused);
+assert.equal(paged.children.length,2);assert.ok(pager.children[2].disabled);assert.ok(pager.children[0].focused);
 resize([{contentRect:{width:300,height:80}}]);
-assert.equal(pager.children[1].textContent,'3 / 4');
+assert.equal(pager.children[1].textContent,'3 / 3');
 root.cards.find(x=>x.classList.contains('green')).disabled=true;
 context.buildStaffDirectory(root);
-assert.equal(root.children[4].children[1].textContent,'3 / 4'); // preserves active page after a world-state refresh
+assert.equal(root.children[4].children[1].textContent,'3 / 3'); // preserves active page after a world-state refresh
 root.children[2].children[0].click();
 root.children[4].children[2].click();
 const blocked=root.children[3].children.find(x=>x.attributes['aria-label'].startsWith('Тренер академии · '));
@@ -69,5 +69,5 @@ const shopTypes={'club-manager':{label:'Менеджер',group:'staff'}};
 assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffShopTitle({type:'club-manager',tier:'gold',name:'Устаревший вариант'})",{shopTypes}),'Менеджер');
 console.log('PASS single manager title preserves an existing manager grade');
 const tabs=source.match(/const groups=\[\['services'[^\n]+/)[0];for(const removed of ['players','academy','scouts'])assert.ok(!tabs.includes("['"+removed+"'"));
-assert.ok(source.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);}"));
+assert.ok(source.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);doctorShop(grid);}"));
 console.log('PASS academy and scouts available in the consolidated shop without legacy tabs');
