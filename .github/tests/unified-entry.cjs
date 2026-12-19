@@ -254,10 +254,10 @@ a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.pay
 
 {const source=j.slice(j.indexOf('function careerRole()'),j.indexOf('function purchaseQuantity('));const world={store:{profession:'coach',wallet:null,employment:{job:{salaryKC:20}}},manager:{wallet:325,contract:{salary:100}}};const roleHelpers=new Function('world','marketMoney','stadiumNumber',source+';return {clubCanAfford,clubMoneyLabel,clubMoneyText};')(world,n=>n+' KC',n=>String(n||0));a.equal(roleHelpers.clubCanAfford(1000000),true);a.equal(roleHelpers.clubMoneyLabel(),'Накопленная зарплата');a.equal(roleHelpers.clubMoneyText(),'325');world.store.profession='manager';world.store.wallet=10;a.equal(roleHelpers.clubCanAfford(11),false);a.equal(roleHelpers.clubMoneyText(),'10 KC');console.log('PASS role-specific salary and budget display, coach approval without budget restriction');}
 
-{for(const feature of ['function scoutHiredCount(','function scoutAvailable(','function reserveMoveButton(','function quickSaleButton(','function contractPlayerCard(','store-categories',"['coach','manager','president']"])a.ok(j.includes(feature),feature);for(const style of ['.kf-store-group','.kf-contract-player','.kf-quick-sale-button','.kf-profile-role-buttons'])a.ok(css.includes(style),style);console.log('PASS career expansion interface and adaptive group styles');}
+{for(const feature of ['function scoutHiredCount(','function scoutCapacity(','function reserveMoveButton(','function quickSaleButton(','function contractPlayerCard(','store-categories',"['coach','manager','president']"])a.ok(j.includes(feature),feature);for(const style of ['.kf-store-group','.kf-contract-player','.kf-quick-sale-button','.kf-profile-role-buttons'])a.ok(css.includes(style),style);console.log('PASS career expansion interface and adaptive group styles');}
 
 a.ok(j.includes('kf-awaiting-fixture')&&j.includes('Поручить тренеру состав и тактику')&&j.includes('continue:!live.pause'));
-a.ok(j.includes('scoutHiredCount(t.id)>=2')&&!j.includes('Продажа и аренда пока доступны только для основной команды.'));
+a.ok(j.includes('if(scoutCapacity().instant)')&&j.includes('ratingBand:s.ratingBand')&&j.includes('function scoutRatingControls(')&&!j.includes('for(const t of scoutChoices)')&&!j.includes('Продажа и аренда пока доступны только для основной команды.'));
 console.log('PASS fixture placeholder, tactics lock, continue and academy interface');
 
 a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes('trainingGain(p,k)')&&css.includes('.kf-reserve-choice'));
