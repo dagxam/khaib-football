@@ -480,6 +480,7 @@ function staffDetails(title,card){
  document.body.append(d);d.showModal();
 }
 let staffDirectoryFilter='all';
+let staffDirectoryObserver,staffDirectoryClub,staffDirectoryPage=0,staffDirectoryCapacity=12,staffDirectoryColumns=4;
 function staffDirectory(staff){
  const store=world.store||{},academy=world.academy,entries=[];
  const cards=[...staff.querySelectorAll(':scope > .manager-overview-grid > *, :scope > .kf-ac-staff .kf-ac-hire, :scope > .president-card, :scope > .manager-card')];
@@ -490,7 +491,12 @@ function staffDirectory(staff){
   if(reserve)continue; // The reserve squad is managed from the squad screen, not a staff member.
   if(isAcademy){
    const key=['scout','red','green','gold'].find(t=>card.classList.contains(t)),hired=!!academy?.staff?.[key],tier=key==='scout'?'':key;
-   const detail=()=>{if(!hired){card.click();return;}const panel=node('div','kf-staff-detail-copy');panel.append(node('p','',card.title),node('p','muted','Специалист работает в академии клуба.'));staffDetails(label,panel);};
+   const detail=()=>{
+    if(!hired&&!card.disabled){card.click();return;}
+    const panel=node('div','kf-staff-detail-copy');
+    panel.append(node('p','',card.title),node('p','muted',hired?'Специалист работает в академии клуба.':'Найм сейчас недоступен. Проверьте условия в разделе академии.'));
+    staffDetails(label,panel);
+   };
    entries.push({label,group:'Академия',hired,tier,icon:key==='scout'?'compass':'seedling',note:tier?(staffTierLabels[tier]||tier.toUpperCase()):'Поиск талантов',open:detail});
   }else if(coach){
    const team=coachRoles[label],person=store.coaches?.[team],human=team==='main'?store.employment?.staff?.coach:null,hired=!!(person||human),tier=person?.tier||'';
@@ -498,7 +504,7 @@ function staffDirectory(staff){
   }else if(label==='Психологи'){
    for(const tier of ['red','gold']){const hired=!!store.psychologists?.[tier];entries.push({label:'Психолог '+tier.toUpperCase(),group:'Поддержка команды',hired,tier,icon:'heart',note:hired?'Работает с командой':'Позиция свободна',open:()=>staffDetails('Психологи',card)});}
   }else if(owner||card.classList.contains('manager-card')){
-   const person=store.clubManager||store.employment?.staff?.manager||store.leadership?.people?.find(p=>p.role==='manager'&&!p.acting),hired=!!person;
+   const person=owner?store.clubManager:(store.employment?.staff?.manager||store.leadership?.people?.find(p=>p.role==='manager'&&!p.acting)),hired=!!person;
    entries.push({label,group:'Руководство',hired,icon:'chess-knight',note:person?.profile?.name||person?.name||person?.login|| (hired?'В штате':'Позиция свободна'),open:()=>staffDetails(label,card)});
   }
  }
@@ -514,19 +520,47 @@ function staffDirectory(staff){
  intro.append(node('span','kf-staff-kicker','КОМАНДА ЗА КОМАНДОЙ'),node('strong','','Персонал клуба'),node('small','',total+' из '+entries.length+' позиций в штате'));
  const shop=button('Магазин персонала',()=>{shopGroup='staff';navigateClub('shop');},true);shop.classList.add('kf-staff-shop');heading.append(intro,shop);
  summary.append(node('span','kf-staff-summary-icon','✦'),node('div','',store.growth===2?'Полный тренерский штаб · развитие ×2':'Специалисты помогают клубу развиваться'));
+ const pager=node('div','kf-staff-pager'),position=node('span','',''),filterButtons=new Map();
+ if(staffDirectoryClub!==world.mine){staffDirectoryClub=world.mine;staffDirectoryPage=0;}
+ let page=staffDirectoryPage,capacity=staffDirectoryCapacity,columns=staffDirectoryColumns;
+ const previous=button('← Назад',()=>move(-1),true),next=button('Вперёд →',()=>move(1),true);
+ pager.setAttribute('aria-label','Страницы персонала');position.setAttribute('aria-live','polite');pager.append(previous,position,next);
+ for(const [key,label] of [['all','Все'],['hired','В штате'],['vacant','Вакансии']]){
+  const b=button(label,()=>{staffDirectoryFilter=key;page=0;draw();},true);
+  filterButtons.set(key,b);filters.append(b);
+ }
+ function move(step){page+=step;draw();if((step<0?previous:next).disabled)(step<0?next:previous).focus();}
  function draw(){
-  filters.replaceChildren();for(const [key,label] of [['all','Все'],['hired','В штате'],['vacant','Вакансии']]){const b=button(label,()=>{staffDirectoryFilter=key;draw();},key!==staffDirectoryFilter);b.setAttribute('aria-pressed',String(key===staffDirectoryFilter));filters.append(b);}
-  grid.replaceChildren();const shown=entries.filter(e=>staffDirectoryFilter==='all'||(staffDirectoryFilter==='hired'?e.hired:!e.hired)).sort((a,b)=>Number(b.hired)-Number(a.hired));
+  for(const [key,b] of filterButtons)b.setAttribute('aria-pressed',String(key===staffDirectoryFilter));
+  grid.replaceChildren();
+  const shown=entries.filter(e=>staffDirectoryFilter==='all'||(staffDirectoryFilter==='hired'?e.hired:!e.hired)).sort((a,b)=>Number(b.hired)-Number(a.hired));
+  const pages=Math.max(1,Math.ceil(shown.length/capacity));page=Math.max(0,Math.min(pages-1,page));staffDirectoryPage=page;
+  previous.disabled=page===0;next.disabled=page+1>=pages;
+  position.textContent=pages===1?shown.length+' поз.':(page+1)+' / '+pages;
+  const visible=shown.slice(page*capacity,(page+1)*capacity);
+  grid.style.setProperty('--kf-staff-rows',String(Math.max(1,Math.ceil(visible.length/columns))));
   if(!shown.length){grid.append(node('p','kf-staff-empty',staffDirectoryFilter==='hired'?'Пока нет нанятых специалистов. Откройте магазин персонала.':'Здесь пока никого нет.'));return;}
-  for(const e of shown){
+  for(const e of visible){
    const b=button('',e.open,true),top=node('span','kf-staff-card-top'),text=node('span','kf-job-text'),status=node('span','kf-staff-status',e.hired?'● В штате':'○ Вакансия');
    b.classList.add('kf-job-tile');b.dataset.employment=e.hired?'hired':'vacant';if(e.tier)b.dataset.tier=e.tier;
-   b.setAttribute('aria-label',e.label+' · '+(e.hired?'в штате':'вакансия')+' · '+e.note);top.append(tileIcon(e.icon),status);
+   b.setAttribute('aria-label',e.label+' · '+(e.hired?'в штате':'вакансия')+' · '+e.note);b.title=e.label+' · '+e.note;top.append(tileIcon(e.icon),status);
    text.append(node('small','kf-staff-group',e.group),node('strong','',e.label),node('small','kf-staff-note',e.note));
    b.append(top,text,node('span','kf-staff-open',e.hired?'Подробнее →':'Открыть →'));grid.append(b);
   }
  }
- draw();staff.replaceChildren(heading,summary,filters,grid);
+ staff.replaceChildren(heading,summary,filters,grid,pager);draw();
+ staffDirectoryObserver?.disconnect();
+ if(typeof ResizeObserver==='function'){
+  const observer=new ResizeObserver(([entry])=>{
+   if(!grid.isConnected){observer.disconnect();return;}
+   const width=entry.contentRect.width,height=entry.contentRect.height;
+   if(width<1||height<1)return;
+   const cols=Number(getComputedStyle(grid).getPropertyValue('--kf-staff-cols'))||2;
+   const size=cols*Math.max(1,Math.min(3,Math.floor((height+6)/90)));
+   if(size!==capacity||cols!==columns){page=Math.floor(page*capacity/size);capacity=staffDirectoryCapacity=size;columns=staffDirectoryColumns=cols;draw();}
+  });
+  staffDirectoryObserver=observer;observer.observe(grid);
+ }
 }
 
 function staffWorkspace(){
@@ -3934,7 +3968,7 @@ function endWorldSync(){
 }
 async function refresh(force=false){
  if(busy||(entryPage&&entryHandled))return;
- if($('kf-specialty-dialog')?.open||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||(document.activeElement?.classList.contains('scout-country-search')||document.activeElement?.classList.contains('kf-squad-search'))||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||(!force&&document.activeElement?.closest('.kc-picker'))||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')){
+ if($('kf-specialty-dialog')?.open||document.querySelector('.kf-job-detail[open]')||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||(document.activeElement?.classList.contains('scout-country-search')||document.activeElement?.classList.contains('kf-squad-search'))||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||(!force&&document.activeElement?.closest('.kc-picker'))||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')){
   await checkCalendarPause();
   return;
  }
