@@ -1766,11 +1766,12 @@ function kf_academy_day(array &$w): void {
   $a=&$w['academies'][$id];$day=kf_clock($w);if($day===$a['day'])continue;$a['day']=$day;
   kf_academy_promote($w,$id);
   $pace=kf_academy_pace($a['staff']);
-  if($pace['growth']&&++$a['growth']>=$pace['growth']){$a['growth']=0;kf_academy_grow($a);}
+  if($pace['growth']&&++$a['growth']>=$pace['growth']){$a['growth']=0;$before=array_column($a['players'],'skills','id');kf_academy_grow($a);if($before!==array_column($a['players'],'skills','id'))foreach(['red','green','gold'] as $tier)if(!empty($a['staff'][$tier]))$a['staffExperience'][$tier]=($a['staffExperience'][$tier]??0)+1;}
   if($pace['search']&&count($a['players'])<30&&++$a['search']>=$pace['search']){
    $a['search']=0;$n=++$a['serial'];$role=['ВРТ','ЗАЩ','ПЗ','НАП'][$n%4];
    $num=min(array_diff(range(1,99),array_column($a['players'],'number')));
    $child=kf_academy_child($w,$id,$n,$role,$num,true);$a['players'][]=$child;
+   if(!empty($a['staff']['scout']))$a['staffExperience']['scout']=($a['staffExperience']['scout']??0)+3;
    kf_calendar_mail($w,$id,'academy-find-'.$child['id'],'Новый талант академии',$child['name'].' · '.$child['age'].' лет · '.$role.' · потенциал '.$child['potential']);
   }
   unset($a);
