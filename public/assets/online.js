@@ -2219,7 +2219,7 @@ function clubRequestLimit(){return coachBudgetHidden()?100000000:(world.store?.w
 function clubMoneyLabel(){return coachBudgetHidden()?'Накопленная зарплата':'Бюджет клуба';}
 function clubMoneyText(){return coachBudgetHidden()?stadiumNumber(world.manager?.wallet):marketMoney(world.store?.wallet??0);}
 function careerRoleLabel(){return ({coach:'Главный тренер',manager:'Менеджер',president:'Президент'})[careerRole()]||'Менеджер';}
-function staffProfileCard(p,type){const card=node('div','staff-candidate-profile'),head=node('div','staff-candidate-head'),portrait=node('div','staff-candidate-avatar'),info=node('div');card.dataset.staffTier=staffGrade(p.tier).toLowerCase();portrait.append(entryAvatar(p.avatar,type==='club-manager'));info.append(node('strong','',p.name),node('small','muted',p.nationality+' · '+p.age+' лет'),...(type==='club-manager'?[]:[staffGradeBadge(p.tier)]));head.append(portrait,info);if(staffRoles[type]){staffRoleCard(card,type);const role=staffRoleIcon(type);role.title=staffRoles[type].label;head.append(role);}card.append(head);for(const [key,val] of Object.entries(p.skills||{})){const row=node('div','staff-candidate-skill'),track=node('div','staff-skill-track'),fill=node('i');fill.style.width=val+'%';track.append(fill);row.append(node('small','',staffSkillLabels[key]||key),track,node('b','',val));card.append(row);}return card;}
+function staffProfileCard(p,type){const card=node('div','staff-candidate-profile'),head=node('div','staff-candidate-head'),portrait=node('div','staff-candidate-avatar'),info=node('div');card.dataset.staffTier=staffGrade(p.tier).toLowerCase();portrait.append(entryAvatar(/^manager-(?:[1-9]|1[0-6])$/.test(p.avatar)?p.avatar:'manager-1',type==='club-manager'));info.append(node('strong','',p.name),node('small','muted',p.nationality+' · '+p.age+' лет'),...(type==='club-manager'?[]:[staffGradeBadge(p.tier)]));head.append(portrait,info);if(staffRoles[type]){staffRoleCard(card,type);const role=staffRoleIcon(type);role.title=staffRoles[type].label;head.append(role);}card.append(head);for(const [key,val] of Object.entries(p.skills||{})){const row=node('div','staff-candidate-skill'),track=node('div','staff-skill-track'),fill=node('i');fill.style.width=val+'%';track.append(fill);row.append(node('small','',staffSkillLabels[key]||key),track,node('b','',val));card.append(row);}return card;}
 function purchaseQuantity(f,unit,max){
  const box=node('div','purchase-quantity'),label=node('label','','Количество'),input=node('input'),controls=node('div','purchase-quantity-stepper'),total=node('strong');
  input.type='number';input.min=1;input.max=Math.max(1,max);input.step=1;input.value=1;input.required=true;
@@ -2407,7 +2407,7 @@ function playingTimeLabel(mode){
  return ({starter:'Место в стартовом составе',rotation:'Стартовый состав через матч'})[mode]||'';
 }
 function contractPlayerCard(q,expanded=true){
- if(!q.playerProfile&&!q.profile)return q.staffProfile?staffProfileCard(q.staffProfile,world.store?.shop?.find(p=>p.id===q.product)?.type):null;
+ if(!q.playerProfile&&!q.profile)return q.staffProfile?staffProfileCard(q.staffProfile,world.store?.shop?.find(p=>p.id===(q.product||q.data?.product))?.type):null;
  const p=q.playerProfile||q.profile,card=node('div','kf-contract-player'),identity=node('div','market-online-identity'),info=node('div'),metrics=node('div','kf-contract-player-metrics');
  card.dataset.tier=ratingTier(p.rating);info.append(playerName(p),node('small','muted',playerRole(p)+' · '+p.age+' лет'),playerNationality(p));identity.append(quality('b','market-online-rating',p.rating),info);
  metrics.append(node('span','','Потенциал'),quality('strong','',p.potential));card.append(identity,metrics);
@@ -2418,7 +2418,7 @@ function contractPlayerCard(q,expanded=true){
  return card;
 }
 function approvalProfile(q){
- if(q.staffProfile)return staffProfileCard(q.staffProfile,world.store?.shop?.find(p=>p.id===q.product)?.type);
+ if(q.staffProfile)return staffProfileCard(q.staffProfile,world.store?.shop?.find(p=>p.id===(q.product||q.data?.product))?.type);
  if(!q.profile&&!q.playerProfile)return null;
  const p=q.profile||q.playerProfile,box=node('details','kf-approval-profile'),summary=node('summary');
  const text=node('span');text.append(playerName(p),node('small','muted',playerRole(p)+' · '+p.age+' лет · потенциал '+p.potential));

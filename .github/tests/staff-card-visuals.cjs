@@ -34,3 +34,10 @@ const deploy=fs.readFileSync('.github/workflows/deploy.yml','utf8'),pack=new Set
 for(const [role,id] of Object.entries(roles)){const c=catalog.get(role),icon=byClass(c,'kf-role-icon');assert.ok(icon,role);assert.equal(icon.css['--store-icon'],'url("/assets/icons/'+id+'.svg")');assert.equal(icon.attrs['aria-hidden'],'true');assert.ok(pack.has(id),id+' missing from the self-hosted Font Awesome set');}
 assert.equal(new Set(Object.values(roles)).size,catalog.size);
 console.log('PASS 12 distinct packaged role icons, all 9 Personnel offers, 3 medical cards, unchanged prices and hiring entry points');
+
+// Legacy saved staff profiles may not contain the optional portrait selected by today's candidates.
+const withProfile=slice('function staffProfileCard(','function purchaseQuantity(');
+ctx.entryAvatar=id=>{assert.match(id,/^manager-(?:[1-9]|1[0-6])$/);return node('canvas','',id);};
+const old=vm.runInNewContext(withProfile+'\nstaffProfileCard({name:"Воспитанник",tier:"green",age:39,nationality:"Россия"},"coach-youth")',ctx);
+assert.equal(byClass(old,'staff-candidate-avatar').children[0].textContent,'manager-1');assert.equal(old.dataset.staffRole,'coach-youth');
+console.log('PASS profile without a valid portrait still opens the club Personnel window');
