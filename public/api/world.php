@@ -783,9 +783,16 @@ function kf_new_season(array &$w): void {
 }
 /* Versioned shared-season progression. Keep current results and active fixtures intact. */
 const KF_TRAIN_SKILLS=['attack','defense','passing','dribbling','pace','stamina','keeping'];
+// Old staffing keys remain valid for saved teams, contracts and replays. Only the former
+// surgeon is offered to new buyers as the club doctor.
 const KF_MEDICS=['masseur'=>150,'therapist'=>300,'surgeon'=>500];
-function kf_medic_name(string $role): string {
- return ['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$role];
+const KF_DOCTOR='surgeon';
+const KF_DOCTOR_RECOVERY=[2,3];
+function kf_has_doctor(array $staff): bool {return (bool)array_intersect(array_keys(KF_MEDICS),$staff);}
+function kf_doctor_public(array $w,string $id): array {
+ $staff=$w['medicalStaff'][$id]??[];$instant=kf_medical_full($staff);
+ return ['id'=>KF_DOCTOR,'hired'=>kf_has_doctor($staff),'price'=>kf_economy($w)[KF_DOCTOR],
+  'recovery'=>$instant?[0,0]:KF_DOCTOR_RECOVERY];
 }
 function kf_youth_roster(array $w,string $id): array {if(isset($w['youthOverrides'][$id]))return array_map('kf_player_nationality',$w['youthOverrides'][$id]);$copy=$w;unset($copy['rosterOverrides'][$id],$copy['extraPlayers'][$id]);$copy['clubs'][$id]['rosterSeed']=($w['clubs'][$id]['rosterSeed']??'').'|U19';$out=kf_roster($copy,$id);foreach($out as &$p){$p['age']=16+kf_rand($p['id'].'age',4);$p['rating']=max(20,$p['rating']-12);$p['potential']=min(99,$p['potential']+8);foreach($p['skills'] as $k=>$v)$p['skills'][$k]=max(8,$v-12);}unset($p);return $out;}
 function kf_clock(array $w): int {return $w['calendar']['day']??(($w['season']-1)*30+$w['round']);}
@@ -1126,7 +1133,7 @@ function kf_training(array &$w,string $id,array $v,int $coachLevel=0): void {
 
 function kf_medical_days(array $staff,string $seed): int {
  if(kf_medical_full($staff))return 0;
- [$min,$max]=in_array('surgeon',$staff,true)?[2,3]:(in_array('therapist',$staff,true)?[4,7]:(in_array('masseur',$staff,true)?[8,12]:[13,18]));
+ [$min,$max]=kf_has_doctor($staff)?KF_DOCTOR_RECOVERY:[13,18];
  return $min+kf_rand($seed,$max-$min+1);
 }
 function kf_record_injury(array &$w,string $id,array $p,string $severity,string $source,string $key): void {
@@ -1134,12 +1141,21 @@ function kf_record_injury(array &$w,string $id,array $p,string $severity,string 
  if($days>0)$w['injuries'][$id][$p['id']]=['severity'=>$severity,'until'=>$stamp+$days,'treated'=>!empty($w['medicalStaff'][$id]),'source'=>$source,'key'=>$key];
  $uid=$w['clubs'][$id]['owner']??null;if($uid!==null){kf_manager_ensure($w,$uid);kf_manager_mail($w,$uid,'injury-'.$key.'-'.$p['id'],$days===0?'Медцентр восстановил футболиста':($source==='training'?'Травма на тренировке':'Травма в матче'),$p['name'].' · '.($days===0?'Игрок сразу готов к игре.':(['light'=>'Лёгкая','medium'=>'Средняя','serious'=>'Тяжёлая'][$severity]??'Травма').' · восстановление '.$days.' игр. дн.'));}
 }
-function kf_medical(array &$w,string $id,array $v,bool $gift=false): void {
- $staff=$v['staff']??'';if(!isset(KF_MEDICS[$staff]))throw new DomainException('Неизвестный специалист.');$list=$w['medicalStaff'][$id]??[];
- if(($v['mode']??'')!=='hire')throw new DomainException('Лечение выполняется автоматически нанятыми специалистами.');
- if(in_array($staff,$list,true))throw new DomainException('Специалист уже нанят.');if(!$gift)kf_spend($w,$id,kf_economy($w)[$staff],'Медперсонал');$list[]=$staff;$w['medicalStaff'][$id]=$list;
- if(kf_medical_full($list)){unset($w['injuries'][$id]);return;}
- foreach($w['injuries'][$id]??[] as $pid=>$inj)if(kf_injured($w,$id,$pid)){$days=kf_medical_days($list,($inj['key']??$pid).'|hire|'.$staff);$w['injuries'][$id][$pid]['until']=min($inj['until'],kf_clock($w)+$days);$w['injuries'][$id][$pid]['treated']=true;}
+function kf_medical_offer_price(array $w,string $id,array $v,bool $savedRequest=false): int {
+ $staff=$v['staff']??null;
+ if(($v['mode']??null)!=='hire')throw new DomainException('Врач лечит травмы автоматически.');
+ if(!is_string($staff)||!isset(KF_MEDICS[$staff])||(!$savedRequest&&$staff!==KF_DOCTOR))throw new DomainException('Выберите врача в магазине персонала.');
+ if(kf_has_doctor($w['medicalStaff'][$id]??[]))throw new DomainException('Врач уже работает в клубе. Повторный найм не требуется.');
+ $price=kf_economy($w)[$staff];
+ if(array_key_exists('expectedPrice',$v)&&$v['expectedPrice']!==$price)throw new DomainException('Стоимость найма врача изменилась.');
+ return $price;
+}
+function kf_medical(array &$w,string $id,array $v,bool $gift=false,bool $savedRequest=false): void {
+ // The legacy price may only come from a server-stored approval or contract, never a new order.
+ $price=kf_medical_offer_price($w,$id,$v,$savedRequest);
+ if(!$gift)kf_spend($w,$id,$price,'Медперсонал · Врач');
+ $list=$w['medicalStaff'][$id]??[];$list[]=KF_DOCTOR;$w['medicalStaff'][$id]=$list;
+ foreach($w['injuries'][$id]??[] as $pid=>$inj)if(kf_injured($w,$id,$pid)){$days=kf_medical_days($list,($inj['key']??$pid).'|hire|'.KF_DOCTOR);$w['injuries'][$id][$pid]['until']=min($inj['until'],kf_clock($w)+$days);$w['injuries'][$id][$pid]['treated']=true;}
 }
 const KF_FORMATIONS=['4-4-2'=>[4,4,2],'4-3-3'=>[4,3,3],'4-5-1'=>[4,5,1],'3-5-2'=>[3,5,2],'3-4-3'=>[3,4,3],'5-3-2'=>[5,3,2],'5-4-1'=>[5,4,1],'4-2-3-1'=>[4,5,1]];
 function kf_formation_roles(string $formation): array {$n=KF_FORMATIONS[$formation]??null;if(!$n)throw new DomainException('Неизвестная расстановка.');return array_merge(['ВРТ'],array_fill(0,$n[0],'ЗАЩ'),array_fill(0,$n[1],'ПЗ'),array_fill(0,$n[2],'НАП'));}
@@ -1383,12 +1399,13 @@ function kf_market_counter(array $w,string $id,string $player): ?array {
  if(!$row||$row['season']!==$w['season']||empty($row['condition']))return null;
  $offer=$row['condition'];$target=$offer['target'];
  $offer['met']=match($offer['kind']){
-  'medical'=>in_array($target,$w['medicalStaff'][$id]??[],true),
+  'medical'=>kf_has_doctor($w['medicalStaff'][$id]??[]),
   'stadium'=>kf_stadium_capacity($w,$id)>=$target,
   'rating'=>kf_lineup_rating($w,$id)>=$target,
   'price'=>true,
   default=>false,
  };
+ if($offer['kind']==='medical')$offer['target']=KF_DOCTOR;
  $offer['accepted']=isset($row['acceptedDay']);if($offer['accepted'])$offer['met']=true;
  $offer['replyDay']=$offer['met']&&!$offer['accepted']?($row['replyDay']??null):null;
  return $offer;
@@ -1401,8 +1418,7 @@ function kf_market_record_refusal(array &$w,KFMarketRefusal $e): ?array {
  $asks=kf_rand($w['seed'].'|'.$id.'|'.$pid.'|extra-terms',100)<min(80,max(12,26+$interest['gap']));
  if($row['refusals']===2&&$asks&&!isset($row['condition'])){
   $conditions=[];
-  $staff=$w['medicalStaff'][$id]??[];
-  if(!in_array('surgeon',$staff,true))$conditions[]=['kind'=>'medical','target'=>in_array('therapist',$staff,true)?'surgeon':'therapist'];
+  if(!kf_has_doctor($w['medicalStaff'][$id]??[]))$conditions[]=['kind'=>'medical','target'=>KF_DOCTOR];
   foreach(kf_stadium_catalog() as $size=>$price)if($size>kf_stadium_capacity($w,$id)){$conditions[]=['kind'=>'stadium','target'=>$size];break;}
   $rating=kf_lineup_rating($w,$id);
   if($rating<96)$conditions[]=['kind'=>'rating','target'=>max(1,$rating+2+kf_rand($pid.'rating-goal',2))];
@@ -2967,7 +2983,7 @@ function kf_club_overview(array $w,string $id,bool $youth=false): array {
  $roster=[];foreach($ps as $p)$roster[]=['id'=>$p['id'],'number'=>$p['number'],'name'=>$p['name'],'country'=>$p['country'],'position'=>kf_player_position_detail($p),'age'=>$p['age'],'rating'=>$p['rating'],'aggression'=>kf_aggression($p),'ban'=>$w['cardBans'][$p['id']]??null,'fatigue'=>kf_fatigue($w,$p['id']),'injury'=>kf_player_injury_status($w,$id,$p['id'])];
  return ['rank'=>$rank,'total'=>count($rows),'rating'=>kf_lineup_rating($copy,$id),'players'=>count($ps),'attributes'=>$attributes,'record'=>$record,'roster'=>$roster,'automation'=>kf_auto_club($w,$id)?kf_auto_progress($w,$id):null];
 }
-function kf_public(array $w,?string $uid): array {$clubs=[];$retiredClubs=[];foreach($w['clubs'] as $c){if(!empty($c['retired'])){$retiredClubs[]=array_intersect_key($c,array_flip(['id','name','level','color','crest','logo','retired','retiredSeason']));continue;}$c['managed']=$c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned']);unset($c['clubManager'],$c['coaches'],$c['staffTasks']);$c['clubLevel']=1+intdiv($w['clubXP'][$c['id']]??0,100);unset($c['owner'],$c['origin'],$c['rosterSeed'],$c['formerFounder']);$clubs[]=$c;}$tables=[];for($l=1;$l<=kf_max_division($w);$l++)$tables[$l]=kf_rows($w,$l);$viewer=kf_mine($w,$uid);$clean=function($e)use($viewer,$w){$e['label']=kf_extra_label($w,$e);foreach($e['matches'] as &$m){$m['ready']=array_keys($m['styles']);$styles=$m['styles'];unset($m['styles']);if(isset($m['live'])){$m['live']=kf_live_public($m['live']);$m['live']['myStyle']=$styles[$viewer]??null;}}unset($m);return $e;};$event=$w['event']?$clean($w['event']):null;$history=array_map($clean,$w['results']);$cups=[];foreach(['cup','super'] as $type)$cups[$type]=array_map($clean,$w[$type]);return ['calendar'=>kf_calendar_public($w),'playerInjuries'=>kf_public_player_injuries($w),'cupCalendar'=>kf_cup_calendar($w),'friendlies'=>array_values(array_filter($w['friendlies']??[],fn($f)=>in_array(kf_mine($w,$uid),[$f['from'],$f['to']],true))),'sharedCareer'=>($w['sharedCareerVersion']??0)===1,'season'=>$w['season'],'round'=>$w['round'],'clubs'=>$clubs,'retiredClubs'=>$retiredClubs,'officialLeagues'=>kf_official_public($w),'seasonRounds'=>kf_official_rounds($w),'khGroupRoundCount'=>kf_kh_group_rounds($w),'tables'=>$tables,'event'=>$event,'youthEvent'=>!empty($w['youthEvent'])?$clean($w['youthEvent']):null,'results'=>$history,'cups'=>$cups,'khGroups'=>kf_kh_group_public($w),'khGroupStages'=>count($w['khGroupStages']??[]),'last'=>$w['last'],'mine'=>$viewer,'profileSpecialty'=>$uid!==null?kf_profile_specialty($w,$uid,$viewer):null,'manager'=>$uid!==null&&isset($w['managers'][$uid])?kf_manager_mail_public($w['managers'][$uid],$w):null,'managerLevel'=>$uid!==null?kf_manager_level($w['managers'][$uid]??[]):null,'careerDivisions'=>kf_career_divisions($w,$uid),'jobOffers'=>$uid!==null?kf_job_offers($w,$uid):[],'transfers'=>kf_transfer_public($w,$uid),'marketAdvanced'=>kf_market_public($w,$uid),'scoutNetwork'=>kf_scout_public($w,$uid),'transferHistory'=>($mid=kf_mine($w,$uid))?array_values(array_filter($w['transferHistory']??[],fn($x)=>$x['from']===$mid||$x['to']===$mid)):[],'youthTables'=>($youthTables=kf_youth_tables($w)),'youthRounds'=>array_values($w['youthRounds']??[]),'development'=>$uid!==null&&($own=kf_mine($w,$uid))?['manageYouth'=>kf_youth_controller($w,$own)===$uid,'main'=>kf_fatigue_public($w,kf_roster($w,$own)),'youth'=>kf_fatigue_public($w,kf_youth_roster($w,$own)),'graduates'=>kf_youth_graduate_public($w,$own),'staff'=>$w['medicalStaff'][$own]??[],'injuries'=>array_filter($w['injuries'][$own]??[],fn($pid)=>kf_injured($w,$own,(string)$pid),ARRAY_FILTER_USE_KEY),'tactics'=>$w['tactics'][$own]??null,'youthTactics'=>$w['youthTactics'][$own]??null,'trainingUsed'=>$w['trainingUsed'][$own]??[],'clock'=>kf_clock($w),'discipline'=>kf_player_discipline($w,$own),'training'=>kf_training_public($w,$own),'loans'=>kf_loans_public($w,$own)]:null,'economy'=>kf_economy($w),'extraTournaments'=>kf_extra_public($w),'store'=>kf_store_public($w,$uid),'hotel'=>!empty($own)?kf_hotel_public($w,$own,$uid):null,'divisionRates'=>array_map(fn($l)=>kf_division_rates($w,$l),array_combine(range(1,kf_max_division($w)),range(1,kf_max_division($w)))),'stadium'=>!empty($own)?kf_stadium_public($w,$own,$uid,$tables[$w['clubs'][$own]['level']],$youthTables[$w['clubs'][$own]['level']]):null,'academy'=>!empty($own)?kf_academy_public($w,$own,$uid):null,'academyEvent'=>!empty($own)&&!empty($w['academyEvent'])?$clean($w['academyEvent']):null,'dashboard'=>kf_dashboard_next($w,$uid),'nextDraw'=>['cup'=>kf_draw($w,'cup'),'super'=>kf_draw($w,'super')]];}
+function kf_public(array $w,?string $uid): array {$clubs=[];$retiredClubs=[];foreach($w['clubs'] as $c){if(!empty($c['retired'])){$retiredClubs[]=array_intersect_key($c,array_flip(['id','name','level','color','crest','logo','retired','retiredSeason']));continue;}$c['managed']=$c['owner']!==null||!empty($c['bankrupt'])||!empty($c['bankOwned']);unset($c['clubManager'],$c['coaches'],$c['staffTasks']);$c['clubLevel']=1+intdiv($w['clubXP'][$c['id']]??0,100);unset($c['owner'],$c['origin'],$c['rosterSeed'],$c['formerFounder']);$clubs[]=$c;}$tables=[];for($l=1;$l<=kf_max_division($w);$l++)$tables[$l]=kf_rows($w,$l);$viewer=kf_mine($w,$uid);$clean=function($e)use($viewer,$w){$e['label']=kf_extra_label($w,$e);foreach($e['matches'] as &$m){$m['ready']=array_keys($m['styles']);$styles=$m['styles'];unset($m['styles']);if(isset($m['live'])){$m['live']=kf_live_public($m['live']);$m['live']['myStyle']=$styles[$viewer]??null;}}unset($m);return $e;};$event=$w['event']?$clean($w['event']):null;$history=array_map($clean,$w['results']);$cups=[];foreach(['cup','super'] as $type)$cups[$type]=array_map($clean,$w[$type]);return ['calendar'=>kf_calendar_public($w),'playerInjuries'=>kf_public_player_injuries($w),'cupCalendar'=>kf_cup_calendar($w),'friendlies'=>array_values(array_filter($w['friendlies']??[],fn($f)=>in_array(kf_mine($w,$uid),[$f['from'],$f['to']],true))),'sharedCareer'=>($w['sharedCareerVersion']??0)===1,'season'=>$w['season'],'round'=>$w['round'],'clubs'=>$clubs,'retiredClubs'=>$retiredClubs,'officialLeagues'=>kf_official_public($w),'seasonRounds'=>kf_official_rounds($w),'khGroupRoundCount'=>kf_kh_group_rounds($w),'tables'=>$tables,'event'=>$event,'youthEvent'=>!empty($w['youthEvent'])?$clean($w['youthEvent']):null,'results'=>$history,'cups'=>$cups,'khGroups'=>kf_kh_group_public($w),'khGroupStages'=>count($w['khGroupStages']??[]),'last'=>$w['last'],'mine'=>$viewer,'profileSpecialty'=>$uid!==null?kf_profile_specialty($w,$uid,$viewer):null,'manager'=>$uid!==null&&isset($w['managers'][$uid])?kf_manager_mail_public($w['managers'][$uid],$w):null,'managerLevel'=>$uid!==null?kf_manager_level($w['managers'][$uid]??[]):null,'careerDivisions'=>kf_career_divisions($w,$uid),'jobOffers'=>$uid!==null?kf_job_offers($w,$uid):[],'transfers'=>kf_transfer_public($w,$uid),'marketAdvanced'=>kf_market_public($w,$uid),'scoutNetwork'=>kf_scout_public($w,$uid),'transferHistory'=>($mid=kf_mine($w,$uid))?array_values(array_filter($w['transferHistory']??[],fn($x)=>$x['from']===$mid||$x['to']===$mid)):[],'youthTables'=>($youthTables=kf_youth_tables($w)),'youthRounds'=>array_values($w['youthRounds']??[]),'development'=>$uid!==null&&($own=kf_mine($w,$uid))?['manageYouth'=>kf_youth_controller($w,$own)===$uid,'main'=>kf_fatigue_public($w,kf_roster($w,$own)),'youth'=>kf_fatigue_public($w,kf_youth_roster($w,$own)),'graduates'=>kf_youth_graduate_public($w,$own),'staff'=>$w['medicalStaff'][$own]??[],'doctor'=>kf_doctor_public($w,$own),'injuries'=>array_filter($w['injuries'][$own]??[],fn($pid)=>kf_injured($w,$own,(string)$pid),ARRAY_FILTER_USE_KEY),'tactics'=>$w['tactics'][$own]??null,'youthTactics'=>$w['youthTactics'][$own]??null,'trainingUsed'=>$w['trainingUsed'][$own]??[],'clock'=>kf_clock($w),'discipline'=>kf_player_discipline($w,$own),'training'=>kf_training_public($w,$own),'loans'=>kf_loans_public($w,$own)]:null,'economy'=>kf_economy($w),'extraTournaments'=>kf_extra_public($w),'store'=>kf_store_public($w,$uid),'hotel'=>!empty($own)?kf_hotel_public($w,$own,$uid):null,'divisionRates'=>array_map(fn($l)=>kf_division_rates($w,$l),array_combine(range(1,kf_max_division($w)),range(1,kf_max_division($w)))),'stadium'=>!empty($own)?kf_stadium_public($w,$own,$uid,$tables[$w['clubs'][$own]['level']],$youthTables[$w['clubs'][$own]['level']]):null,'academy'=>!empty($own)?kf_academy_public($w,$own,$uid):null,'academyEvent'=>!empty($own)&&!empty($w['academyEvent'])?$clean($w['academyEvent']):null,'dashboard'=>kf_dashboard_next($w,$uid),'nextDraw'=>['cup'=>kf_draw($w,'cup'),'super'=>kf_draw($w,'super')]];}
 require_once __DIR__.'/db-bootstrap.php';
 if(defined('KF_WORLD_TEST'))return;
 ini_set('display_errors','0');

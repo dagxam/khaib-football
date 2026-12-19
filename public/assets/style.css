@@ -4709,10 +4709,10 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 [data-staff-section=coaches]{--role-ink:#c7e9ae;--role-pad:#384f36;--role-line:#59794d;--role-wash:#293e2e}
 [data-staff-section=academy]{--role-ink:#aee8dd;--role-pad:#2d5048;--role-line:#49776a;--role-wash:#243f36}
 [data-staff-section=support]{--role-ink:#e8c9ec;--role-pad:#4f3e50;--role-line:#785d78;--role-wash:#383439}
-[data-staff-section=medical]{--role-ink:#b6dfec;--role-pad:#314b52;--role-line:#506f79;--role-wash:#2a3c3b}
+[data-staff-section=doctor]{--role-ink:#ff9b9f;--role-pad:#532e37;--role-line:#95565e;--role-wash:#3e3033}
 [data-staff-section=scouting]{--role-ink:#e3e7e5;--role-pad:#414a46;--role-line:#65716a;--role-wash:#303933}
 .kf-staff-directory .kf-job-tile[data-staff-role],
-.store-grid .store-tile[data-staff-role],.kf-med-grid .kf-med-card[data-staff-role],
+.store-grid .store-tile[data-staff-role],.kf-med-center .kf-med-card[data-staff-role],
 #shared-career-window[data-view=shop] :is(.store-tile,.kf-med-card)[data-staff-role]{
  border:1px solid var(--role-line);border-radius:13px;
  background:linear-gradient(125deg,var(--role-wash),#1a2e24 83%);
@@ -4854,3 +4854,7 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
  [data-shop-tone=funding] .kc-preset .kf-shop-mark{width:14px;height:14px}
 }
 @media(prefers-reduced-motion:reduce){[data-shop-tone] .kc-preset{transition:none}}
+/* One doctor in the clinic and personnel store, with a red ambulance symbol in both. */
+.kf-med-center>.kf-med-card[data-staff-role=surgeon]{width:min(100%,36rem);box-sizing:border-box}
+.kf-med-center>.kf-med-card .kf-med-effect>strong{color:#f0e2e4;text-align:end}
+.kf-med-center>.kf-med-card .kf-med-card-foot{flex-wrap:wrap}

@@ -164,7 +164,7 @@ function kf_purchase_style(array $w,array $deal): ?string {
  $type=$w['shop'][$product]['type']??null;
  return in_array($type,['logo','rename'],true)?$type:null;
 }
-function kf_board_deal_execute(array &$w,string $id,array $deal): string {
+function kf_board_deal_execute(array &$w,string $id,array $deal,bool $savedMedical=false): string {
  $action=$deal['action'];$args=$deal['args'];$owner=(string)$w['clubs'][$id]['owner'];
  if(kf_club_live($w,$id))throw new DomainException('Сначала заверши текущий матч.');
  if($action==='academy-hire'){kf_academy_hire($w,$id,$args);return 'Специалист принят в академию.';}
@@ -184,20 +184,20 @@ function kf_board_deal_execute(array &$w,string $id,array $deal): string {
   kf_stadium_upgrade($w,$id,$args);
   return 'Куплен стадион на '.$args['capacity'].' мест.';
  }
- if($action==='medical'&&kf_economy($w)[$args['staff']]!==$args['expectedPrice'])throw new DomainException('Стоимость специалиста изменилась.');
+ if($action==='medical')$args+=['expectedPrice'=>null];
  if($action==='human-listing-buy'&&($w['outgoingListings'][$args['id']]['status']??null)!=='open')throw new DomainException('Объявление больше недоступно.');
  if(in_array($action,['transfer-request','market-negotiate'],true)&&($w['clubs'][$args['seller']]['owner']??null)!==null){
   if($action==='market-negotiate')kf_market_negotiate($w,$owner,$id,$args);else kf_transfer_request($w,$owner,$args);
   return 'Предложение направлено клубу продавца.';
  }
- kf_contract_execute($w,$id,$owner,$action,$args);
+ kf_contract_execute($w,$id,$owner,$action,$args,$savedMedical);
  $service=kf_purchase_style($w,$deal);
  if($service==='rename')return 'Услуга куплена. Новое название вводит президент клуба.';
  if($service!==null)return 'Услуга куплена. Редактор доступен в магазине и в профиле клуба.';
  if($action==='player-rent'||($action==='human-listing-buy'&&$deal['loan']))return 'Аренда оформлена.';
  if($action==='outgoing-list')return $args['mode']==='loan'?'Футболист выставлен в аренду.':'Футболист выставлен на продажу.';
  if($action==='scout-hire')return 'Скаут нанят. Его можно отправить на поиск.';
- return $action==='medical'?'Медицинский специалист нанят.':'Сделка оформлена.';
+ return $action==='medical'?'Врач принят в штат.':'Сделка оформлена.';
 }
 function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequest=false): array {
  $action=$v['action']??null;$input=$v['selection']??null;
@@ -261,10 +261,8 @@ function kf_board_deal(array $w,string $id,string $kind,array $v,bool $coachRequ
   if($profile!==null)$args['staffProfile']=$profile;
   $name=kf_staff_product_title($p);$subject=$product;
  }elseif($action==='medical'){
-  $staff=$args['staff']??null;
-  if(!is_string($staff)||!isset(KF_MEDICS[$staff])||($args['mode']??null)!=='hire')throw new DomainException('Выберите специалиста.');
-  $name=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$staff];$subject=$staff;
-  if(($args['expectedPrice']??null)!==kf_economy($w)[$staff])throw new DomainException('Стоимость специалиста изменилась.');
+  kf_medical_offer_price($w,$id,$args+['expectedPrice'=>null]);
+  $name='Врач';$subject=KF_DOCTOR;
  }elseif($action==='train'){
   $scope=$args['scope']??null;$skill=$args['skill']??null;
   if(!is_string($scope)||!is_string($skill)||($args['mode']??null)!=='buy')throw new DomainException('Выберите занятие в магазине.');
@@ -315,10 +313,10 @@ function kf_board_request(array &$w,string $id,string $uid,array $v): string {
  elseif($kind==='manager-promotion'){kf_manager_promotion_validate($w,$uid,$id,$v['price']??null);$data=['price'=>KF_MANAGER_PROMOTION_PRICE];$detail=KF_MANAGER_PROMOTION_PRICE.' личных ед. после согласования';}
  elseif($kind==='player'){$pid=$v['player']??null;$mode=$v['market']??null;if(!is_string($pid)||strlen($pid)>150||!is_string($mode))throw new DomainException('Выберите футболиста.');$x=kf_board_player($w,$id,$mode,$pid);$amount=(int)$x['price'];if(($v['price']??null)!==$amount)throw new DomainException('Цена изменилась. Выберите футболиста заново.');$data=['player'=>$pid,'market'=>$mode,'price'=>$amount,'club'=>$x['club'],'marketMode'=>$x['marketMode']];$detail=$x['player']['name'].' · '.$amount.' KC';}
  elseif($kind==='training'){$amount=kf_training_catalog($w)['team-session']['price'];$data=['price'=>$amount];$detail='1 командное занятие · '.$amount.' KC';}
- elseif($kind==='medical'){$staff=$v['staff']??null;if(!is_string($staff)||!isset(KF_MEDICS[$staff])||in_array($staff,$w['medicalStaff'][$id]??[],true))throw new DomainException('Специалист недоступен или уже нанят.');$amount=kf_economy($w)[$staff];$data=['staff'=>$staff,'price'=>$amount];$detail=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$staff].' · '.$amount.' KC';}
+ elseif($kind==='medical'){$amount=kf_medical_offer_price($w,$id,['staff'=>$v['staff']??null,'mode'=>'hire']+array_intersect_key($v,['expectedPrice'=>true]));$data=['staff'=>KF_DOCTOR,'price'=>$amount];$detail='Врач · '.$amount.' KC';}
  elseif($kind==='budget'){$amount=kf_int($v['amount']??null,100,500);$data=['amount'=>$amount];$detail=$amount.' KC';}
  elseif($kind==='salary'){$percent=kf_int($v['percent']??null,5,20);$data=['percent'=>$percent];$detail='+'.$percent.'% к зарплате за матч';if(($w['boardSalary'][$uid]??0)===$w['season'])throw new DomainException('Зарплата уже пересмотрена в этом сезоне.');}
- $items=$w['boardRequests'][$id]??[];$active=0;foreach($items as $old){if($old['sender']!==$uid)continue;$same=$purchase?($old['data']['subject']??null)===$subject:$old['kind']===$kind;if($purchase&&($data['action']??null)==='scout-send')$same=false;if($old['status']==='pending'){$active++;if($same)throw new DomainException('Такой запрос уже рассматривается.');}if($same&&$old['day']>$day-3)throw new DomainException('Повторный запрос доступен через три игровых дня.');}if($active>=4)throw new DomainException('Не более четырёх открытых запросов.');
+ $items=$w['boardRequests'][$id]??[];$active=0;foreach($items as $old){if($old['sender']!==$uid)continue;$medical=$kind==='medical'||($data['action']??null)==='medical';$same=$medical?($old['kind']==='medical'||($old['data']['action']??null)==='medical'):($purchase?($old['data']['subject']??null)===$subject:$old['kind']===$kind);if($purchase&&($data['action']??null)==='scout-send')$same=false;if($old['status']==='pending'){$active++;if($same)throw new DomainException('Такой запрос уже рассматривается.');}if($same&&$old['day']>$day-3)throw new DomainException('Повторный запрос доступен через три игровых дня.');}if($active>=4)throw new DomainException('Не более четырёх открытых запросов.');
  if($purchase&&($data['action']??null)==='scout-send'){
   $tier=$data['args']['tier'];$owner=$w['clubs'][$id]['owner'];
   $missions=$w['scoutMissions'][$owner]??[];$modern=isset($data['args']['ratingBand']);
@@ -348,10 +346,14 @@ function kf_board_apply(array &$w,string $id,array $q,string $reply): string {
   kf_contract_request($w,$id,$d['action'],$d['args'],true);
   return 'Трансфер одобрен. Открой «Трансферы → Контракты» и подпиши договор.';
  }
- if(in_array($kind,['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true))return kf_board_deal_execute($w,$id,$d);
+ if(in_array($kind,['shop','market','scout-shop','outgoing-loan','outgoing-sale'],true))return kf_board_deal_execute($w,$id,$d,true);
  if(in_array($kind,['player','training','medical'],true)&&kf_club_live($w,$id))throw new DomainException('Идёт матч. Отправьте запрос после завершения.');
  if($kind==='training'){if(kf_training_catalog($w)['team-session']['price']!==$d['price'])throw new DomainException('Стоимость занятия изменилась.');kf_training($w,$id,['mode'=>'buy','scope'=>'team','skill'=>'session','expectedPrice'=>$d['price']]);return 'Куплено одно командное занятие. Оно доступно в тренировочном центре.';}
- if($kind==='medical'){if(kf_economy($w)[$d['staff']]!==$d['price'])throw new DomainException('Стоимость специалиста изменилась.');$v=['staff'=>$d['staff'],'mode'=>'hire'];if(kf_profession($w,$id)!=='coach'&&!empty($w['contractWorkflow'])){kf_contract_request($w,$id,'medical',$v);return 'Согласовано. Контракт специалиста появится в разделе контрактов.';}kf_medical($w,$id,$v);return 'Медицинский специалист нанят.';}
+ if($kind==='medical'){
+  $v=['staff'=>$d['staff'],'mode'=>'hire','expectedPrice'=>$d['price']];
+  if(kf_profession($w,$id)!=='coach'&&!empty($w['contractWorkflow'])){kf_contract_request($w,$id,'medical',$v,false,true);return 'Согласовано. Контракт врача появится в разделе контрактов.';}
+  kf_medical($w,$id,$v,false,true);return 'Врач принят в штат.';
+ }
  if($kind==='player'){$x=kf_board_player($w,$id,$d['market'],$d['player']);if($x['price']!==$d['price']||$x['club']!==$d['club']||$x['marketMode']!==$d['marketMode'])throw new DomainException('Условия трансфера изменились.');$v=['player'=>$d['player'],'price'=>$d['price']];$action=$x['marketMode']==='free'?'market-free-sign':'prospect-buy';if($x['club']!==null){$action='transfer-request';$v['seller']=$x['club'];if(($w['clubs'][$x['club']]['owner']??null)!==null){kf_transfer_request($w,$owner,$v);return 'Предложение направлено клубу продавца.';}}
  if(kf_profession($w,$id)!=='coach'&&!empty($w['contractWorkflow'])){kf_contract_request($w,$id,$action,$v);return 'Трансфер согласован. Переговоры начаты, контракт требует подписания.';}kf_contract_execute($w,$id,$owner,$action,$v);return 'Футболист подписан и добавлен в состав.';}
  if($kind==='budget'){$amount=$d['amount'];if(kf_balance($w,$id)+$amount>100000000)throw new DomainException('Лимит клубного бюджета.');if($virtual){$used=(int)($w['boardReserve'][$id][$w['season']]??0);if($used+$amount>1000)throw new DomainException('Резерв президента на этот сезон исчерпан.');if(kf_balance($w,$id)>1500)throw new DomainException('Текущий бюджет достаточен.');$w['boardReserve'][$id][$w['season']]=$used+$amount;}else{$rate=max(1,(int)kf_economy($w)['salaryPerKC']);$cost=$amount*$rate;if(($w['managers'][$owner]['wallet']??0)<$cost)throw new DomainException('Недостаточно личных средств президента.');$w['managers'][$owner]['wallet']-=$cost;}$w['wallets'][$id]=kf_balance($w,$id)+$amount;kf_audit($w,'board-funding',$id,'Финансирование президентом',$amount);return 'Бюджет клуба пополнен на '.$amount.' KC.';}
@@ -752,7 +754,7 @@ function kf_can_dismiss_staff(array $w,string $id,string $uid,string $kind,strin
  if($kind==='manager')return kf_owner_president($w,$id,$uid)&&$slot==='manager';
  if($kind==='coach'&&$slot==='main')return !isset($w['employees'][$id]['coach'])&&(kf_owner_president($w,$id,$uid)||($role==='manager'&&($w['clubs'][$id]['owner']??null)===$uid));
  if($kind==='coach'&&in_array($slot,['youth','keeper','reserve'],true)||$kind==='psychologist'&&in_array($slot,['red','gold'],true))return in_array($role,['president','manager','coach'],true);
- if($kind==='medical'&&isset(KF_MEDICS[$slot])||$kind==='scout'&&isset(kf_scout_tiers($w)[$slot]))return in_array($role,['president','manager'],true);
+ if($kind==='medical'&&$slot===KF_DOCTOR||$kind==='scout'&&isset(kf_scout_tiers($w)[$slot]))return in_array($role,['president','manager'],true);
  return false;
 }
 function kf_staff_dismiss(array &$w,string $id,string $uid,array $v): void {
@@ -767,8 +769,13 @@ function kf_staff_dismiss(array &$w,string $id,string $uid,array $v): void {
   $label=kf_staff_label(KF_STAFF_ROLES['coach-'.$slot],$c['coaches'][$slot]['tier']??'');unset($c['coaches'][$slot],$w['tacticProposals'][$id][$slot]);
  }elseif($kind==='psychologist'&&!empty($c['psychologists'][$slot])){
   unset($c['psychologists'][$slot]);$label=kf_staff_label('Психолог',$slot);
- }elseif($kind==='medical'&&in_array($slot,$w['medicalStaff'][$id]??[],true)){
-  $w['medicalStaff'][$id]=array_values(array_diff($w['medicalStaff'][$id],[$slot]));$label=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$slot];
+ }elseif($kind==='medical'&&kf_has_doctor($w['medicalStaff'][$id]??[])){
+  // Do not make a player already cleared by the historic full staff injured again.
+  if(kf_medical_full($w['medicalStaff'][$id])){
+   $day=kf_clock($w);
+   foreach($w['injuries'][$id]??[] as $pid=>$injury)if(($injury['until']??0)>$day)$w['injuries'][$id][$pid]['until']=$day;
+  }
+  $w['medicalStaff'][$id]=array_values(array_diff($w['medicalStaff'][$id],array_keys(KF_MEDICS)));$label='Врач';
  }elseif($kind==='scout'&&!empty($w['scoutStaff'][$id][$slot])){
   $count=kf_scout_count($w,$id,$slot);if($count>1)$w['scoutStaff'][$id][$slot]=$count-1;else unset($w['scoutStaff'][$id][$slot]);$label=kf_scout_label(kf_scout_tiers($w)[$slot]);
   // An expedition already paid for finishes; its reports and daily dispatch limit stay intact.
@@ -935,12 +942,9 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
  $sport=kf_sport_staff($w,$id,$youth);if(!$sport)return;$staff=$sport['staff'];$level=$sport['level'];$source=$sport['source'];$skills=$staff['profile']['skills']??[];
  $team=$youth?'youth':'main';$task=kf_staff_task($w,$id,$team);$goal=kf_sport_goal($w,$id);if(!$youth&&$level>=3&&$task==='balanced'&&($goal['season']??null)===$w['season']&&in_array($goal['goal'],['promotion','title','cup','wins','top3'],true))$task='attack';if(($staff['last'][$team]??null)===$key)return;
  $ps=$youth?kf_youth_roster($w,$id):kf_active_roster($w,$id);$healthy=array_values(array_filter($ps,fn($p)=>!kf_injured($w,$id,$p['id'])));
- if($source==='coach'&&$level>=3&&count($ps)-count($healthy)>=2&&kf_is_president($w,$id)&&str_ends_with($key,'-prep')){
-  foreach(['therapist','surgeon','masseur'] as $role){
-   if(in_array($role,$w['medicalStaff'][$id]??[],true))continue;
-   $price=kf_economy($w)[$role];
-   if($price<=kf_balance($w,$id)){kf_staff_request_add($w,$id,'medical',['staff'=>$role],kf_medic_name($role),$price,'Тренер просит усилить медцентр для восстановления состава.');break;}
-  }
+ if($source==='coach'&&$level>=3&&count($ps)-count($healthy)>=2&&kf_is_president($w,$id)&&str_ends_with($key,'-prep')&&!kf_has_doctor($w['medicalStaff'][$id]??[])){
+  $price=kf_economy($w)[KF_DOCTOR];
+  if($price<=kf_balance($w,$id))kf_staff_request_add($w,$id,'medical',['staff'=>KF_DOCTOR],'Врач',$price,'Тренер просит нанять врача для восстановления состава.');
  }
  if(count($healthy)<11)return;
  $avg=array_sum(array_map(fn($p)=>kf_fatigue($w,$p['id']),$healthy))/count($healthy);
@@ -965,7 +969,7 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
 /* Staff requests: immutable server quotes, explicit president approval and no automatic spending. */
 function kf_staff_requests(array $w,string $id): array {if(!kf_is_president($w,$id))return [];$uid=$w['clubs'][$id]['owner'];return array_values(array_filter($w['staffRequests'][$id]??[],fn($q)=>$q['owner']===$uid));}
 function kf_staff_request_label(string $kind): string {
- return ['buy'=>'Покупка','sell'=>'Продажа','training'=>'Платная тренировка','hire-main'=>'Найм тренера','hire-youth'=>'Найм тренера U19','medical'=>'Наём медперсонала'][$kind]??'Запрос персонала';
+ return ['buy'=>'Покупка','sell'=>'Продажа','training'=>'Платная тренировка','hire-main'=>'Найм тренера','hire-youth'=>'Найм тренера U19','medical'=>'Наём врача'][$kind]??'Запрос персонала';
 }
 function kf_staff_request_add(array &$w,string $id,string $kind,array $data,string $name,int $price,string $reason): void {
  $uid=$w['clubs'][$id]['owner'];$day=kf_clock($w);$items=$w['staffRequests'][$id]??[];
@@ -986,7 +990,7 @@ function kf_staff_request_reply(array &$w,string $id,array $v): void {
  elseif($q['kind']==='sell'){$p=kf_market_available($trial,$id,$d['player']);$actual=kf_human_listing_price($trial,['player'=>$p,'mode'=>'sale','term'=>10]);if($actual!==$price)throw new DomainException('Цена игрока изменилась.');kf_outgoing_list($trial,$id,['player'=>$d['player'],'mode'=>'sale','term'=>10]);$listing=array_key_last($trial['outgoingListings']);$trial['outgoingListings'][$listing]['minPrice']=$price;}
  elseif(in_array($q['kind'],['hire-main','hire-youth'],true)){$p=$trial['shop'][$d['product']]??null;$team=$q['kind']==='hire-main'?'main':'youth';if(!$p||$p['type']!=='coach-'.$team||$p['price']!==$price)throw new DomainException('Цена или товар изменились.');if(!empty($w['contractWorkflow']))kf_contract_request($trial,$id,'purchase',['product'=>$d['product'],'expectedPrice'=>$price]);else kf_deliver($trial,$id,$d['product']);}
  elseif($q['kind']==='training'){$healthy=array_values(array_filter(kf_roster($trial,$id),fn($p)=>!kf_injured($trial,$id,$p['id'])));if(!$healthy||array_sum(array_map(fn($p)=>kf_fatigue($trial,$p['id']),$healthy))/count($healthy)>30)throw new DomainException('Футболисты устали.');if(!empty(kf_training_inventory($trial,$id)['team-session'])||kf_free_sessions($trial,$id,'main')>0)throw new DomainException('Уже есть доступная тренировка.');kf_training($trial,$id,$d+['mode'=>'buy','expectedPrice'=>$price]);kf_training($trial,$id,$d+['mode'=>'train','payment'=>'inventory']);}
- elseif($q['kind']==='medical'){if((kf_economy($trial)[$d['staff']]??null)!==$price)throw new DomainException('Стоимость специалиста изменилась.');kf_medical($trial,$id,['staff'=>$d['staff'],'mode'=>'hire']);}
+ elseif($q['kind']==='medical')kf_medical($trial,$id,['staff'=>$d['staff'],'mode'=>'hire','expectedPrice'=>$price],false,true);
  else throw new DomainException('Неизвестный запрос.');
  $trial['staffRequests'][$id][$key]['status']='approved';$w=$trial;
  }catch(DomainException $e){$w['staffRequests'][$id][$key]['status']='failed';$w['staffRequests'][$id][$key]['error']=$e->getMessage();}
@@ -1104,13 +1108,13 @@ function kf_counter_read_mail(array &$w,string $club,string $pid): void {
  kf_club_read_mail($w,$club,fn($m)=>preg_match('/^counter-result-\d+-'.preg_quote($pid,'/').'-\d+$/D',$m['id'])===1);
 }
 
-function kf_contract_execute(array &$w,string $id,string $uid,string $action,array $d): void {
+function kf_contract_execute(array &$w,string $id,string $uid,string $action,array $d,bool $savedMedical=false): void {
  if(kf_mine($w,$uid)!==$id||kf_club_live($w,$id))throw new DomainException('Клуб недоступен или идёт матч.');
  switch($action){
  case 'outgoing-list':kf_outgoing_list($w,$id,$d);break;
  case 'train':kf_training($w,$id,$d);break;
  case 'purchase':if(($w['shop'][$d['product']]['price']??null)!==$d['expectedPrice'])throw new DomainException('Цена изменилась.');kf_shop_purchase($w,$id,$d['product'],$d,false,true);if(isset($d['staffProfile']))kf_staff_profile_assign($w,$id,$w['shop'][$d['product']],$d['staffProfile']);break;
- case 'medical':kf_medical($w,$id,$d);break;
+ case 'medical':kf_medical($w,$id,$d,false,$savedMedical);break;
  case 'scout-hire':kf_scout_hire($w,$id,$d);break;
  case 'scout-sign':kf_scout_sign($w,$uid,$id,$d);break;
  case 'market-free-sign':kf_free_sign($w,$id,$d);break;
@@ -1124,18 +1128,18 @@ function kf_contract_execute(array &$w,string $id,string $uid,string $action,arr
  default:throw new DomainException('Неизвестный контракт.');
  }
 }
-function kf_contract_request(array &$w,string $id,string $action,array $v,bool $approved=false): string {
+function kf_contract_request(array &$w,string $id,string $action,array $v,bool $approved=false,bool $savedMedical=false): string {
  $uid=$w['clubs'][$id]['owner']??null;if($uid===null)throw new DomainException('Нет владельца клуба.');if(!$approved&&kf_profession($w,$id)==='coach')throw new DomainException('Контракт согласует менеджер клуба.');
  $d=[];$player=null;$name='Контракт';$key='';$kind='hire';
  if($action==='purchase'){$product=$v['product']??null;if(!is_string($product))throw new DomainException('Товар не найден.');$p=$w['shop'][$product]??null;if(!$p||!kf_staff_offer_available($p))throw new DomainException('Товар не найден.');$d=['product'=>$product,'expectedPrice'=>$v['expectedPrice']??$p['price'],'quantity'=>kf_shop_quantity($p,$v)];$name=kf_staff_product_title($p);$profile=kf_staff_candidate($w,$id,$p,$v['candidate']??null);if($profile!==null){$d['staffProfile']=$profile;$name=$profile['name'].' · '.$name;}$key=$p['type']==='player'?'shop-player:'.$product:'staff:'.$p['type'];$kind=$p['type']==='player'?'buy':'hire';}
  elseif($action==='outgoing-list'){$player=$v['player']??null;if(!is_string($player))throw new DomainException('Нет футболиста.');$d=['player'=>$player,'mode'=>$v['mode']??null,'term'=>$v['term']??10];$name=kf_outgoing_player($w,$id,$player)['name'].' · выставление на рынок';$kind='sell';$key='player:'.$player;}
  elseif($action==='train'){$d=array_intersect_key($v,array_flip(['mode','scope','skill','expectedPrice','quantity','youth']));if(($d['mode']??'')!=='buy')throw new DomainException('Только покупка занятия.');$name='Платное тренировочное занятие';$key='training:'.($d['scope']??'').':'.($d['skill']??'');}
- elseif($action==='medical'){$staff=$v['staff']??null;if(!is_string($staff)||!isset(KF_MEDICS[$staff]))throw new DomainException('Неизвестный специалист.');$d=['staff'=>$staff,'mode'=>$v['mode']??null];$name=['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'][$staff];$key='medical:'.$staff;}
+ elseif($action==='medical'){$d=array_intersect_key($v,['staff'=>true,'mode'=>true,'expectedPrice'=>true]);$price=kf_medical_offer_price($w,$id,$d,$savedMedical);$d['expectedPrice']=$price;$name='Врач';$key='medical:'.KF_DOCTOR;}
  elseif($action==='scout-hire'){$tier=$v['tier']??null;if($tier!==KF_SCOUT_HIRE_OFFER)throw new DomainException('Выберите скаута в магазине персонала.');$d=['tier'=>$tier,'price'=>$v['price']??null]+array_intersect_key($v,['quantity'=>true]);$name=kf_scout_label(kf_scout_tiers($w)[$tier]).(isset($v['quantity'])?' × '.$v['quantity']:'');$key='scout:'.$tier;}
  elseif(in_array($action,['human-listing-buy','accepted-transfer','outgoing-sale'],true)){$ref=$v['id']??null;if(!is_string($ref))throw new DomainException('Предложение не найдено.');$l=$action==='accepted-transfer'?($w['transferOffers'][$ref]??null):($w['outgoingListings'][$ref]??null);if(!$l)throw new DomainException('Предложение не найдено.');$player=$action==='accepted-transfer'?$l['player']:$l['player']['id'];$name=$action==='accepted-transfer'?$l['name']:$l['player']['name'];$d=['id'=>$ref];if($action==='human-listing-buy'){$d['price']=$v['price']??null;$d+=array_intersect_key($v,['playingTime'=>true]);$kind=$l['mode']==='loan'?'loan':'buy';}elseif($action==='accepted-transfer')$d['sellerOwner']=$v['sellerOwner']??null;else{$d['buyer']=$v['buyer']??null;$d['price']=$v['price']??null;}$kind=$action==='outgoing-sale'?'sell':(($l['mode']??'sale')==='loan'?'loan':'buy');$key='player:'.$player;}
  else{$player=$v['player']??null;if(!is_string($player)||strlen($player)>150)throw new DomainException('Игрок не найден.');$d=array_intersect_key($v,array_flip(['player','seller','price','offer','term','mission','playingTime']));$key='player:'.$player;$kind=$action==='player-rent'?'loan':'buy';$name='Футболист';if(isset($d['seller'])&&is_string($d['seller']))$name=kf_market_player($w,$d['seller'],$player)['name'];elseif($action==='scout-sign'){foreach($w['scoutMissions'][$uid][$d['mission']??'']['players']??[] as $x)if($x['player']['id']===$player)$name=$x['player']['name'];}else{$pool=$action==='market-free-sign'?kf_free_catalog($w):array_merge(kf_star_catalog($w),kf_world_prospects($w));foreach($pool as $x){$p=$x['player']??$x;if($p['id']===$player){$name=$p['name'];break;}}}}
- $active=0;foreach($w['pendingContracts']??[] as $club=>$items)foreach($items as $q)if(kf_contract_active($q)){if($club===$id){$active++;if($q['key']===$key)throw new DomainException('Переговоры уже начаты.');}if($player!==null&&($q['player']??null)===$player)throw new DomainException('По футболисту уже готовится контракт.');}if($active>=10)throw new DomainException('Не более десяти открытых контрактов.');
- $trial=$w;kf_contract_execute($trial,$id,$uid,$action,$d);$delta=kf_balance($w,$id)-kf_balance($trial,$id);
+ $active=0;foreach($w['pendingContracts']??[] as $club=>$items)foreach($items as $q)if(kf_contract_active($q)){if($club===$id){$active++;if($q['key']===$key||$action==='medical'&&$q['action']==='medical')throw new DomainException('Переговоры уже начаты.');}if($player!==null&&($q['player']??null)===$player)throw new DomainException('По футболисту уже готовится контракт.');}if($active>=10)throw new DomainException('Не более десяти открытых контрактов.');
+ $trial=$w;kf_contract_execute($trial,$id,$uid,$action,$d,$savedMedical);$delta=kf_balance($w,$id)-kf_balance($trial,$id);
  $ref=bin2hex(random_bytes(12));$day=kf_clock($w);$due=$day+1+kf_rand($w['seed'].'|'.$ref,2);$q=['id'=>$ref,'owner'=>$uid,'key'=>$key,'action'=>$action,'kind'=>$kind,'name'=>$name,'player'=>$player,'staffProfile'=>$d['staffProfile']??null,'data'=>$d,'amount'=>$delta,'day'=>$day,'due'=>$due,'expires'=>$due+6,'status'=>'waiting'];
  if($player!==null){
   $team=$action==='scout-sign'?kf_youth_roster($trial,$id):kf_roster($trial,$id);
@@ -1172,7 +1176,8 @@ function kf_contract_sign(array &$w,string $id,array $v): void {
  $trial=$w;
  $trial['pendingContracts'][$id][$key]['status']='signing';
  try{
-  kf_contract_execute($trial,$id,$q['owner'],$q['action'],$q['data']);
+  $signed=$q['action']==='medical'?$q['data']+['expectedPrice'=>$q['amount']]:$q['data'];
+  kf_contract_execute($trial,$id,$q['owner'],$q['action'],$signed,true);
   if(kf_balance($w,$id)-kf_balance($trial,$id)!==$q['amount'])throw new DomainException('Стоимость контракта изменилась.');
   $incoming=in_array($q['kind'],['buy','loan'],true);
   $pid=$q['player']??null;
@@ -1279,7 +1284,7 @@ function kf_apply_club_style(array &$w,string $id,string $uid,string $action,arr
 }
 function kf_admin_account_gifts(array $w): array {
  $items=[];foreach($w['shop'] as $p)if($p['active']&&$p['stock']!==0)$items[]=['id'=>$p['id'],'name'=>$p['name']];
- foreach(['masseur'=>'Массажист','therapist'=>'Терапевт','surgeon'=>'Хирург'] as $key=>$name)$items[]=['id'=>'medic:'.$key,'name'=>$name];
+ $items[]=['id'=>'medic:'.KF_DOCTOR,'name'=>'Врач'];
  $skills=['attack'=>'Атака','defense'=>'Защита','passing'=>'Пас','dribbling'=>'Дриблинг','pace'=>'Скорость','stamina'=>'Выносливость','keeping'=>'Вратарские навыки'];
  foreach(kf_training_catalog($w) as $key=>$course)$items[]=['id'=>'training:'.$key,'name'=>$course['scope']==='team'?'Командная тренировка':'Тренировка · '.$skills[$course['skill']]];
  return $items;
@@ -1489,7 +1494,7 @@ function kf_economy(array $w): array {
  // Keep the four existing prices when upgrading saved seasons.
  $e['packages']=array_replace(KF_KC_TIERS,$e['packages']??[]);if(kf_max_division($w)===6){$e['leaguePrizes']??=[1=>[5000,3000,1800],2=>[3000,1800,1000],3=>[1800,1100,650],4=>[1100,650,400],5=>[700,400,250]];$e['leaguePrizes'][6]??=[500,280,150];}
  return $e+['scoutRegionRates'=>KF_SCOUT_REGION_RATES,'presidentPrice'=>2000,'salaryPerKC'=>5,'trainPlayer'=>48,'trainTeam'=>160,'masseur'=>150,'therapist'=>300,'surgeon'=>500,'transferPercent'=>70,'matchWin'=>100,'matchDraw'=>50,'matchLoss'=>20,'khGroupWin'=>100,'cupParticipation'=>0,'cupPrizes'=>[100,150,250,400,650,1000,2500],'superPrizes'=>['Четвертьфинал'=>400,'Полуфинал'=>750,'Финал'=>2000],'leaguePrizes'=>[1=>[5000,3000,1800],2=>[3000,1800,1000],3=>[1800,1100,650],4=>[1100,650,400],5=>[700,400,250]],'youthPrizes'=>[300,180,100],'scoutBasicHire'=>250,'scoutProHire'=>900,'scoutEliteHire'=>2500,'scoutBasicFee'=>100,'scoutProFee'=>240,'scoutEliteFee'=>600];}
-function kf_economy_change(array &$w,array $v): void {$e=kf_economy($w);if(array_key_exists('presidentPrice',$v))$e['presidentPrice']=kf_int($v['presidentPrice'],1,100000);foreach(['salaryPerKC'=>[1,1000],'trainPlayer'=>[1,100000],'trainTeam'=>[1,100000],'masseur'=>[1,100000],'therapist'=>[1,100000],'surgeon'=>[1,100000],'transferPercent'=>[10,200]] as $k=>[$lo,$hi])$e[$k]=kf_int($v[$k]??null,$lo,$hi);$packs=$v['packages']??null;if(!is_array($packs)||!array_is_list($packs)||count($packs)!==count(KF_KC_TIERS))throw new DomainException('Обнови страницу и проверь семь тарифов.');
+function kf_economy_change(array &$w,array $v): void {$e=kf_economy($w);if(array_key_exists('presidentPrice',$v))$e['presidentPrice']=kf_int($v['presidentPrice'],1,100000);foreach(['salaryPerKC'=>[1,1000],'trainPlayer'=>[1,100000],'trainTeam'=>[1,100000],KF_DOCTOR=>[1,100000],'transferPercent'=>[10,200]] as $k=>[$lo,$hi])$e[$k]=kf_int($v[$k]??null,$lo,$hi);$packs=$v['packages']??null;if(!is_array($packs)||!array_is_list($packs)||count($packs)!==count(KF_KC_TIERS))throw new DomainException('Обнови страницу и проверь семь тарифов.');
  $lastKc=0;$lastRub=0;
  foreach(KF_KC_TIERS as $i=>$tier){
   $kc=kf_int($packs[$i]['kc']??null,1,100000);$rub=kf_int($packs[$i]['rub']??null,10,100000);

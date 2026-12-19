@@ -62,12 +62,12 @@ const workTitlesSource=j.match(/const WORK_TITLES=([^;]+);/)[1];const workTitles
 
 const slotRating=new Function(j.slice(j.indexOf('function positionRating('),j.indexOf('function trainingOffer('))+';return positionRating;')();const positionalSample={position:'НАП',rating:92,skills:{attack:92,pace:90,dribbling:94,passing:60,stamina:70,defense:40,keeping:15}};a.equal(slotRating(positionalSample,'НАП'),92);a.equal(slotRating(positionalSample,'ПЗ'),64);a.equal(slotRating(positionalSample,'ВРТ'),24);a.equal(onlineTier(slotRating(positionalSample,'ВРТ')),'red');a.equal(positionalSample.rating,92);a.equal(positionalSample.position,'НАП');a.ok(j.includes("payment:free?'free':'inventory'"));a.ok(j.includes("blocked:(s.blockedByTeam?.[team]??s.blocked)||!canTrainSquad(youth)||!course||!stock"));console.log('PASS effective positional rating, tier change, original skills and paid-only training UI');
 
-a.ok(!j.slice(j.indexOf('function careerTraining()'),j.indexOf('function openSharedPlayer(')).includes('Магазин тренировок →'));a.ok(j.includes("data.staff")||j.includes("d.staff"));a.ok(j.includes("marketDo('outgoing-cancel'"));a.ok(css.includes('.medical-staff-card[data-staff=surgeon]'));a.ok(css.includes('.my-transfer-card[data-mode=loan]'));console.log('PASS compact training, medical staff tiers and outgoing market UI');
+a.ok(!j.slice(j.indexOf('function careerTraining()'),j.indexOf('function openSharedPlayer(')).includes('Магазин тренировок →'));a.ok(j.includes('function doctorState(')&&j.includes('development?.staff'));a.ok(j.includes("marketDo('outgoing-cancel'"));a.ok(css.includes('.medical-staff-card[data-staff=surgeon]'));a.ok(css.includes('.my-transfer-card[data-mode=loan]'));console.log('PASS compact training, medical staff tiers and outgoing market UI');
 
 
 const admSource=fs.readFileSync('public/assets/admin.js','utf8');a.ok(j.includes("['Турниры','trophy'"));a.ok(j.includes('function khCupPanel()'));a.ok(j.includes("['1/8 финала','Четвертьфинал','Полуфинал','Финал']"));a.ok(j.includes('function tournamentTable('));a.ok(j.includes('selectedTournament=t.id'));a.ok(j.includes('kf-med-card-info'));a.ok(admSource.includes('raw.trainingPrices=Object.fromEntries'));a.ok(admSource.includes("entryFee:Number(v.get('entryFee'))"));a.ok(admSource.includes('winReward:Number'));a.ok(css.includes('.kh-group-grid'));console.log('PASS KH groups and playoff interface, dynamic tournaments, compact medical cards and admin price controls');
-a.match(j,/section\.append\(head, medicalStaffCards\(\), bonus/);
-a.match(j,/med\.append\(node\('h3','','Медперсонал'\),medicalStaffCards\(\)\)/);
+a.match(j,/section\.append\(head, medicalStaffCards\(\), title, list\)/);
+a.match(j,/scoutShop\(grid\);doctorShop\(grid\);/);a.ok(!j.match(/const groups=\[\['services'[^\n]+/)[0].includes("['medics'"));
 a.match(j,/title\.append\(injury\);return title/);
 a.match(fs.readFileSync('public/assets/update.js','utf8'),/showLogin\(url, link\)/);
 
@@ -273,7 +273,7 @@ a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes(
 
 a.ok(j.includes("'restored-fixture-label',academy?'Академия · 6–14 лет'"));
 
-a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);}"));
+a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);doctorShop(grid);}"));
 a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));
 
 a.ok(!j.includes('staffPager(')&&!j.includes('staffWindowPages('));
