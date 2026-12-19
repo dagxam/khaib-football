@@ -41,7 +41,10 @@ $w=$base;for($i=0;$i<30;$i++){
  if($i===1){$row=staff_profile($w,$id,'psychologist');staff_check($row['level']===2&&$row['xp']===8&&$row['attributes'][0]['value']>$projection['psychologist']['attributes'][0]['value'],'promotion raises role characteristics');}
 }
 $row=staff_profile($w,$id,'psychologist');
-staff_check($row['level']===10&&$row['xpNext']===null&&$row['xp']===0&&count($w['staffDevelopment'][$id]['psychologist']['recent'])<=8,'maximum level and bounded history');
+staff_check($row['level']===10&&$row['xpNext']===null&&$row['xp']===0&&count($w['staffDevelopment'][$id]['psychologist']['recent'])<=32,'maximum level and bounded history');
+$small=[];staff_check(kf_staff_dev_credit($small,10,'first',1),'accept first low-value award');
+for($i=0;$i<12;$i++)staff_check(kf_staff_dev_credit($small,10,'following:'.$i,1),'low-value work remains eligible');
+staff_check(!kf_staff_dev_credit($small,10,'first',1)&&!kf_staff_dev_credit($small,11,'first',1),'oldest low-value work cannot replay today or tomorrow');
 $serialized=json_decode(kf_world_payload($w),true,512,JSON_THROW_ON_ERROR);
 staff_check($serialized['staffDevelopment']===$w['staffDevelopment'],'persists in the existing world JSON row');
 $w['clubs'][$id]['coaches']['keeper']['enabled']=false;
@@ -91,6 +94,13 @@ foreach([[false,'coach-main'],[true,'coach-youth']] as [$youth,$role]){
   staff_check($fatigue($better)<$fatigue($w),'head coach reduces actual training load without changing cost');
  }
 }
+$w=$base;$w['clubs'][$id]['coaches']['main']['tier']='silver';
+$defaultStyle=kf_power($w,$id)-kf_power($w,$rival)>=0?'defense':'attack';
+$w['tactics'][$id]['style']=$defaultStyle;$better=staff_mature($w,$id,'coach-main');
+kf_staff_prepare($w,$id,false,$rival,'legacy-analysis-prep');kf_staff_prepare($better,$id,false,$rival,'legacy-analysis-prep');
+staff_check($w['tactics'][$id]['style']===$defaultStyle&&$better['tactics'][$id]['style']!==$defaultStyle,'old head coach unlocks real opponent analysis through development');
+$w=$base;kf_calendar_training($w,$id,true,'youth-saved-session');kf_use_youth_reserve($w);$saved=$w;kf_use_youth_reserve($w);
+staff_check(staff_profile($w,$id,'coach-youth')['xp']===6&&$w===$saved,'U19 reserve free session applies one successful work event');
 $w=$base;$better=staff_mature($base,$id,'coach-keeper');
 $keepers=array_values(array_filter(kf_roster($w,$id),static fn(array $p):bool=>$p['position']==='ВРТ'&&$p['skills']['keeping']+3<$p['potential']));
 usort($keepers,static fn(array $a,array $b):int=>$a['skills']['keeping']<=>$b['skills']['keeping']);

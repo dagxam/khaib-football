@@ -101,8 +101,8 @@ function kf_staff_dev_reset(array &$w,string $id,string $role): void {
  if(isset($w['staffDevelopment'][$id][$role]))unset($w['staffDevelopment'][$id][$role]);
 }
 function kf_staff_dev_credit(array &$record,int $day,string $event,int $xp): bool {
- // High water and a small daily budget bound storage. Stable server event IDs also
- // cover a repeated call shortly after the original day boundary.
+ // At most 16 nonzero awards can fit in a day. Keep enough hashes for all
+ // awards from today and yesterday even when many one-point events occur.
  $last=(int)($record['day']??-1);$total=(int)($record['total']??0);
  $event=substr(hash('sha256',$event),0,16);
  if($day<$last||$xp<=0||$total>=max(KF_STAFF_DEV_LEVELS)||in_array($event,$record['recent']??[],true))return false;
@@ -110,7 +110,7 @@ function kf_staff_dev_credit(array &$record,int $day,string $event,int $xp): boo
  $earned=min($xp,KF_STAFF_DEV_DAILY-$taken,max(KF_STAFF_DEV_LEVELS)-$total);
  if($earned<=0)return false;
  $recent=$record['recent']??[];$recent[]=$event;
- $record=['total'=>$total+$earned,'day'=>$day,'daily'=>$taken+$earned,'recent'=>array_slice($recent,-8)];
+ $record=['total'=>$total+$earned,'day'=>$day,'daily'=>$taken+$earned,'recent'=>array_slice($recent,-32)];
  return true;
 }
 function kf_staff_dev_work(array &$w,string $id,string $role,string $event,int $xp): bool {

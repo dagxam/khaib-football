@@ -957,8 +957,10 @@ function kf_use_youth_reserve(array &$w): void {
   $level=kf_coach_catalog('youth')[$coach['tier']]['level']??0;if(!$level)continue;
   $ps=array_filter(kf_youth_roster($w,$id),fn($p)=>!kf_injured($w,$id,$p['id']));
   if(count($ps)<11||array_sum(array_map(fn($p)=>kf_fatigue($w,$p['id']),$ps))>20*count($ps))continue;
-  kf_training($w,$id,['youth'=>true,'scope'=>'team','skill'=>'session','payment'=>'free'],$level);
+  $boost=kf_staff_dev_bonuses($w,$id,'coach-youth');
+  kf_training($w,$id,['youth'=>true,'scope'=>'team','skill'=>'session','payment'=>'free'],$level,$boost);
   $w['clubs'][$id]['coaches']['youth']['reserveDay']=$day;
+  kf_staff_dev_work($w,$id,'coach-youth','reserve-session:'.$day,6);
   $w['clubs'][$id]['coaches']['youth']['report']=['team'=>'youth','day'=>$day,'training'=>true];
  }
 }

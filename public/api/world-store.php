@@ -981,7 +981,13 @@ function kf_staff_prepare(array &$w,string $id,bool $youth,?string $opponent,str
   $order=array_keys($score);usort($order,fn($a,$b)=>$score[$b]<=>$score[$a]?:strcmp($a,$b));$ranked[$role]=$order;
  }
  foreach($roles as $role)foreach($ranked[$role] as $pid)if(!in_array($pid,$line,true)){$line[]=$pid;break;}
- $cfg=$w[$youth?'youthTactics':'tactics'][$id]??[];$style=$cfg['style']??'balanced';$press=$cfg['press']??'normal';$tempo=$cfg['tempo']??'normal';if($level>=3){$style='balanced';if($opponent!==null&&!$youth){$delta=kf_power($w,$id)-kf_power($w,$opponent);$margin=max(4,8-(($skills['analysis']??60)-40)*.07);$style=$delta>$margin?'attack':($delta<-$margin?'defense':'balanced');}$press=$avg>35?'low':($level===4&&$avg<15?'high':'normal');$tempo=$avg>40?'slow':'normal';}
+ $cfg=$w[$youth?'youthTactics':'tactics'][$id]??[];$style=$cfg['style']??'balanced';$press=$cfg['press']??'normal';$tempo=$cfg['tempo']??'normal';
+ if($level>=3){$style='balanced';$press=$avg>35?'low':($level===4&&$avg<15?'high':'normal');$tempo=$avg>40?'slow':'normal';}
+ // Older low-tier head coaches unlock opponent analysis only after developing the new skill.
+ if($opponent!==null&&!$youth&&($level>=3||($development['analysis']??0)>=8)){
+  $delta=kf_power($w,$id)-kf_power($w,$opponent);$margin=max(4,8-($skills['analysis']-40)*.07);
+  $style=$delta>$margin?'attack':($delta<-$margin?'defense':'balanced');
+ }
  if($task==='attack')$style='attack';if($task==='defense')$style='defense';if($task==='fitness'){$press='low';$tempo='slow';}$plan=['youth'=>$youth,'lineup'=>$line,'formation'=>'4-4-2','style'=>$style,'press'=>$press,'tempo'=>$tempo];$locked=kf_tactics_locked($w,$id,$youth);if($locked){if(str_ends_with($key,'-prep'))kf_tactic_propose($w,$id,$youth,$plan,'ai');$style=$cfg['style']??'balanced';}else kf_set_tactics($w,$id,$plan);if($source==='ai'){if($trained)kf_auto_count($w,$id,$team);$w['autoCoaches'][$id]['last'][$team]=$key;return;}if($source==='coach')$record=&$w['clubs'][$id]['coaches'][$sport['slot']];else $record=&$w['clubs'][$id]['clubManager'];$record['last'][$team]=$key;$record['report']=['day'=>kf_clock($w),'team'=>$team,'training'=>$trained,'style'=>$style];unset($record);
  if($staffRole!==null&&(str_ends_with($key,'-prep')||str_ends_with($key,'-live')))kf_staff_dev_work($w,$id,$staffRole,'prepare:'.$team.':'.$key,6);
  kf_calendar_mail($w,$id,'staff-'.$key.'-'.$id.'-'.$team,$source==='coach'?'Тренер подготовил состав':'Менеджер подготовил состав',($youth?'U19':'Основа').' · тактика: '.(['balanced'=>'баланс','attack'=>'атака','defense'=>'защита'][$style]??$style).($trained?' · тренировка проведена':''));
