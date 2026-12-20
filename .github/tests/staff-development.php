@@ -35,14 +35,15 @@ $labels=[
  'coach-youth'=>['Техника','Тактическое обучение','Физическое развитие','Раскрытие потенциала','Подготовка резерва'],
  'academy-coach'=>['Обучение','Координация','Развитие таланта','Игровое мышление','Воспитание'],
  'coach-reserve'=>['Ротация резерва','Техника упражнений'],
- 'coach-keeper'=>['Работа над реакцией','Вратарская техника']
+ 'coach-keeper'=>['Реакция','Техника','Позиционирование','Игра на выходах','Распределение мяча']
 ];
 $before=$base;$projection=kf_staff_dev_public($base,$id);$guest=kf_staff_dev_public($base,null);
-staff_check(count($projection)===10&&$base===$before,'read-only projection of all ten roles without migration');
+staff_check(count($projection)===11&&$base===$before,'read-only projection of ten staff jobs and the president without migration');
 staff_check(count($projection['scout']['members'])===2,'individual projections for both hired scouts');
-foreach($projection as $role=>$row){
+foreach($labels as $role=>$names){
+ $row=$projection[$role];
  staff_check($row['hired']&&$row['active']&&$row['level']===1&&$row['xp']===0&&$row['xpNext']===24,'neutral initial role '.$role);
- staff_check(array_column($row['attributes'],'label')===$labels[$role],'exact ordered attributes for '.$role);
+ staff_check(array_column($row['attributes'],'label')===$names,'exact ordered attributes for '.$role);
  staff_check($row['preview']['attributes']===$row['attributes']&&$guest[$role]['attributes']===$row['attributes'],'match initial attributes in shop and guest previews for '.$role);
  staff_check(!array_filter(kf_staff_dev_bonuses($base,$id,$role)),'new hires have no unexplained gameplay bonus');
  staff_check(!$guest[$role]['hired']&&!isset($guest[$role]['members']),'guest receives preview, not private club information');
@@ -53,9 +54,10 @@ $book=kf_staff_scout_book($saved,$id,'elite');$first=array_key_first($book['memb
 $book['members'][$first]=['total'=>147,'day'=>10,'daily'=>7,'recent'=>['old-expedition']];$saved['staffScoutDevelopment'][$id]['elite']=$book;
 $before=$saved;$grown=kf_staff_dev_public($saved,$id);
 staff_check($saved===$before,'updated skill list does not rewrite existing experience');
-foreach($grown as $role=>$row){
+foreach($labels as $role=>$names){
+ $row=$grown[$role];
  staff_check($row['level']===5&&$row['xp']===27&&$row['xpNext']===40,'existing progression is preserved for '.$role);
- staff_check(array_column($row['attributes'],'label')===$labels[$role]&&$row['preview']===$projection[$role]['preview'],'veterans and previews show the same ordered names at distinct levels for '.$role);
+ staff_check(array_column($row['attributes'],'label')===$names&&$row['preview']===$projection[$role]['preview'],'veterans and previews show the same ordered names at distinct levels for '.$role);
  foreach($row['attributes'] as $i=>$rating){
   $start=$projection[$role]['attributes'][$i];
   staff_check($rating['key']===$start['key']&&$rating['max']===100&&$rating['value']>$start['value']&&$rating['value']<=100,'every attribute grows at promotion for '.$role);
@@ -70,7 +72,8 @@ $carry=[
  'psychologist'=>['motivation'=>'motivation','stress-resilience'=>'calm'],
  'coach-main'=>['fitness'=>'preparation','tactics'=>'analysis'],
  'coach-youth'=>['technique'=>'mentoring','tactical-training'=>'cohesion'],
- 'academy-coach'=>['training'=>'lessons','talent-development'=>'development']
+ 'academy-coach'=>['training'=>'lessons','talent-development'=>'development'],
+ 'coach-keeper'=>['reaction'=>'reaction','technique'=>'technique']
 ];
 foreach($carry as $role=>$aliases)foreach($aliases as $key=>$previous){
  [,$initial,$increase]=KF_STAFF_DEVELOPMENT[$role]['attributes'][$previous];
@@ -79,6 +82,55 @@ foreach($carry as $role=>$aliases)foreach($aliases as $key=>$previous){
   staff_check($values[$key]===min(100,$initial+$n*$increase),'preserved value at every level for '.$role.' '.$key);
  }
 }
+foreach(KF_STAFF_DEV_LEVELS as $n=>$xp)
+ staff_check(kf_staff_dev_mods('coach-keeper',$xp)===['extraGainChance'=>min(60,8*$n)],'keeper bonus is unchanged at level '.($n+1));
+
+$w=$base;
+$p=&$w['managers'][$uid];kf_xp_init($p);
+$p['xp']=330;$p['specialties']['president']['xp']=197;$p['specialties']['manager']['xp']=90;
+$p['skillAttributes']['president']=['infrastructure'=>12,'finance'=>25,'strategy'=>31,'leadership'=>44,'commercial'=>16,'reputation'=>38];
+$p['skillAttributes']['manager']['reputation']=82;
+$p['login']='private-president-fixture';unset($p);
+$before=$w;
+$store=kf_public($w,$uid)['store'];$president=$store['staffDevelopment']['president'];
+$presidentLabels=['finance'=>'Финансы','infrastructure'=>'Инфраструктура','commercial'=>'Коммерция','leadership'=>'Управление','reputation'=>'Репутация'];
+staff_check($store['president']&&$president['hired']&&$president['human']&&!$president['active']&&
+ $president['level']===2&&$president['xp']===97&&$president['xpNext']===100&&$president['maxLevel']===null,'public game state shows the president and their actual specialty XP');
+staff_check(array_column($president['attributes'],'label','key')===$presidentLabels&&
+ array_column($president['attributes'],'value','key')===['finance'=>25,'infrastructure'=>12,'commercial'=>16,'leadership'=>44,'reputation'=>38]&&
+ $president['effects']===[]&&!isset($president['preview'])&&!isset($president['members'])&&
+ !isset($president['uid'])&&!isset($president['login']),'exact ordered president ratings, no fictitious hire, private account data or new benefits');
+staff_check($before===$w&&$w['managers'][$uid]['skillAttributes']['president']['strategy']===31,'read-only public state retains the older strategy rating and investment');
+$vacant=kf_store_public($w,null)['staffDevelopment']['president'];
+staff_check(!$vacant['hired']&&!$vacant['human']&&!$vacant['active']&&$vacant['xp']===0&&$vacant['attributes']===[],'guest cannot see the club president or their XP');
+
+$team=$w;kf_manager_ensure($team,'team-coach');$team['employees'][$id]['coach']=['uid'=>'team-coach','role'=>'coach','salaryKC'=>75,'target'=>8];
+$teamStore=kf_store_public($team,'team-coach');
+staff_check(!$teamStore['president']&&$teamStore['staffDevelopment']['president']===$president,'own-club staff may see skills without gaining presidential privileges');
+$other=$w;kf_claim($other,'other-club',$rival,'manager');
+staff_check(kf_store_public($other,'other-club')['staffDevelopment']['president']===$vacant,'a viewer in another club cannot see this president');
+$pending=$w;unset($pending['clubs'][$id]['president']);
+staff_check(staff_profile($pending,$id,'president')===$vacant,'a legacy career label alone cannot occupy the president position');
+foreach(['retired','bankrupt','bankOwned'] as $inactive){
+ $closed=$w;$closed['clubs'][$id][$inactive]=true;
+ staff_check(staff_profile($closed,$id,'president')===$vacant,'inactive club has no active presidential profile: '.$inactive);
+}
+
+$funds=kf_balance($w,$id);$contract=$w['managers'][$uid]['contract'];
+staff_check(kf_president_income($w,$id,1000)===1020&&!kf_staff_dev_work($w,$id,'president','no-duplicate-npc-xp',10),
+ 'old president income is stable and NPC activity cannot award presidential XP');
+$p=&$w['managers'][$uid];$spent=kf_xp_spent($p);$available=kf_xp_available($p);
+kf_specialty_award($p,'president',7);
+kf_xp_spend($p,['role'=>'president','skill'=>'leadership','amount'=>3,'expected'=>44]);
+staff_check(kf_xp_spent($p)===$spent+3&&kf_xp_available($p)===$available+4&&$p['skillAttributes']['president']['strategy']===31,
+ 'existing XP accounting and purchase path keep the older strategy investment');
+unset($p);
+$promoted=kf_store_public($w,$uid)['staffDevelopment']['president'];
+staff_check($promoted['level']===3&&$promoted['xp']===4&&array_column($promoted['attributes'],'value','key')['leadership']===47&&
+ kf_president_income($w,$id,1000)===1040&&$w['managers'][$uid]['contract']===$contract&&kf_balance($w,$id)===$funds,
+ 'career award and spending update the displayed skill and old level bonus without touching club funds or contracts');
+echo "PASS five keeper ratings and unchanged training bonus, real president skills, career XP and privacy\n";
+
 $w=$base;for($i=0;$i<30;$i++){
  $w['calendar']['day']=3+$i;
  $work=kf_staff_dev_work($w,$id,'psychologist','test:'.$i,16);
