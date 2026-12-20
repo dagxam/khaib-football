@@ -142,8 +142,8 @@ for(const [i,role] of roleOrder.entries()){
  if(i===7){
   const persons=byClass(panel,'kf-staff-member');
   assert.equal(persons.length,2);
-  assert.equal(persons[0].children[0].children[0].textContent,'Скаут 1');
-  assert.equal(persons[1].children[0].children[0].textContent,'Скаут 2');
+  assert.equal(byClass(persons[0],'player-national-text')[0].textContent,'Скаут 1');
+  assert.equal(byClass(persons[1],'player-national-text')[0].textContent,'Скаут 2');
   assert.equal(byClass(persons[1],'kf-staff-xp')[0].textContent,'0 / 90 XP');
  }
  if(i===9){result.body.children[0].click();assert.equal(opened.at(-1),'medical');}
@@ -325,37 +325,29 @@ rosterWorld.store.coaches={reserve:{profile:{name:'Резервный Трене
 rosterCtx.playerFlag=p=>{const f=node('span','player-national-flag scout-flag',p.country);f.dataset.country=p.country;return f;};
 rosterCtx.scoutCountry=code=>({RU:'Россия',PT:'Португалия',DE:'Германия',IT:'Италия',FR:'Франция',GB:'Великобритания'})[code]||code;
 const stub=(role,label=role)=>({role,label,hired:true,data:{hired:true},open:()=>{}});
-let r=rosterCtx.staffRow(stub('surgeon','Врач'));
-let f=byClass(r,'player-national-flag')[0];
-assert.equal(f.dataset.country,'RU');
-assert.match(f.attributes['aria-label'],/Страна клуба · страна сотрудника не задана: Россия/);
-r=rosterCtx.staffRow(stub('club-manager','Менеджер'));
-assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'PT');
-assert.match(r.attributes['aria-label'],/Луис Менеджер.+Страна профиля: Португалия/);
-r=rosterCtx.staffRow(stub('coach-main','Главный тренер'));
-assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'DE');
-r=rosterCtx.staffRow(stub('coach-reserve','Тренер резерва'));
-assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'IT');
-for(const row of [stub('coach-keeper','Тренер вратарей'),{...stub('coach-main','Главный тренер'),data:{human:true,attributes:[{}]}}]){
- r=rosterCtx.staffRow(row);
- assert.equal(byClass(r,'player-national-flag').length,0,'no flag inferred from the club or a former NPC');
- assert.match(r.attributes['aria-label'],/Страна не указана/);
+const supplied=(role,label,name,country)=>({...stub(role,label),data:{hired:true,identity:{name,country}}});
+const badgeOf=row=>byClass(row,'kf-staff-line-badge')[0].textContent;
+const headingOf=row=>byClass(row,'player-national-text')[0].textContent;
+const metaOf=row=>byClass(row,'kf-staff-line-meta')[0].textContent;
+const flagOf=row=>byClass(row,'player-national-flag')[0];
+let r=rosterCtx.staffRow(supplied('surgeon','Врач','Антуан Лефевр','FR'));
+assert.equal(flagOf(r).dataset.country,'FR');assert.equal(badgeOf(r),'АЛ');assert.equal(headingOf(r),'Антуан Лефевр');assert.equal(metaOf(r),'В · Врач');
+assert.match(flagOf(r).attributes['aria-label'],/Страна: Франция/);
+r=rosterCtx.staffRow(supplied('club-manager','Менеджер','Иван Бывший','RU'));
+assert.equal(flagOf(r).dataset.country,'PT');assert.equal(headingOf(r),'Луис Менеджер');assert.equal(badgeOf(r),'ЛМ');assert.match(metaOf(r),/^М · Менеджер/);
+r=rosterCtx.staffRow(stub('coach-main','Главный тренер'));assert.equal(flagOf(r).dataset.country,'DE');
+r=rosterCtx.staffRow(stub('coach-reserve','Тренер резерва'));assert.equal(flagOf(r).dataset.country,'IT');
+for(const row of [stub('coach-keeper','Тренер вратарей'),{...stub('coach-main','Главный тренер'),data:{human:true,attributes:[{}],identity:{name:'Неверный Профиль',country:'IT'}}}]){
+ r=rosterCtx.staffRow(row);assert.equal(flagOf(r),undefined);assert.match(r.attributes['aria-label'],/Страна не указана/);
 }
 rosterWorld.store.leadership.people[0].profile.country='OTHER';
-r=rosterCtx.staffRow(stub('club-manager','Менеджер'));
-assert.equal(byClass(r,'player-national-flag').length,0);
-assert.match(r.attributes['aria-label'],/Страна не указана/);
-r=rosterCtx.staffRow({...stub('surgeon','Врач'),hired:false});
-assert.equal(byClass(r,'player-national-flag').length,0,'vacancy has no country');
-r=rosterCtx.staffRow({...stub('scout','Скаут'),data:{country:'ZZ'}});
-assert.equal(byClass(r,'player-national-flag').length,0,'explicit unknown NPC country does not inherit the club flag');
-r=rosterCtx.staffRow({...stub('scout','Скаут'),data:{country:'GB'}});
-assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'GB','explicit NPC country has priority over the club flag');
-rosterWorld.clubs[0].country='ZZ';
-r=rosterCtx.staffRow(stub('academy-scout','Скаут академии'));
-assert.equal(byClass(r,'player-national-flag').length,0,'unknown ISO has no counterfeit flag');
-assert.match(r.attributes['aria-label'],/Страна не указана/);
-console.log('PASS saved human and candidate countries, explicit club fallback only for local NPCs, unknown and vacancy have no flags');
+r=rosterCtx.staffRow(supplied('club-manager','Менеджер','Неверный Профиль','IT'));
+assert.equal(flagOf(r),undefined);assert.equal(headingOf(r),'Луис Менеджер');assert.match(r.attributes['aria-label'],/Страна не указана/);
+r=rosterCtx.staffRow({...supplied('surgeon','Врач','Не Вакансия','FR'),hired:false});assert.equal(flagOf(r),undefined);assert.equal(headingOf(r),'Врач');assert.equal(badgeOf(r),'В');
+r=rosterCtx.staffRow(supplied('scout','Скаут №2','Гиорги Кобахидзе','GE'));assert.equal(flagOf(r).dataset.country,'GE');assert.equal(badgeOf(r),'ГК');assert.equal(metaOf(r),'С · Скаут №2');
+r=rosterCtx.staffRow({...stub('scout','Скаут'),data:{members:[{identity:{name:'Скаут Один',country:'GB'}},{identity:{name:'Скаут Два',country:'GE'}}]}});assert.equal(flagOf(r),undefined);assert.equal(headingOf(r),'Скаут');assert.doesNotMatch(r.attributes['aria-label'],/Страна не указана/);
+r=rosterCtx.staffRow(stub('academy-scout','Скаут академии'));assert.equal(flagOf(r),undefined);assert.match(r.attributes['aria-label'],/Страна не указана/);
+console.log('PASS individual NPC identities and initials, real human/candidate precedence, neutral groups/vacancies and legacy responses');
 
 (async()=>{
  const requests=[];
@@ -371,10 +363,10 @@ console.log('PASS saved human and candidate countries, explicit club fallback on
  requests[0].resolve(profile('DE'));
  await new Promise(setImmediate);
  assert.equal(byClass(currentRow,'player-national-flag')[0].dataset.country,'DE','own flag updates without restarting the list');
- assert.match(currentRow.attributes['aria-label'],/Тестовый Пользователь/);
+ assert.match(currentRow.attributes['aria-label'],/Тестовый Пользователь/);assert.equal(headingOf(currentRow),'Тестовый Пользователь');assert.equal(badgeOf(currentRow),'ТП');
  rosterWorld.mine='club-b';
  currentRow=own();
- assert.equal(byClass(currentRow,'player-national-flag').length,0,'old flag is not painted for a different club');
+ assert.equal(byClass(currentRow,'player-national-flag').length,0,'old flag is not painted for a different club');assert.equal(headingOf(currentRow),'Президент');assert.equal(badgeOf(currentRow),'П');
  rosterCtx.ourProfile();
  rosterCtx.session='session-b';
  currentRow=own();

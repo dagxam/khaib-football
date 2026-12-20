@@ -255,6 +255,18 @@ function kf_staff_dev_human_public(array $w,string $id,string $role): array {
  return ['level'=>1+intdiv($total,100),'maxLevel'=>null,'xp'=>$total%100,'xpNext'=>100,'attributes'=>$attributes,'effects'=>[],
   'work'=>$president?'Навыки повышаются за карьерный опыт в профиле президента.':'Развивается в своей карьерной специализации. Это характеристики живого сотрудника.'];
 }
+// Read-only identity for an occupied simulated appointment. Freeze the v1 country
+// pool/order and seed format: old saves, XP gains, season changes and reloads must
+// continue to yield the same person. All names come from the game's country pools.
+function kf_staff_npc_identity(array $w,string $club,string $role,array $profile=[],string $member=''): array {
+ static $countries=['RU','GE','AZ','AM','KZ','TR','DE','FR','ES','IT','PT','GB','NL','BE','SE','NO','FI','PL','CZ','HR','RS','GR','BR','AR','UY','CO','MX','US','NG','SN','MA','JP','KR','AU'];
+ $seed=implode('|',['staff-person-v1',$w['seed'],$club,$role,$member,$profile['id']??'']);
+ $country=is_string($profile['country']??null)?strtoupper(trim($profile['country'])):'';
+ if(kf_scout_region($country)===null)$country=$countries[kf_rand($seed.'|country',count($countries))];
+ $name=trim(implode(' ',array_filter([$profile['name']??'',$profile['surname']??''],static fn($v)=>is_string($v)&&trim($v)!=='')));
+ if($name==='')$name=kf_scout_name($country,kf_scout_region($country),$seed.'|name');
+ return ['name'=>$name,'country'=>$country];
+}
 function kf_staff_dev_public(array $w,?string $id): array {
  $out=[];
  foreach(KF_STAFF_DEVELOPMENT as $role=>$spec){
@@ -266,16 +278,25 @@ function kf_staff_dev_public(array $w,?string $id): array {
    $list=[];$ordinal=0;
    foreach(array_keys(kf_scout_tiers($w)) as $tier)foreach(kf_staff_scout_book($w,$id,$tier)['members'] as $key=>$r){
     $total=(int)($r['total']??0);
-    $list[]=$slot+kf_staff_dev_stats($role,$total)+['label'=>'Скаут №'.++$ordinal,'total'=>$total];
+    $list[]=$slot+kf_staff_dev_stats($role,$total)+['label'=>'Скаут №'.++$ordinal,'total'=>$total,
+     'identity'=>kf_staff_npc_identity($w,$id,$role,$r['profile']??[],$tier.':'.$key)];
    }
    if($list){
     $highest=max(array_column($list,'total'));
     $item=$slot+kf_staff_dev_stats($role,$highest)+['preview'=>$preview];
     foreach($list as &$entry)unset($entry['total']);unset($entry);$item['members']=$list;
+    // A group of scouts is not a single person. A one-member directory row is.
+    if(count($list)===1)$item['identity']=$list[0]['identity'];
    }
   }
   if($slot['legacyCount']>1)$item['effects'][]=['label'=>'Прежние назначения','text'=>$role==='surgeon'&&$slot['legacyCount']===3?'Сохранено мгновенное восстановление.':'Бонус прежнего состава сохранён.'];
   if($slot['human'])$item=$slot+kf_staff_dev_human_public($w,$id,$role)+['preview'=>$preview];
+  elseif($slot['hired']&&$role!=='scout'){
+   $club=$w['clubs'][$id];
+   $profile=$role==='club-manager'?($club['clubManager']['profile']??[]):
+    (str_starts_with($role,'coach-')?($club['coaches'][substr($role,6)]['profile']??[]):[]);
+   $item['identity']=kf_staff_npc_identity($w,$id,$role,$profile);
+  }
   $out[$role]=$item;
  }
  $slot=kf_staff_dev_slot($w,$id??'','president');

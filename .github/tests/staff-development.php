@@ -48,6 +48,36 @@ foreach($labels as $role=>$names){
  staff_check(!array_filter(kf_staff_dev_bonuses($base,$id,$role)),'new hires have no unexplained gameplay bonus');
  staff_check(!$guest[$role]['hired']&&!isset($guest[$role]['members']),'guest receives preview, not private club information');
 }
+// Identity is read-only presentation data; never export a made-up human or vacancy.
+$people=[];
+foreach(array_keys($labels) as $role){
+ $entry=$projection[$role];
+ $ids=$role==='scout'?array_column($entry['members'],'identity'):[$entry['identity']];
+ foreach($ids as $identity){
+  staff_check(kf_scout_region($identity['country'])!==null&&count(explode(' ',$identity['name']))>=2,'canonical country and personal name: '.$role);
+  $people[]=$identity;
+ }
+ staff_check(!isset($entry['preview']['identity'])&&!isset($guest[$role]['identity']),'no personal identity for vacancy/preview '.$role);
+}
+staff_check(count(array_unique(array_column($people,'country')))>1,'staff need not share one club nationality');
+staff_check(!isset($projection['president']['identity'])&&!isset($projection['scout']['identity']),'human president and multi-scout group are not fictional individuals');
+$variant=$base;$variant['season']+=5;$variant['staffDevelopment'][$id]['surgeon']['total']=147;$variant['clubs'][$id]['country']='PT';
+staff_check(kf_staff_dev_public($variant,$id)['surgeon']['identity']===$projection['surgeon']['identity'],'identity survives season, XP, club country and repeat reads');
+$variant['clubs'][$id]['coaches']['keeper']['profile']=['id'=>'saved-candidate','name'=>'Жан','surname'=>'Дюран','country'=>'FR'];
+staff_check(staff_profile($variant,$id,'coach-keeper')['identity']===['name'=>'Жан Дюран','country'=>'FR'],'saved name and country take priority');
+$variant['clubs'][$id]['coaches']['keeper']['profile']['country']='OTHER';
+$partial=staff_profile($variant,$id,'coach-keeper')['identity'];
+staff_check($partial['name']==='Жан Дюран'&&kf_scout_region($partial['country'])!==null,'preserve existing name when only country missing');
+$variant['clubs'][$id]['coaches']['keeper']['profile']=['id'=>'saved-candidate','country'=>'JP'];
+$seed=implode('|',['staff-person-v1',$variant['seed'],$id,'coach-keeper','','saved-candidate']).'|name';
+staff_check(staff_profile($variant,$id,'coach-keeper')['identity']===['name'=>kf_scout_name('JP','Asia',$seed),'country'=>'JP'],'use personal country-specific name for a known country');
+$variant['scoutStaff'][$id]=['basic'=>1,'elite'=>2];$reordered=staff_profile($variant,$id,'scout')['members'];
+$original=array_column($projection['scout']['members'],'identity');
+staff_check(count($reordered)===3&&array_slice(array_column($reordered,'identity'),-2)===$original&&$original[0]!==$original[1],'individual scouts keep distinct identities when roster ordinals change');
+$variant['scoutStaff'][$id]=['elite'=>1];$only=staff_profile($variant,$id,'scout');
+staff_check($only['identity']===$only['members'][0]['identity'],'directory and individual identify the same single scout');
+$variant['employees'][$id]['coach']=['uid'=>'12345','role'=>'coach'];
+staff_check(!isset(kf_staff_dev_public($variant,$id)['coach-main']['identity']),'human appointment does not inherit NPC identity');
 $saved=$base;
 foreach(array_keys($labels) as $role)if($role!=='scout')$saved['staffDevelopment'][$id][$role]=['total'=>147,'day'=>10,'daily'=>7,'recent'=>['old-work']];
 $book=kf_staff_scout_book($saved,$id,'elite');$first=array_key_first($book['members']);
