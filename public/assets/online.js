@@ -634,8 +634,7 @@ function staffRosterIdentity(e,data){
  else if(e.role.startsWith('coach-'))profile=store.coaches?.[e.role.slice(6)]?.profile||(colleague?.human===false?colleague.profile:null);
  const name=[profile?.name,profile?.surname].filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()).join(' ');
  if(human||!staffLocalClubRoles.has(e.role))return {name,country:staffRosterCountry(profile?.country),local:false};
- const country=staffRosterCountry(data?.country);
- if(country)return {name,country,local:false};
+ if(data?.country!=null)return {name,country:staffRosterCountry(data.country),local:false};
  // A local NPC has no citizenship record. This is the club flag, not the person's country.
  const homeCountry=staffRosterCountry(world.clubs?.find(c=>c.id===world.mine)?.country);
  return {name,country:homeCountry,local:!!homeCountry};
