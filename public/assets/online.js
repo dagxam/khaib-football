@@ -553,8 +553,9 @@ function staffDevelopmentPanel(role,data,preview=false){
  function record(d){
   const inner=node('div','kf-staff-development-record');
   inner.append(staffProgress(d));
+  const expanded=!d.human&&d.attributes?.length===5;
   if(d.attributes?.length){
-   const attrs=node('dl','kf-staff-attributes');
+   const attrs=node('dl','kf-staff-attributes'+(expanded?' is-expanded':''));
    for(const a of d.attributes){
     const row=node('div','kf-staff-attribute');row.dataset.attribute=a.key;
     row.append(node('dt','',a.label),node('dd','',a.value+' / '+a.max),staffMeter(a.value,a.max,'','skill'));
@@ -567,7 +568,8 @@ function staffDevelopmentPanel(role,data,preview=false){
    for(const item of d.effects){
     const row=node('div');row.append(node('dt','',item.label),node('dd','',item.text));effects.append(row);
    }
-   inner.append(node('strong','kf-staff-effects-title',preview||!d.hired?'Эффекты после найма':'Что дают навыки'),effects);
+   const effectsTitle=expanded?'Действующие бонусы':preview||!d.hired?'Эффекты после найма':'Что дают навыки';
+   inner.append(node('strong','kf-staff-effects-title',effectsTitle),effects);
   }
   if(d.work)inner.append(node('p','kf-staff-work-note',d.work));
   return inner;

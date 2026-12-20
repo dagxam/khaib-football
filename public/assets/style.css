@@ -4894,6 +4894,18 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-staff-development :is(dt,dd){margin:0;overflow-wrap:anywhere}
 .kf-staff-attribute>dd{font-variant-numeric:tabular-nums;color:var(--role-ink);font-weight:700;white-space:nowrap}
 .kf-staff-attribute .kf-staff-meter{grid-column:1/-1}
+.kf-staff-attributes.is-expanded{grid-template-columns:minmax(0,1fr);gap:4px}
+.kf-staff-attributes.is-expanded .kf-staff-attribute{
+ grid-template-columns:minmax(0,1fr) clamp(56px,22%,140px) max-content;align-items:center;
+ gap:4px 10px;padding:5px 8px;
+}
+.kf-staff-attributes.is-expanded .kf-staff-attribute>dd{grid-column:3;grid-row:1}
+.kf-staff-attributes.is-expanded .kf-staff-meter{grid-column:2;grid-row:1;height:4px}
+@media(max-width:420px){
+ .kf-staff-attributes.is-expanded .kf-staff-attribute{grid-template-columns:minmax(0,1fr) auto}
+ .kf-staff-attributes.is-expanded .kf-staff-attribute>dd{grid-column:2}
+ .kf-staff-attributes.is-expanded .kf-staff-meter{grid-column:1/-1;grid-row:2}
+}
 .kf-staff-effects-title{font-size:13px;color:var(--role-ink)}
 .kf-staff-effects>div{display:grid;gap:3px;padding-inline-start:8px;border-inline-start:2px solid var(--role-line)}
 .kf-staff-effects dt{font-weight:700}
