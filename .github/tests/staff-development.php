@@ -25,13 +25,59 @@ $base['medicalStaff'][$id]=[KF_DOCTOR];
 $base['scoutStaff'][$id]=['elite'=>2];
 kf_academy_init($base,$id);$base['academies'][$id]['staff']=['green'=>true,'scout'=>true];
 
-$before=$base;$projection=kf_staff_dev_public($base,$id);
+$labels=[
+ 'club-manager'=>['Переговоры','Покупка','Продажа','Контракты','Аналитика'],
+ 'scout'=>['Поиск','Скорость','Оценка','Потенциал','Связи'],
+ 'academy-scout'=>['Поиск талантов','Чутьё','Прогнозирование','Скорость отбора','Привлечение'],
+ 'surgeon'=>['Диагностика','Лечение','Реабилитация','Профилактика','Восстановление'],
+ 'psychologist'=>['Мотивация','Стрессоустойчивость','Уверенность','Сплочённость','Адаптация'],
+ 'coach-main'=>['Атака','Защита','Тактика','Физподготовка','Сыгранность'],
+ 'coach-youth'=>['Техника','Тактическое обучение','Физическое развитие','Раскрытие потенциала','Подготовка резерва'],
+ 'academy-coach'=>['Обучение','Координация','Развитие таланта','Игровое мышление','Воспитание'],
+ 'coach-reserve'=>['Ротация резерва','Техника упражнений'],
+ 'coach-keeper'=>['Работа над реакцией','Вратарская техника']
+];
+$before=$base;$projection=kf_staff_dev_public($base,$id);$guest=kf_staff_dev_public($base,null);
 staff_check(count($projection)===10&&$base===$before,'read-only projection of all ten roles without migration');
 staff_check(count($projection['scout']['members'])===2,'individual projections for both hired scouts');
 foreach($projection as $role=>$row){
- staff_check($row['hired']&&$row['active']&&$row['level']===1&&$row['xp']===0&&$row['xpNext']===24&&count($row['attributes'])===2,'neutral initial role '.$role);
+ staff_check($row['hired']&&$row['active']&&$row['level']===1&&$row['xp']===0&&$row['xpNext']===24,'neutral initial role '.$role);
+ staff_check(array_column($row['attributes'],'label')===$labels[$role],'exact ordered attributes for '.$role);
+ staff_check($row['preview']['attributes']===$row['attributes']&&$guest[$role]['attributes']===$row['attributes'],'match initial attributes in shop and guest previews for '.$role);
  staff_check(!array_filter(kf_staff_dev_bonuses($base,$id,$role)),'new hires have no unexplained gameplay bonus');
- staff_check(!kf_staff_dev_public($base,null)[$role]['hired'],'guest receives preview, not private club information');
+ staff_check(!$guest[$role]['hired']&&!isset($guest[$role]['members']),'guest receives preview, not private club information');
+}
+$saved=$base;
+foreach(array_keys($labels) as $role)if($role!=='scout')$saved['staffDevelopment'][$id][$role]=['total'=>147,'day'=>10,'daily'=>7,'recent'=>['old-work']];
+$book=kf_staff_scout_book($saved,$id,'elite');$first=array_key_first($book['members']);
+$book['members'][$first]=['total'=>147,'day'=>10,'daily'=>7,'recent'=>['old-expedition']];$saved['staffScoutDevelopment'][$id]['elite']=$book;
+$before=$saved;$grown=kf_staff_dev_public($saved,$id);
+staff_check($saved===$before,'updated skill list does not rewrite existing experience');
+foreach($grown as $role=>$row){
+ staff_check($row['level']===5&&$row['xp']===27&&$row['xpNext']===40,'existing progression is preserved for '.$role);
+ staff_check(array_column($row['attributes'],'label')===$labels[$role]&&$row['preview']===$projection[$role]['preview'],'veterans and previews show the same ordered names at distinct levels for '.$role);
+ foreach($row['attributes'] as $i=>$rating){
+  $start=$projection[$role]['attributes'][$i];
+  staff_check($rating['key']===$start['key']&&$rating['max']===100&&$rating['value']>$start['value']&&$rating['value']<=100,'every attribute grows at promotion for '.$role);
+ }
+}
+staff_check($grown['scout']['members'][0]['attributes']===$grown['scout']['attributes']&&$grown['scout']['members'][1]['attributes']===$projection['scout']['attributes'],'each scout has the same five labels and personal values');
+$carry=[
+ 'club-manager'=>['negotiation'=>'negotiation','analytics'=>'selection'],
+ 'scout'=>['network'=>'network','potential'=>'assessment'],
+ 'academy-scout'=>['intuition'=>'observation','talent-search'=>'talent'],
+ 'surgeon'=>['diagnosis'=>'diagnosis','rehabilitation'=>'rehabilitation'],
+ 'psychologist'=>['motivation'=>'motivation','stress-resilience'=>'calm'],
+ 'coach-main'=>['fitness'=>'preparation','tactics'=>'analysis'],
+ 'coach-youth'=>['technique'=>'mentoring','tactical-training'=>'cohesion'],
+ 'academy-coach'=>['training'=>'lessons','talent-development'=>'development']
+];
+foreach($carry as $role=>$aliases)foreach($aliases as $key=>$previous){
+ [,$initial,$increase]=KF_STAFF_DEVELOPMENT[$role]['attributes'][$previous];
+ foreach(KF_STAFF_DEV_LEVELS as $n=>$xp){
+  $values=array_column(kf_staff_dev_stats($role,$xp)['attributes'],'value','key');
+  staff_check($values[$key]===min(100,$initial+$n*$increase),'preserved value at every level for '.$role.' '.$key);
+ }
 }
 $w=$base;for($i=0;$i<30;$i++){
  $w['calendar']['day']=3+$i;
@@ -52,7 +98,9 @@ staff_check(!kf_staff_dev_work($w,$id,'coach-keeper','disabled',8)&&!array_filte
 $w['employees'][$id]['coach']=['uid'=>'coach-fixture'];
 $w['managers']['coach-fixture']=['skillAttributes'=>['coach'=>['tactics'=>59],'manager'=>['budget'=>91],'president'=>[]],'specialties'=>['coach'=>['xp'=>147]]];
 $public=staff_profile($w,$id,'coach-main');
-staff_check($public['human']&&$public['level']===2&&$public['attributes'][0]['value']===59&&!in_array('budget',array_column($public['attributes'],'key'),true),'human specialist shows only that career specialty');
+staff_check($public['human']&&$public['level']===2&&$public['xp']===47&&$public['attributes'][0]['value']===59&&
+ array_column($public['attributes'],'key')===kf_xp_keys('coach')&&array_column($public['preview']['attributes'],'label')===$labels['coach-main'],
+ 'human specialist retains career skills and XP, NPC candidate shows the five new skills');
 staff_check(!kf_staff_dev_work($w,$id,'coach-main','human',10),'no extra NPC growth for human roles');
 
 $w=$base;unset($w['clubs'][$id]['coaches']['main']);staff_check(!staff_profile($w,$id,'coach-main')['hired']&&!kf_staff_dev_work($w,$id,'coach-main','vacancy',8),'vacant position has only preview');

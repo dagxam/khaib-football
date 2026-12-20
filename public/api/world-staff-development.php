@@ -19,6 +19,66 @@ const KF_STAFF_DEVELOPMENT=[
  'academy-scout'=>['work'=>'Находит новых воспитанников для академии.', 'attributes'=>['observation'=>['Наблюдательность',52,3],'talent'=>['Распознавание таланта',55,2]]],
  'surgeon'=>['work'=>'Лечит новые травмы. Опыт не меняет срок уже начатого лечения.', 'attributes'=>['diagnosis'=>['Диагностика',54,3],'rehabilitation'=>['Реабилитация',53,2]]]
 ];
+// Presentation only: an existing skill key reuses its exact starting value
+// and growth. New skills grow with the same level, without changing bonuses.
+const KF_STAFF_DEV_CARD_ATTRIBUTES=[
+ 'club-manager'=>[
+  'negotiation'=>['Переговоры','negotiation'],
+  'purchase'=>['Покупка',53,2],
+  'sale'=>['Продажа',50,2],
+  'contracts'=>['Контракты',52,3],
+  'analytics'=>['Аналитика','selection']
+ ],
+ 'scout'=>[
+  'search'=>['Поиск',53,3],
+  'speed'=>['Скорость',50,3],
+  'assessment'=>['Оценка',52,2],
+  'potential'=>['Потенциал','assessment'],
+  'network'=>['Связи','network']
+ ],
+ 'academy-scout'=>[
+  'talent-search'=>['Поиск талантов','talent'],
+  'intuition'=>['Чутьё','observation'],
+  'forecasting'=>['Прогнозирование',53,2],
+  'selection-speed'=>['Скорость отбора',50,3],
+  'recruitment'=>['Привлечение',51,2]
+ ],
+ 'surgeon'=>[
+  'diagnosis'=>['Диагностика','diagnosis'],
+  'treatment'=>['Лечение',55,2],
+  'rehabilitation'=>['Реабилитация','rehabilitation'],
+  'prevention'=>['Профилактика',50,2],
+  'recovery'=>['Восстановление',52,3]
+ ],
+ 'psychologist'=>[
+  'motivation'=>['Мотивация','motivation'],
+  'stress-resilience'=>['Стрессоустойчивость','calm'],
+  'confidence'=>['Уверенность',50,3],
+  'cohesion'=>['Сплочённость',52,2],
+  'adaptation'=>['Адаптация',48,2]
+ ],
+ 'coach-main'=>[
+  'attack'=>['Атака',53,3],
+  'defence'=>['Защита',52,2],
+  'tactics'=>['Тактика','analysis'],
+  'fitness'=>['Физподготовка','preparation'],
+  'cohesion'=>['Сыгранность',50,2]
+ ],
+ 'coach-youth'=>[
+  'technique'=>['Техника','mentoring'],
+  'tactical-training'=>['Тактическое обучение','cohesion'],
+  'physical-development'=>['Физическое развитие',51,2],
+  'unlocking-potential'=>['Раскрытие потенциала',54,2],
+  'reserve-preparation'=>['Подготовка резерва',52,3]
+ ],
+ 'academy-coach'=>[
+  'training'=>['Обучение','lessons'],
+  'coordination'=>['Координация',50,2],
+  'talent-development'=>['Развитие таланта','development'],
+  'game-intelligence'=>['Игровое мышление',52,3],
+  'upbringing'=>['Воспитание',54,2]
+ ]
+];
 function kf_staff_dev_slot(array $w,string $id,string $role): array {
  $c=$w['clubs'][$id]??[];$staff=$w['academies'][$id]['staff']??[];$owned=($c['owner']??null)!==null&&!empty($w['clubs'][$id])&&empty($c['retired'])&&empty($c['bankrupt'])&&empty($c['bankOwned']);
  if(!$owned)return ['hired'=>false,'active'=>false,'human'=>false,'legacyCount'=>0];
@@ -46,7 +106,11 @@ function kf_staff_dev_level(int $xp): int {
 function kf_staff_dev_stats(string $role,int $total): array {
  $spec=KF_STAFF_DEVELOPMENT[$role];$total=max(0,min(max(KF_STAFF_DEV_LEVELS),$total));$level=kf_staff_dev_level($total);
  $floor=KF_STAFF_DEV_LEVELS[$level-1];$attributes=[];
- foreach($spec['attributes'] as $key=>[$label,$base,$gain])$attributes[]=['key'=>$key,'label'=>$label,'value'=>min(100,$base+($level-1)*$gain),'max'=>100];
+ foreach(KF_STAFF_DEV_CARD_ATTRIBUTES[$role]??$spec['attributes'] as $key=>$rating){
+  [$label,$base]=$rating;
+  if(is_string($base)){[,$base,$gain]=$spec['attributes'][$base];}else $gain=$rating[2];
+  $attributes[]=['key'=>$key,'label'=>$label,'value'=>min(100,$base+($level-1)*$gain),'max'=>100];
+ }
  return ['level'=>$level,'maxLevel'=>count(KF_STAFF_DEV_LEVELS),'xp'=>$total-$floor,'xpNext'=>isset(KF_STAFF_DEV_LEVELS[$level])?KF_STAFF_DEV_LEVELS[$level]-$floor:null,
   'attributes'=>$attributes,'effects'=>kf_staff_dev_effects($role,$total),'work'=>$spec['work']];
 }
