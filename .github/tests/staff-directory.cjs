@@ -230,7 +230,8 @@ rosterWorld.store={staffDevelopment:{
 const overviewView=(scope='main')=>rosterCtx.dashboard(node('main'),rosterWorld.development,scope).children[0];
 const fixtureRoster=JSON.stringify(rosterWorld.store.staffDevelopment);
 const personKeys=(host,team)=>rows(findGroup(host,team)).map(r=>r.dataset.staffEntry);
-const cardKeys=body=>rows(body).map(r=>r.dataset.staffEntry);
+const rosterRows=body=>body.children.filter(r=>r.dataset.staffEntry);
+const cardKeys=body=>rosterRows(body).map(r=>r.dataset.staffEntry);
 const overview=overviewView();
 assert.equal(overview.dataset.staffTeam,'main');
 assert.deepEqual(cardKeys(overview),['president','club-manager','coach-main','surgeon','psychologist']);
@@ -241,7 +242,7 @@ assert.equal(youthView.dataset.staffTeam,'youth');
 assert.deepEqual(cardKeys(youthView),['coach-youth','scout:0','scout:1']);
 assert.equal(byClass(youthView,'kf-team-staff-pager').length,0);
 assert.deepEqual(cardKeys(overviewView('academy')),['academy-coach','academy-scout']);
-rows(overview)[2].click();
+rosterRows(overview)[2].click();
 assert.equal(opened.at(-1).title,'Главный тренер');
 assert.equal(opened.at(-1).options.data,rosterWorld.store.staffDevelopment['coach-main']);
 
@@ -256,7 +257,7 @@ assert.equal(byClass(fullWorkspace,'kf-team-staff-pager').length,3);
 assert.equal(JSON.stringify(rosterWorld.store.staffDevelopment),fixtureRoster);
 rosterWorld.store.staffDevelopment['club-manager'].hired=false;
 assert.deepEqual(cardKeys(overviewView()),['president','coach-main','surgeon','psychologist']);
-assert.ok(rows(overviewView()).every(r=>r.dataset.employment==='hired'));
+assert.ok(rosterRows(overviewView()).every(r=>r.dataset.employment==='hired'));
 
 const scouts=Array.from({length:100},(_,i)=>member('Скаут №'+(i+1),i%50));
 rosterWorld.scoutNetwork.slots.staff=100;rosterWorld.store.staffDevelopment.scout.members=scouts;
@@ -266,7 +267,7 @@ assert.equal(manyKeys[0],'coach-youth');
 assert.equal(manyKeys.at(-1),'scout:99');
 assert.equal(new Set(manyKeys).size,101);
 assert.equal(byClass(many,'kf-team-staff-pager').length,0);
-rows(many).at(-1).click();
+rosterRows(many).at(-1).click();
 assert.equal(opened.at(-1).title,'Скаут №100');
 assert.equal(opened.at(-1).options.data,scouts[99]);
 
@@ -275,8 +276,8 @@ rosterWorld.store.staffDevelopment['academy-coach'].hired=false;
 rosterWorld.store.staffDevelopment['academy-scout'].hired=false;
 const academyView=overviewView('academy');
 assert.deepEqual(cardKeys(academyView),['academy-coach','academy-scout']);
-assert.ok(rows(academyView).every(r=>r.dataset.employment==='vacant'));
-assert.match(rows(academyView)[0].attributes['aria-label'],/555 КС · Открыть магазин персонала/);
-rows(academyView)[0].click();assert.equal(opened.at(-1),'shop');
+assert.ok(rosterRows(academyView).every(r=>r.dataset.employment==='vacant'));
+assert.match(rosterRows(academyView)[0].attributes['aria-label'],/555 КС · Открыть магазин персонала/);
+rosterRows(academyView)[0].click();assert.equal(opened.at(-1),'shop');
 assert.ok(!cardKeys(overviewView()).includes('academy-coach'));
 console.log('PASS selected squad only, all 100 individual scouts, academy offers, unchanged full staff management; no dashboard paging');
