@@ -202,7 +202,7 @@ console.log('PASS real dashboard appointments, separate scouts, legacy fallbacks
 
 rosterWorld.academy={staff:{},prices:{green:555,scout:355},canHire:true};
 const assignments=scope=>Array.from(rosterCtx.assignments(rosterWorld.development,scope));
-assert.deepEqual(assignments('all'),[]);
+assert.deepEqual(assignments('main'),[]);
 assert.deepEqual(assignments('youth'),[]);
 const available=assignments('academy');
 assert.deepEqual(available.map(e=>[e.role,e.hired,e.offer.price]),[['academy-coach',false,555],['academy-scout',false,355]]);
@@ -227,19 +227,22 @@ rosterWorld.store={staffDevelopment:{
  scout:{...member('Скаут',10),members:[member('Скаут №1',10),member('Скаут №2',0)]},
  'academy-coach':member('Тренер академии',9),'academy-scout':member('Скаут академии',11)
 }};
-const overviewView=(scope='all')=>{
- const panel=rosterCtx.dashboard(node('main'),rosterWorld.development,scope);
- setSize(1100,600);
- return panel.children[0];
-};
+const overviewView=(scope='main')=>rosterCtx.dashboard(node('main'),rosterWorld.development,scope).children[0];
 const fixtureRoster=JSON.stringify(rosterWorld.store.staffDevelopment);
 const personKeys=(host,team)=>rows(findGroup(host,team)).map(r=>r.dataset.staffEntry);
+const rosterRows=body=>body.children.filter(r=>r.dataset.staffEntry);
+const cardKeys=body=>rosterRows(body).map(r=>r.dataset.staffEntry);
 const overview=overviewView();
-assert.deepEqual(personKeys(overview,'main'),['president','club-manager','coach-main']);
+assert.equal(overview.dataset.staffTeam,'main');
+assert.deepEqual(cardKeys(overview),['president','club-manager','coach-main','surgeon','psychologist']);
 assert.equal(byClass(overview,'kf-team-staff-common').length,0);
-assert.deepEqual(personKeys(overview,'youth'),['coach-youth','scout:0','scout:1']);
-assert.deepEqual(personKeys(overview,'academy'),['academy-coach','academy-scout']);
-rows(findGroup(overview,'main'))[2].click();
+assert.equal(byClass(overview,'kf-team-staff-pager').length,0);
+const youthView=overviewView('youth');
+assert.equal(youthView.dataset.staffTeam,'youth');
+assert.deepEqual(cardKeys(youthView),['coach-youth','scout:0','scout:1']);
+assert.equal(byClass(youthView,'kf-team-staff-pager').length,0);
+assert.deepEqual(cardKeys(overviewView('academy')),['academy-coach','academy-scout']);
+rosterRows(overview)[2].click();
 assert.equal(opened.at(-1).title,'Главный тренер');
 assert.equal(opened.at(-1).options.data,rosterWorld.store.staffDevelopment['coach-main']);
 
@@ -250,10 +253,31 @@ assert.deepEqual(personKeys(fullWorkspace.children[3],'main'),['coach-main','coa
 assert.deepEqual(personKeys(fullWorkspace.children[3],'youth'),['coach-youth','scout']);
 assert.deepEqual(personKeys(fullWorkspace.children[3],'academy'),['academy-coach','academy-scout']);
 assert.equal(byClass(fullWorkspace,'kf-team-staff-common').length,1);
+assert.equal(byClass(fullWorkspace,'kf-team-staff-pager').length,3);
 assert.equal(JSON.stringify(rosterWorld.store.staffDevelopment),fixtureRoster);
 rosterWorld.store.staffDevelopment['club-manager'].hired=false;
-assert.deepEqual(personKeys(overviewView(),'main'),['president','coach-main']);
-assert.ok(rows(findGroup(overviewView(),'main')).every(r=>r.dataset.employment==='hired'));
-assert.deepEqual(personKeys(overviewView('youth'),'youth'),['coach-youth','scout:0','scout:1']);
-assert.deepEqual(personKeys(overviewView('academy'),'academy'),['academy-coach','academy-scout']);
-console.log('PASS overview shows only named first-team appointments in order, while the full staff catalog and other teams stay unchanged');
+assert.deepEqual(cardKeys(overviewView()),['president','coach-main','surgeon','psychologist']);
+assert.ok(rosterRows(overviewView()).every(r=>r.dataset.employment==='hired'));
+
+const scouts=Array.from({length:100},(_,i)=>member('Скаут №'+(i+1),i%50));
+rosterWorld.scoutNetwork.slots.staff=100;rosterWorld.store.staffDevelopment.scout.members=scouts;
+const many=overviewView('youth'),manyKeys=cardKeys(many);
+assert.equal(manyKeys.length,101);
+assert.equal(manyKeys[0],'coach-youth');
+assert.equal(manyKeys.at(-1),'scout:99');
+assert.equal(new Set(manyKeys).size,101);
+assert.equal(byClass(many,'kf-team-staff-pager').length,0);
+rosterRows(many).at(-1).click();
+assert.equal(opened.at(-1).title,'Скаут №100');
+assert.equal(opened.at(-1).options.data,scouts[99]);
+
+rosterWorld.academy.staff={};rosterWorld.academy.canHire=true;
+rosterWorld.store.staffDevelopment['academy-coach'].hired=false;
+rosterWorld.store.staffDevelopment['academy-scout'].hired=false;
+const academyView=overviewView('academy');
+assert.deepEqual(cardKeys(academyView),['academy-coach','academy-scout']);
+assert.ok(rosterRows(academyView).every(r=>r.dataset.employment==='vacant'));
+assert.match(rosterRows(academyView)[0].attributes['aria-label'],/555 КС · Открыть магазин персонала/);
+rosterRows(academyView)[0].click();assert.equal(opened.at(-1),'shop');
+assert.ok(!cardKeys(overviewView()).includes('academy-coach'));
+console.log('PASS selected squad only, all 100 individual scouts, academy offers, unchanged full staff management; no dashboard paging');

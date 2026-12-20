@@ -314,11 +314,27 @@ console.log('PASS responsive personnel window and content sizing');
  }
  const widget=j.slice(j.indexOf('function dashboardStaffAssignments('),j.indexOf('function staffDetails('));
  a.match(widget,/staffDetails\(e.label,null,\{role:e.role,data:e.data\}\)/);
- a.doesNotMatch(widget,/staffTabBar/);
+ a.doesNotMatch(widget,/staffTabBar|staffTeamLists|staffTeamCursor/);
  a.match(widget,/if\(scope==='academy'&&world\.mine&&world\.academy\)\{\s+for\(const offer of academyStaffOffers\(world\.academy\)\)/);
  a.match(css,/\.kf-staff-teams\.kf-ac-staff[^}]+overflow:clip/s);
- a.ok(j.includes("dashboardStaff(grid,d,dashboardYouth?'youth':'all')")&&j.includes("dashboardStaff(grid,world.development,'academy')"));
- console.log('PASS no-scroll academy-style staff groups with their own team pages and shared characteristics');
+ a.match(css,/\.kf-dashboard-staff-grid\s*\{[^}]+overflow:visible/s);
+ a.ok(j.includes("dashboardStaff(grid,d,dashboardYouth?'youth':'main')")&&j.includes("dashboardStaff(grid,world.development,'academy')"));
+ console.log('PASS full directory pagination and unpaged academy-style dashboard roster');
+}
+
+{
+ const source=j.slice(j.indexOf('function fitDashboardGrid('),j.indexOf('function setupDashboardFit('));
+ for(const [wide,innerHeight,minPanelHeight,willFlow] of [[true,80,110,false],[true,260,110,true],[false,260,370,false],[false,780,370,true]]){
+  const added=[];
+  const panel={matches:()=>true,clientHeight:minPanelHeight,firstElementChild:{getBoundingClientRect:()=>({height:innerHeight})},classList:{add(){},remove(){}}};
+  const grid={isConnected:true,style:{removeProperty(){}},querySelectorAll:()=>[panel],closest:()=>null,getBoundingClientRect:()=>({top:150}),classList:{remove(){},add:key=>added.push(key)}};
+  const fit=Function('CSS','document','window','matchMedia','resetDashboardPanel','fitDashboardPanel','dashboardPages','dashboardPage','getComputedStyle',source+';return fitDashboardGrid')(
+   {supports:()=>true},{querySelector:()=>null},{scrollY:0},()=>({matches:wide}),()=>{},()=>true,()=>{},0,()=>({paddingTop:'7px',paddingBottom:'7px'}));
+  fit(grid);
+  a.equal(added.includes('dashboard-staff-page-flow'),willFlow);
+ }
+ a.match(css,/dashboard-staff-page-flow\{height:auto!important\}/);
+ console.log('PASS long staff roster extends the page instead of adding an internal scroll');
 }
 
 {

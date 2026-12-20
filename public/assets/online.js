@@ -406,14 +406,22 @@ function fitDashboardGrid(grid){
  if(!grid.isConnected)return;
  const panels=[...grid.querySelectorAll(':scope > .restored-panel')];
  if(grid.previousElementSibling?.matches('.kf-dash-pages'))grid.previousElementSibling.remove();
- grid.classList.remove('dashboard-flow-layout','kf-paged');grid.style.removeProperty('height');
+ grid.classList.remove('dashboard-flow-layout','dashboard-staff-page-flow','kf-paged');grid.style.removeProperty('height');
  for(const panel of panels){panel.classList.remove('kf-off-page');resetDashboardPanel(panel);}
  if(!CSS.supports('zoom','1')){grid.classList.add('dashboard-flow-layout');return;}
  const main=grid.closest('.online-main'),footer=document.querySelector('.online-footer');
  const bottom=(footer?.getBoundingClientRect().height||0)+(main?parseFloat(getComputedStyle(main).paddingBottom)||0:0)+8;
  const size=()=>{const offset=Math.ceil(grid.getBoundingClientRect().top+window.scrollY+bottom);grid.style.height='calc(100dvh - '+offset+'px)';};
+ const fitStaffPage=panel=>{
+  if(!panel?.matches?.('.kf-dashboard-staff-panel')||panel.clientHeight<=0)return;
+  const inner=panel.firstElementChild,css=getComputedStyle(panel);
+  const height=inner.getBoundingClientRect().height+(parseFloat(css.paddingTop)||0)+(parseFloat(css.paddingBottom)||0);
+  // Long staffed rosters grow the page, not a nested scrollbar or another set of controls.
+  if(height>panel.clientHeight+1)grid.classList.add('dashboard-staff-page-flow');
+ };
  size();
  if(matchMedia('(min-width:1101px)').matches){
+  fitStaffPage(panels.find(p=>p.matches?.('.kf-dashboard-staff-panel')));
   // A single oversized card must never replace the desktop dashboard.
   for(const panel of panels){
    if(!fitDashboardPanel(panel))panel.classList.add('dashboard-fit-overflow');
@@ -424,6 +432,7 @@ function fitDashboardGrid(grid){
  for(const p of panels)resetDashboardPanel(p);
  dashboardPages(grid,panels);size();
  const p=panels[dashboardPage];
+ fitStaffPage(p);
  if(!fitDashboardPanel(p))p.classList.add('dashboard-fit-overflow');
 }
 function setupDashboardFit(grid){for(const old of dashboardFitPanels)if(!old.isConnected)dashboardFitPanels.delete(old);for(const panel of grid.querySelectorAll(':scope > .restored-panel')){if(panel.firstElementChild?.classList.contains('restored-panel-content'))continue;const inner=node('div','restored-panel-content');inner.append(...panel.childNodes);panel.append(inner);}dashboardFitPanels.add(grid);fitDashboardGrid(grid);if(document.fonts?.ready)document.fonts.ready.then(()=>{if(grid.isConnected)fitDashboardGrid(grid);});}
@@ -499,15 +508,17 @@ function dashboardStaffAssignments(d,scope){
    entries.push({role,label,hired:false,offer,open:openStaffShop});
   }
  }
- return entries;
+ const roles=scope==='main'?['president','club-manager','coach-main','surgeon','psychologist']:staffTeamSpecs.find(team=>team.key===scope)?.roles||[];
+ return roles.flatMap(role=>entries.filter(e=>e.role===role));
 }
-function dashboardStaff(grid,d,scope='all'){
+function dashboardStaff(grid,d,scope='main'){
  const title=scope==='youth'?'Персонал молодёжки U19':scope==='academy'?'Персонал академии':'Персонал клуба';
- const staff=dashboardPanel(grid,title,scope==='academy'?'shield-halved':'users','restored-medical',scope==='academy'?openStaffShop:()=>navigateClub('staff'));
+ const staff=dashboardPanel(grid,title,scope==='academy'?'shield-halved':'users','restored-medical kf-dashboard-staff-panel',scope==='academy'?openStaffShop:()=>navigateClub('staff'));
  const link=staff.querySelector('.restored-panel-head button');link?.setAttribute('aria-label',scope==='academy'?'Магазин персонала':'Управление персоналом клуба');
- const body=node('div','dashboard-staff-body');staff.append(body);
- const render=staffTeamLists(body,{scope,overview:scope==='all',state:staffTeamCursor('dashboard-'+scope)});
- render(dashboardStaffAssignments(d,scope));
+ const body=node('div','dashboard-staff-body kf-dashboard-staff-grid');body.dataset.staffTeam=scope;staff.append(body);
+ const entries=dashboardStaffAssignments(d,scope);
+ for(const entry of entries)body.append(staffAcademyRow(entry));
+ if(!entries.length)body.append(node('p','kf-dashboard-staff-empty','Нет назначенных специалистов.'));
  return staff;
 }
 function staffDetails(title,card,development=null){
@@ -615,10 +626,9 @@ function staffAcademyRow(e,detail=false){
  else if(grade)end.append(staffGradeBadge(e.tier));
  b.append(identity,end);return b;
 }
-function staffTeamLists(host,{scope='all',state={},detail=false,overview=false}={}){
+function staffTeamLists(host,{scope='all',state={},detail=false}={}){
  host.classList.add('kf-ac-staff','kf-staff-teams');
- const teams=staffTeamSpecs.filter(team=>scope==='all'||team.key===scope)
-  .map(team=>overview&&team.key==='main'?{...team,roles:['president','club-manager','coach-main']}:team);
+ const teams=staffTeamSpecs.filter(team=>scope==='all'||team.key===scope);
  let layout,width=300,height=teams.length===1?128:220,empty='Нет назначенных специалистов.';
  const groups=teams.map(team=>{
   const section=node('section','kf-team-staff-group'),header=node('div','kf-team-staff-heading'),title=node('h4','',team.label),list=node('div','kf-team-staff-list');
@@ -653,7 +663,7 @@ function staffTeamLists(host,{scope='all',state={},detail=false,overview=false}=
   prev.disabled=page===0;next.disabled=page===pages-1;prev.hidden=next.hidden=pages<=1;
  }
  function redraw(){
-  layout=staffTeamLayout(width,height,groups.map(g=>({count:g.entries.length,common:!overview&&g.entries.some(e=>staffCommonRoles.has(e.role))})),detail);
+  layout=staffTeamLayout(width,height,groups.map(g=>({count:g.entries.length,common:g.entries.some(e=>staffCommonRoles.has(e.role))})),detail);
   host.style.setProperty('--kf-team-staff-columns',String(layout.columns));
   host.style.setProperty('--kf-team-staff-row',layout.line+'px');
   host.style.setProperty('--kf-team-staff-head',layout.heading+'px');
@@ -1603,7 +1613,7 @@ function academyDashboard(grid,own,a){
  }
  dev.append(node('small','muted',a.graduates.length?'Ждут места в U19 · '+a.graduates.length:'В 15 лет воспитанники переходят в U19.'));
 }
-function restoredClubHome(target=content){const academy=['academy','academy-match'].includes(tab)&&!!world.academy,own=club(world.mine),d=world.development,bar=node('div','restored-team-switch');const sw=node('div','restored-team-tabs');sw.setAttribute('role','group');sw.setAttribute('aria-label','Выбор состава');for(const [label,y] of [['Основной',false],['Молодёжный U19',true]]){const b=button(label,()=>{dashboardYouth=y;dashboardResults=false;navigateClub('home',y);},academy||dashboardYouth!==y);b.setAttribute('aria-pressed',String(!academy&&dashboardYouth===y));sw.append(b);}const ab=button('Академия',()=>navigateClub('academy',false),!academy);ab.setAttribute('aria-pressed',String(academy));sw.append(ab);const notices=node('div','restored-team-notices');notices.setAttribute('role','group');notices.setAttribute('aria-label','Уведомления клуба');if(d.graduates?.length){const b=button('',openGraduateDecision,true);b.classList.add('youth-graduate-notice','kf-deal-trigger');b.append(tileIcon('seedling'),node('span','','Выпускники U19'),node('b','',String(d.graduates.length)));notices.append(b);}transferDecisionButton(notices);bar.append(sw,notices);target.append(bar);const grid=node('div','restored-dash-grid');target.append(grid);if(academy){academyDashboard(grid,own,world.academy);setupDashboardFit(grid);return;}const standing=dashboardPanel(grid,'Турнирная таблица','trophy','restored-standings',()=>{const league=clubLeague(own);if(league)openDashboardLeague(league);else{leagueYouth=dashboardYouth;navigateClub('league');}});dashboardStandings(standing,own);dashboardTactics(grid,own,d);dashboardNext(dashboardPanel(grid,'Следующая игра','futbol','restored-next'),own);dashboardScorers(dashboardPanel(grid,'Лучшие бомбардиры','futbol','restored-scorers'),own);const youth=dashboardPanel(grid,'Подготовка молодёжи','seedling','restored-youth',()=>navigateClub('youth'));youth.append(node('p','muted small','Молодые футболисты и перспективные кандидаты'));for(const p of [...d.youth].sort((a,b)=>b.potential-a.potential).slice(0,5)){const r=node('div','restored-youth-player'),info=node('div'),meter=node('div','restored-potential-track'),fill=node('span');fill.style.width=p.potential+'%';meter.append(fill);info.append(playerName(p),node('small','muted',p.age+' лет · '+playerRole(p)));r.append(node('span','restored-player-avatar',p.name.split(' ').map(s=>s[0]).join('').slice(0,2)),info,node('div','restored-youth-rating'));fill.dataset.tier=ratingTier(p.potential);r.lastChild.append(quality('b','',p.potential),meter);youth.append(r);}dashboardStaff(grid,d,dashboardYouth?'youth':'all');dashboardStadium(grid);setupDashboardFit(grid);}
+function restoredClubHome(target=content){const academy=['academy','academy-match'].includes(tab)&&!!world.academy,own=club(world.mine),d=world.development,bar=node('div','restored-team-switch');const sw=node('div','restored-team-tabs');sw.setAttribute('role','group');sw.setAttribute('aria-label','Выбор состава');for(const [label,y] of [['Основной',false],['Молодёжный U19',true]]){const b=button(label,()=>{dashboardYouth=y;dashboardResults=false;navigateClub('home',y);},academy||dashboardYouth!==y);b.setAttribute('aria-pressed',String(!academy&&dashboardYouth===y));sw.append(b);}const ab=button('Академия',()=>navigateClub('academy',false),!academy);ab.setAttribute('aria-pressed',String(academy));sw.append(ab);const notices=node('div','restored-team-notices');notices.setAttribute('role','group');notices.setAttribute('aria-label','Уведомления клуба');if(d.graduates?.length){const b=button('',openGraduateDecision,true);b.classList.add('youth-graduate-notice','kf-deal-trigger');b.append(tileIcon('seedling'),node('span','','Выпускники U19'),node('b','',String(d.graduates.length)));notices.append(b);}transferDecisionButton(notices);bar.append(sw,notices);target.append(bar);const grid=node('div','restored-dash-grid');target.append(grid);if(academy){academyDashboard(grid,own,world.academy);setupDashboardFit(grid);return;}const standing=dashboardPanel(grid,'Турнирная таблица','trophy','restored-standings',()=>{const league=clubLeague(own);if(league)openDashboardLeague(league);else{leagueYouth=dashboardYouth;navigateClub('league');}});dashboardStandings(standing,own);dashboardTactics(grid,own,d);dashboardNext(dashboardPanel(grid,'Следующая игра','futbol','restored-next'),own);dashboardScorers(dashboardPanel(grid,'Лучшие бомбардиры','futbol','restored-scorers'),own);const youth=dashboardPanel(grid,'Подготовка молодёжи','seedling','restored-youth',()=>navigateClub('youth'));youth.append(node('p','muted small','Молодые футболисты и перспективные кандидаты'));for(const p of [...d.youth].sort((a,b)=>b.potential-a.potential).slice(0,5)){const r=node('div','restored-youth-player'),info=node('div'),meter=node('div','restored-potential-track'),fill=node('span');fill.style.width=p.potential+'%';meter.append(fill);info.append(playerName(p),node('small','muted',p.age+' лет · '+playerRole(p)));r.append(node('span','restored-player-avatar',p.name.split(' ').map(s=>s[0]).join('').slice(0,2)),info,node('div','restored-youth-rating'));fill.dataset.tier=ratingTier(p.potential);r.lastChild.append(quality('b','',p.potential),meter);youth.append(r);}dashboardStaff(grid,d,dashboardYouth?'youth':'main');dashboardStadium(grid);setupDashboardFit(grid);}
 function clubHeaderCalendar(){
  const c=world.calendar,status=c?.status||'stopped';
  const date=node('button','restored-header-date');
