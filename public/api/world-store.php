@@ -1755,6 +1755,8 @@ function kf_extra_public(array $w): array {
 // Club academy: independent from senior transfers, training inventory and wages.
 const KF_ACADEMY_STAFF=['scout'=>350,'red'=>250,'green'=>550,'gold'=>950];
 const KF_ACADEMY_HIRE_OFFERS=['green','scout'];
+const KF_ACADEMY_MAX_AGE=14;
+const KF_ACADEMY_U19_SIZE=30;
 function kf_academy_country(array $w,string $id): string {
  $president=kf_board_person($w,$id,'president');
  $country=$president['uid']!==null?($w['academyNations'][$president['uid']]??'OTHER'):($president['profile']['country']??'OTHER');
@@ -1805,13 +1807,19 @@ function kf_academy_grow(array &$a,int $bonus=0): bool {
  }unset($p);
  return $changed;
 }
+function kf_academy_youth_room(array $w,string $id,array $ps): int {
+ return KF_ACADEMY_U19_SIZE-count($ps)-kf_loan_reserved($w,$id,true);
+}
+function kf_academy_add_to_youth(array &$ps,array $p): void {
+ $p['number']=min(array_diff(range(1,99),array_column($ps,'number')));$ps[]=$p;
+}
 function kf_academy_promote(array &$w,string $id): void {
  if(empty($w['academies'][$id]['graduates'])||kf_club_live($w,$id,true))return;
- $ps=kf_youth_roster($w,$id);$room=30-count($ps)-kf_loan_reserved($w,$id,true);
+ $ps=kf_youth_roster($w,$id);$room=kf_academy_youth_room($w,$id,$ps);
  if($room<1)return;
  $a=&$w['academies'][$id];$names=[];
  while($room-->0&&$a['graduates']){
-  $p=array_shift($a['graduates']);$p['number']=min(array_diff(range(1,99),array_column($ps,'number')));$ps[]=$p;$names[]=$p['name'];
+  $p=array_shift($a['graduates']);kf_academy_add_to_youth($ps,$p);$names[]=$p['name'];
  }
  kf_save_roster($w,$id,$ps,true);
  kf_calendar_mail($w,$id,'academy-up-'.end($ps)['id'],'Из академии в U19',implode(', ',$names));
@@ -1823,10 +1831,10 @@ function kf_academy_season(array &$w): void {
   $a=&$w['academies'][$id];if($a['season']===$w['season'])continue;
   $a['season']=$w['season'];$a['day']=kf_clock($w);$keep=[];
   foreach($a['players'] as $p){
-   if(++$p['age']<=14){$keep[]=$p;continue;}
+   if(++$p['age']<=KF_ACADEMY_MAX_AGE){$keep[]=$p;continue;}
    $a['graduates'][]=$p;
    $need=['ВРТ'=>2,'ЗАЩ'=>5,'ПЗ'=>5,'НАП'=>3][$p['position']];
-   $remaining=count(array_filter($a['players'],fn($q)=>$q['age']<14&&$q['position']===$p['position']));
+   $remaining=count(array_filter($a['players'],fn($q)=>$q['age']<KF_ACADEMY_MAX_AGE&&$q['position']===$p['position']));
    $replaced=count(array_filter($keep,fn($q)=>$q['age']===6&&$q['position']===$p['position']));
    if($remaining+$replaced<$need){$new=kf_academy_child($w,$id,++$a['serial'],$p['position'],$p['number'],false);$new['age']=6;$keep[]=$new;}
   }
@@ -1927,34 +1935,93 @@ function kf_academy_hire(array &$w,string $id,array $v): void {
  if(!kf_staff_dev_slot($w,$id,$role)['hired'])kf_staff_dev_reset($w,$id,$role);
  $w['academies'][$id]['staff'][$key]=true;
 }
-function kf_academy_action(array &$w,string $id,string $uid,array $v): void {
+// One eligibility check serves both the academy card and the confirmed POST.
+// Build the roster, capacity and membership snapshot once per response.
+function kf_academy_promotion_context(array $w,string $id,string $uid): array {
+ $club=$w['clubs'][$id]??[];
+ if(kf_mine($w,$uid)!==$id||($club['owner']??null)===null||!empty($club['retired'])||!empty($club['bankrupt'])||!empty($club['bankOwned']))
+  return ['access'=>'Перевод доступен только в академии своего действующего клуба.'];
+ if(!kf_tactic_editor($w,$id,$uid)){
+  if(kf_user_role($w,$id,$uid)!=='coach'||kf_academy_controller($w,$id)!==$uid)
+   return ['access'=>'Перевод доступен тренеру, менеджеру или президенту клуба.'];
+  if(kf_tactics_locked($w,$id,true))
+   return ['access'=>'Руководство должно поручить тренеру управление составом U19.'];
+ }
+ $a=$w['academies'][$id]??[];$ps=kf_youth_roster($w,$id);$youthIds=array_fill_keys(array_column($ps,'id'),true);
+ $members=array_count_values(array_merge(array_column($a['players']??[],'id'),array_column($a['graduates']??[],'id')));
+ $registered=$youthIds+array_fill_keys(array_column(kf_roster($w,$id),'id'),true)+($w['youthGraduates'][$id]??[]);
+ $blocked=null;
+ foreach($w['academyEvent']['matches']??[] as $m)if(($m['hg']??null)===null&&isset($m['live'])&&($m['home']===$id||$m['away']===$id)){
+  $blocked='Дождись окончания матча академии.';break;
+ }
+ if($blocked===null&&kf_club_live($w,$id,true))$blocked='Дождись окончания матча U19.';
+ if($blocked===null&&kf_academy_youth_room($w,$id,$ps)<1)$blocked='В U19 нет места: лимит 30 с учётом футболистов, которые вернутся из аренды.';
+ return ['access'=>null,'blocked'=>$blocked,'members'=>$members,'registered'=>$registered,'youthIds'=>$youthIds,'youth'=>$ps];
+}
+function kf_academy_promotion_reason(array $w,array $context,array $p): ?string {
+ if($context['access']!==null)return $context['access'];
+ $pid=$p['id'];$age=(int)($p['age']??0);
+ if(($context['members'][$pid]??0)!==1||isset($context['registered'][$pid]))return 'Состав изменился. Открой академию заново.';
+ if($age<=KF_ACADEMY_MAX_AGE)return 'Перевод в молодёжку доступен с '.(KF_ACADEMY_MAX_AGE+1).' лет.';
+ if($age>20)return 'Для U19 футболист уже старше 20 лет.';
+ if(kf_loaned($w,$pid)||kf_market_locked($w,$pid))return 'Игрок участвует в аренде или трансфере.';
+ return $context['blocked'];
+}
+function kf_academy_promote_manually(array &$w,string $id,string $uid,array $v): bool {
+ if(($v['confirm']??null)!==true)throw new DomainException('Подтверди перевод в молодёжку.');
+ $pid=$v['player']??null;
+ if(!is_string($pid)||$pid==='')throw new DomainException('Выбери футболиста академии.');
+ $context=kf_academy_promotion_context($w,$id,$uid);
+ if($context['access']!==null)throw new DomainException($context['access']);
+ if(!isset($context['members'][$pid])){
+  // A tick can run before the POST or another device may have moved this player.
+  if(str_starts_with($pid,'ac-')&&isset($context['youthIds'][$pid]))return false;
+  throw new DomainException('Игрок больше не числится в академии этого клуба. Открой состав заново.');
+ }
+ $a=&$w['academies'][$id];
+ foreach(['graduates','players'] as $group)foreach($a[$group]??[] as $key=>$p)if($p['id']===$pid){
+  if(($why=kf_academy_promotion_reason($w,$context,$p))!==null)throw new DomainException($why);
+  $ps=$context['youth'];kf_academy_add_to_youth($ps,$p);
+  unset($a[$group][$key]);$a[$group]=array_values($a[$group]);
+  kf_save_roster($w,$id,$ps,true);
+  kf_calendar_mail($w,$id,'academy-up-'.$pid,'Из академии в U19',$p['name']);
+  return true;
+ }
+ throw new DomainException('Состав изменился. Открой академию заново.');
+}
+function kf_academy_action(array &$w,string $id,string $uid,array $v): bool {
  if(kf_mine($w,$uid)!==$id||($v['club']??null)!==$id)throw new DomainException('Открой академию своего клуба.');
  $op=$v['op']??null;
+ if($op==='promote')return kf_academy_promote_manually($w,$id,$uid,$v);
  if($op==='hire'){
   if(!in_array(kf_user_role($w,$id,$uid),['manager','president'],true))throw new DomainException('Специалистов нанимает президент или менеджер.');
-  kf_academy_new_offer($w,$id,$v);kf_academy_hire($w,$id,$v);return;
-
-
-
+  kf_academy_new_offer($w,$id,$v);kf_academy_hire($w,$id,$v);return true;
  }
  kf_academy_init($w,$id);$a=&$w['academies'][$id];
  if(kf_academy_controller($w,$id)!==$uid&&!kf_tactic_editor($w,$id,$uid))throw new DomainException('Нет доступа к академии.');
  foreach($w['academyEvent']['matches']??[] as $m)if(isset($m['live'])&&in_array($id,[$m['home'],$m['away']],true))throw new DomainException('Сначала заверши матч академии.');
  if($op==='tactics'){
   $copy=kf_academy_fixture($w,['home'=>$id,'away'=>$id]);$v['youth']=false;
-  kf_set_tactics($copy,$id,$v);$a['tactics']=$copy['tactics'][$id];return;
+  kf_set_tactics($copy,$id,$v);$a['tactics']=$copy['tactics'][$id];return true;
  }
  if($op==='train'){
   if(($a['trained']??null)===kf_clock($w))throw new DomainException('Сегодня занятие уже проведено.');
   $a['trained']=kf_clock($w);
   $bonus=kf_staff_dev_bonuses($w,$id,'academy-coach')['extraGainChance'];
   if(kf_academy_grow($a,$bonus))kf_staff_dev_work($w,$id,'academy-coach','manual:'.$a['trained'],6);
-  return;
+  return true;
  }
  throw new DomainException('Неизвестная операция академии.');
 }
 function kf_academy_public(array $w,string $id,string $uid): array {
  kf_academy_init($w,$id);$a=$w['academies'][$id];$level=$w['clubs'][$id]['level'];
+ $promotion=kf_academy_promotion_context($w,$id,$uid);
+ foreach(['players','graduates'] as $group){
+  foreach($a[$group]??[] as $key=>$p){
+   $reason=kf_academy_promotion_reason($w,$promotion,$p);
+   $a[$group][$key]['promotion']=['allowed'=>$reason===null,'reason'=>$reason];
+  }
+ }
  $rounds=array_values($w['academyRounds']??[]);$copy=$w;$copy['event']=null;$copy['results']=$rounds;
  $rows=kf_rows($copy,$level);$p=$w['calendar']['plan']??null;$next=null;
  if($p&&($w['academyEvent']['id']??null)!=='academy-'.$p['id']&&$p['day']-2>=kf_clock($w)){
