@@ -33,10 +33,10 @@ const player=(id,age,allowed,reason)=>({id,name:'Игрок '+id,age,position:'�
 const child=player('child',12,false,'Перевод доступен с 15 лет.'),adult=player('graduate',15,true,null),full=player('full',15,false,'В молодёжке нет свободных мест.'),legacy=player('legacy',16);
 Object.assign(child,{position:'ПЗ',positionDetail:'ЦП',training:{allowed:true,skills:['passing','nonsense']},positionChange:{allowed:true,positions:{'НАП':['ЦН'],'ПЗ':['ЦП'],'ВРТ':['nonsense']}}});
 const world={mine:'test-club',academy:{players:[child],graduates:[adult,full,legacy]},development:{youth:[]}};
-let ask=false,dialogs=0,calls=[],routes=[],flow='none',roster=null,duringConfirm=null,lastNotice;
+let ask=false,dialogs=0,calls=[],routes=[],flow='none',roster=null,duringConfirm=null,lastNotice,clubRole='president';
 const roles={'ЦП':['ПЗ','Центральный полузащитник'],'ЦН':['НАП','Центральный нападающий']};
 const ctx={
- world,node,button,document,DETAIL_ROLES:roles,skillNames:{attack:'Атака',passing:'Пас',keeping:'Вратарские навыки',pace:'Скорость'},detailRoleName:p=>roles[p.positionDetail]?.[1]||p.position,
+ world,node,button,document,careerRole:()=>clubRole,DETAIL_ROLES:roles,skillNames:{attack:'Атака',passing:'Пас',keeping:'Вратарские навыки',pace:'Скорость'},detailRoleName:p=>roles[p.positionDetail]?.[1]||p.position,
  playerRole:p=>p.positionDetail||p.position,playerName:(p,tag='strong')=>node(tag,'person',p.name),
  quality:(tag,cls,x)=>node(tag,cls,x),ratingTier:()=> 'green',
  storeDialog:(title,fn)=>{roster=node('form');document.body.append(roster);roster.title=title;fn(roster);},
@@ -133,6 +133,9 @@ const close=m=>m.close(),cmd=(m,key)=>all(m).find(b=>b.dataset.academyAction===k
   a.deepEqual(routes.slice(-2),[['tab','home',true],['tactics',true,p.id,false,market]]);
   a.equal(opened(),undefined);
  }
+ clubRole='coach';const coachTarget=player('coach-target',15,true,null);world.academy.graduates.push(coachTarget);dialog=open(coachTarget);
+ a.equal(action(dialog).disabled,false);a.equal(cmd(dialog,'loan').disabled,true);a.equal(cmd(dialog,'sale').disabled,true);
+ a.match(by(dialog,'kf-academy-action-hints').children[1].textContent,/менеджер или президент/);close(dialog);
  a.match(source,/openAcademyPlayerMenu\(p.id,\{trigger:locate\(\),parent:dialog/);
  a.match(source,/Перевести в основу':'Перевести в U19/);
  console.log('PASS academy training and position effects, permissions, confirmed U19 promotion, and loan/sale routing without listing');
