@@ -5006,7 +5006,7 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
  min-height:0;box-sizing:border-box;overflow:visible;scrollbar-gutter:auto
 }
 .kf-dashboard-staff-panel>.restored-panel-content{display:grid;align-content:start;gap:8px;height:auto;min-width:0}
-.kf-dashboard-staff-list{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;min-height:0;overflow:visible}
+.kf-dashboard-staff-list{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:0;min-width:0;min-height:0;overflow:visible}
 :is(.kf-dashboard-staff-list,.kf-team-staff-list){
  background:#1b3328;border-radius:8px;box-shadow:inset 0 0 0 1px #3a5547
 }
