@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('public/assets/online.js','utf8');
-const code=source.slice(source.indexOf('function staffGrade('),source.indexOf('\nfunction staffWorkspace(){'));
+const countries=source.slice(source.indexOf('const ENTRY_COUNTRY_CODES='),source.indexOf('\nfunction entryCountryPicker('));
+const code=countries+source.slice(source.indexOf('function staffGrade('),source.indexOf('\nfunction staffWorkspace(){'));
 class Element {
  constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.textContent=String(text);this.children=[];this.style={setProperty:()=>{}};this.dataset={};this.attributes={};this.classList={contains:x=>this.className.split(' ').includes(x),add:(...x)=>{this.className+=' '+x.join(' ');}};}
  append(...items){this.children.push(...items);}
@@ -11,6 +12,8 @@ class Element {
  querySelectorAll(){return this.cards||[];}
  click(){if(!this.disabled&&this.onclick)this.onclick();}
  focus(){this.focused=true;}
+ getBoundingClientRect(){return {height:40};}
+ closest(){return null;}
 }
 const node=(tag,cls='',text='')=>new Element(tag,cls,text);
 const button=(label,fn)=>{const b=node('button','',label);b.onclick=fn;return b;};
@@ -171,7 +174,7 @@ const rosterWorld={
 };
 const rosterCtx={world:rosterWorld,node,button,ResizeObserver:context.ResizeObserver,dashboardPanel:grid=>{const panel=node('article');grid.append(panel);return panel;},staffDetails:(title,body,options)=>opened.push({title,body,options}),tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots,coachBudgetHidden:()=>false,boardSelection:null,navigateClub:id=>opened.push(id),shopGroup:''};
 const directorySource=source.slice(source.indexOf('let staffDirectoryFilter'),source.indexOf('\nfunction staffWorkspace(){'));
-vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+directorySource+'\nthis.dashboard=dashboardStaff;this.directory=staffDirectory;this.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffRosterRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
+vm.runInNewContext(countries+rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+directorySource+'\nthis.country=staffRosterIdentity;this.ourProfile=staffRosterRequestOurProfile;this.dashboard=dashboardStaff;this.directory=staffDirectory;this.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffRosterRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
 const roster=()=>JSON.parse(JSON.stringify(rosterCtx.dash(rosterWorld.development)));
 assert.deepEqual(roster().map(x=>x.role),['president','coach-keeper','academy-coach','scout','scout','surgeon']);
 assert.ok(roster().every(x=>x.data===null)); // Old API reveals occupation, not fake stats.
@@ -302,7 +305,7 @@ for(const [role,initials] of Object.entries(rosterInitials)){
  assert.equal(badges.length,1,role);
  assert.equal(badges[0].textContent,initials,role);
  assert.equal(badges[0].attributes['aria-hidden'],'true',role);
- assert.equal(byClass(row,'kf-team-staff-copy')[0].children[0].textContent,'Полное название '+role);
+ assert.equal(byClass(row,'player-national-text')[0].textContent,'Полное название '+role);
  assert.equal(row.dataset.staffRole,role, 'visual duplicates must not change the stored role');
  assert.equal(byClass(row,'kf-staff-meter').length,0,'legacy response is not a fake score');
  assert.equal(byClass(row,'kf-staff-line-rating')[0].textContent,'В штате');
@@ -311,3 +314,78 @@ assert.equal(byClass(overview,'kf-staff-line').length,5);
 assert.ok(allRows(fullWorkspace.children[3]).every(r=>r.classList.contains('kf-staff-line')));
 assert.equal(byClass(rosterCtx.staffRow(available[0]),'kf-staff-line-price')[0].textContent,'555 КС');
 console.log('PASS exact role initials, full names, same list rows in club and dashboard, real experience only, Academy prices preserved');
+
+rosterWorld.mine='club-a';rosterWorld.clubs=[{id:'club-a',country:'RU'},{id:'club-b',country:'PT'}];
+rosterWorld.store.profession='president';
+rosterWorld.store.leadership={people:[
+ {role:'manager',human:true,acting:false,profile:{name:'Луис Менеджер',country:'PT'}},
+ {role:'coach',human:false,acting:false,profile:{name:'Тренер С Имени',country:'DE'}}
+]};
+rosterWorld.store.coaches={reserve:{profile:{name:'Резервный Тренер',country:'IT'}},keeper:{profile:{name:'Тренер без страны',country:'ZZ'}}};
+rosterCtx.playerFlag=p=>{const f=node('span','player-national-flag scout-flag',p.country);f.dataset.country=p.country;return f;};
+rosterCtx.scoutCountry=code=>({RU:'Россия',PT:'Португалия',DE:'Германия',IT:'Италия',FR:'Франция',GB:'Великобритания'})[code]||code;
+const stub=(role,label=role)=>({role,label,hired:true,data:{hired:true},open:()=>{}});
+let r=rosterCtx.staffRow(stub('surgeon','Врач'));
+let f=byClass(r,'player-national-flag')[0];
+assert.equal(f.dataset.country,'RU');
+assert.match(f.attributes['aria-label'],/Страна клуба · страна сотрудника не задана: Россия/);
+r=rosterCtx.staffRow(stub('club-manager','Менеджер'));
+assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'PT');
+assert.match(r.attributes['aria-label'],/Луис Менеджер.+Страна профиля: Португалия/);
+r=rosterCtx.staffRow(stub('coach-main','Главный тренер'));
+assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'DE');
+r=rosterCtx.staffRow(stub('coach-reserve','Тренер резерва'));
+assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'IT');
+for(const row of [stub('coach-keeper','Тренер вратарей'),{...stub('coach-main','Главный тренер'),data:{human:true,attributes:[{}]}}]){
+ r=rosterCtx.staffRow(row);
+ assert.equal(byClass(r,'player-national-flag').length,0,'no flag inferred from the club or a former NPC');
+ assert.match(r.attributes['aria-label'],/Страна не указана/);
+}
+rosterWorld.store.leadership.people[0].profile.country='OTHER';
+r=rosterCtx.staffRow(stub('club-manager','Менеджер'));
+assert.equal(byClass(r,'player-national-flag').length,0);
+assert.match(r.attributes['aria-label'],/Страна не указана/);
+r=rosterCtx.staffRow({...stub('surgeon','Врач'),hired:false});
+assert.equal(byClass(r,'player-national-flag').length,0,'vacancy has no country');
+r=rosterCtx.staffRow({...stub('scout','Скаут'),data:{country:'ZZ'}});
+assert.equal(byClass(r,'player-national-flag').length,0,'explicit unknown NPC country does not inherit the club flag');
+r=rosterCtx.staffRow({...stub('scout','Скаут'),data:{country:'GB'}});
+assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'GB','explicit NPC country has priority over the club flag');
+rosterWorld.clubs[0].country='ZZ';
+r=rosterCtx.staffRow(stub('academy-scout','Скаут академии'));
+assert.equal(byClass(r,'player-national-flag').length,0,'unknown ISO has no counterfeit flag');
+assert.match(r.attributes['aria-label'],/Страна не указана/);
+console.log('PASS saved human and candidate countries, explicit club fallback only for local NPCs, unknown and vacancy have no flags');
+
+(async()=>{
+ const requests=[];
+ rosterCtx.fetch=url=>new Promise(resolve=>requests.push({url,resolve}));
+ rosterCtx.headerProfile=null;rosterCtx.updateClubHeader=()=>{};
+ let currentRow;rosterCtx.document={querySelectorAll:()=>[currentRow]};
+ const profile=country=>({json:()=>Promise.resolve({user:{career:{manager:{name:'Тестовый',surname:'Пользователь',country}}}})});
+ const own=()=>rosterCtx.staffRow({...stub('president','Президент'),data:{human:true,attributes:[{}]}});
+ rosterCtx.session='session-a';rosterWorld.mine='club-a';rosterWorld.store.profession='president';
+ currentRow=own();
+ assert.equal(byClass(currentRow,'player-national-flag').length,0);
+ rosterCtx.ourProfile();
+ requests[0].resolve(profile('DE'));
+ await new Promise(setImmediate);
+ assert.equal(byClass(currentRow,'player-national-flag')[0].dataset.country,'DE','own flag updates without restarting the list');
+ assert.match(currentRow.attributes['aria-label'],/Тестовый Пользователь/);
+ rosterWorld.mine='club-b';
+ currentRow=own();
+ assert.equal(byClass(currentRow,'player-national-flag').length,0,'old flag is not painted for a different club');
+ rosterCtx.ourProfile();
+ rosterCtx.session='session-b';
+ currentRow=own();
+ rosterCtx.ourProfile();
+ assert.equal(byClass(currentRow,'player-national-flag').length,0,'old flag is not painted for a new session');
+ requests[2].resolve(profile('GB'));
+ await new Promise(setImmediate);
+ requests[1].resolve(profile('FR'));
+ await new Promise(setImmediate);
+ assert.deepEqual(requests.map(x=>x.url),Array(3).fill('/api/account.php?action=me'));
+ assert.equal(byClass(currentRow,'player-national-flag')[0].dataset.country,'GB','late reply for the previous session is ignored');
+ assert.equal(rosterCtx.headerProfile.country,'GB');
+ console.log('PASS own account country appears asynchronously and never persists across different club/session or late replies');
+})().catch(e=>{console.error(e);process.exitCode=1;});
