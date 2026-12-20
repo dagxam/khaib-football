@@ -1339,6 +1339,7 @@ function openAcademyPlayerMenu(id,options={}){
  move.classList.add('kf-academy-promote');move.setAttribute('aria-describedby',message.id);
  const train=button('Тренировать',()=>edit('train-player',train),true),position=button('Поменять амплуа',()=>edit('position',position),true);
  const loan=button('Отдать в аренду',()=>promote('loan'),true),sale=button('Продать',()=>promote('sale'),true);
+ const marketAccess=()=>['manager','president'].includes(careerRole()),marketDenial='Аренду и продажу оформляет менеджер или президент клуба.';
  train.dataset.academyAction='train-player';position.dataset.academyAction='position';loan.dataset.academyAction='loan';sale.dataset.academyAction='sale';
  const hints=node('div','kf-academy-action-hints'),editHint=node('p','kf-academy-action-hint'),marketHint=node('p','kf-academy-action-hint','Аренда и продажа доступны только из молодёжного состава U19.');
  editHint.id='kf-academy-edit-hint';marketHint.id='kf-academy-market-hint';hints.append(editHint,marketHint);
@@ -1360,7 +1361,8 @@ function openAcademyPlayerMenu(id,options={}){
  function syncButtons(){
   const promotion=academyPromotionStatus(p),training=academyEditStatus(p,'train-player'),role=academyEditStatus(p,'position');
   move.disabled=pending||(!transferred&&!promotion.allowed);
-  loan.disabled=sale.disabled=pending||transferred||!promotion.allowed;
+  loan.disabled=sale.disabled=pending||transferred||!promotion.allowed||!marketAccess();
+  marketHint.textContent=marketAccess()?'Аренда и продажа доступны только из молодёжного состава U19.':marketDenial;
   train.disabled=pending||transferred||!training.allowed;position.disabled=pending||transferred||!role.allowed;
   const reasons=[];
   if(!training.allowed&&!role.allowed&&training.text===role.text)reasons.push('Тренировка и амплуа: '+training.text);
@@ -1456,6 +1458,7 @@ function openAcademyPlayerMenu(id,options={}){
  }
  async function promote(market=null){
   if(pending||transferred)return;
+  if(market&&!marketAccess()){setStatus(marketDenial,'error');return;}
   if(inYouth()){showTransferred('Футболист уже в молодёжном составе U19.',market);syncButtons();return;}
   const current=academyPlayerEntry(id),before=academyPromotionStatus(current?.player);
   if(world.mine!==mine||!current){setStatus('Воспитанник больше не в академии этого клуба.','error');move.disabled=loan.disabled=sale.disabled=true;return;}
@@ -1467,6 +1470,7 @@ function openAcademyPlayerMenu(id,options={}){
     ?p.name+'. Для '+(market==='loan'?'аренды':'продажи')+' сначала переведи футболиста в U19. Откроется форма рынка. Игрок не будет выставлен автоматически.'
     :p.name+' перейдёт в молодёжный состав U19. Навыки сохранятся.';
    if(!await showGameNotice(copy,{title:market?'Перевод в U19 перед '+purpose:label,kind:'confirm',confirmLabel:market?'Перевести и открыть форму':'Перевести'}))return;
+   if(market&&!marketAccess())throw Error(marketDenial);
    if(inYouth()){showTransferred('Футболист уже в молодёжном составе U19.',market);return;}
    const fresh=academyPlayerEntry(id),check=academyPromotionStatus(fresh?.player);
    if(world.mine!==mine||!fresh)throw Error('Воспитанник больше не в академии этого клуба.');
