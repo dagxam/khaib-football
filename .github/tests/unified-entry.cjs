@@ -301,7 +301,7 @@ console.log('PASS responsive personnel window and content sizing');
 }
 
 {
- const layout=Function(j.slice(j.indexOf('function staffTeamLayout('),j.indexOf('function staffAcademyRow('))+';return staffTeamLayout')();
+ const layout=Function(j.slice(j.indexOf('function staffTeamLayout('),j.indexOf('function staffRosterRow('))+';return staffTeamLayout')();
  const groups=[{count:7,common:true},{count:3},{count:2}];
  for(const [w,h,full] of [[254,113,false],[290,233,false],[290,480,true],[880,236,true],[650,155,false]]){
   const out=layout(w,h,groups,full);
@@ -317,7 +317,9 @@ console.log('PASS responsive personnel window and content sizing');
  a.doesNotMatch(widget,/staffTabBar|staffTeamLists|staffTeamCursor/);
  a.match(widget,/if\(scope==='academy'&&world\.mine&&world\.academy\)\{\s+for\(const offer of academyStaffOffers\(world\.academy\)\)/);
  a.match(css,/\.kf-staff-teams\.kf-ac-staff[^}]+overflow:clip/s);
- a.match(css,/\.kf-dashboard-staff-grid\s*\{[^}]+overflow:visible/s);
+ a.match(css,/\.kf-dashboard-staff-list\s*\{[^}]+overflow:visible/s);
+ a.match(css,/\.kf-staff-line \.kf-staff-line-badge\{[^}]+border-radius:50%/s);
+ a.match(widget,/body\.append\(staffRosterRow\(entry\)\)/);
  a.ok(j.includes("dashboardStaff(grid,d,dashboardYouth?'youth':'main')")&&j.includes("dashboardStaff(grid,world.development,'academy')"));
  console.log('PASS full directory pagination and unpaged academy-style dashboard roster');
 }
