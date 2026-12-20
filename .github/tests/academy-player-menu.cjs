@@ -116,6 +116,7 @@ const close=m=>m.close(),cmd=(m,key)=>all(m).find(b=>b.dataset.academyAction===k
  await word(dialog,'Провести занятие').click();
  a.deepEqual(calls.at(-1),{action:'academy',data:{op:'train-player',club:'test-club',player:child.id,skill:'passing'},options:{throwError:true}});
  a.match(note(dialog).textContent,/Пас \+1/);a.equal(cmd(dialog,'train-player').disabled,true);
+ a.match(by(dialog,'kf-academy-action-hints').children[1].textContent,/с 15 лет/);
  a.ok(by(dialog,'kf-academy-action-hints').children[0].textContent.includes('Сегодня занятие уже проведено.'));
  cmd(dialog,'position').click();
  a.deepEqual(list().children.map(x=>x.value),['','ЦН']);
