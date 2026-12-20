@@ -336,7 +336,7 @@ r=rosterCtx.staffRow(stub('coach-main','Главный тренер'));
 assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'DE');
 r=rosterCtx.staffRow(stub('coach-reserve','Тренер резерва'));
 assert.equal(byClass(r,'player-national-flag')[0].dataset.country,'IT');
-for(const row of [stub('coach-keeper','Тренер вратарей'),{...stub('coach-main','Главный тренер'),data:{human:true}}]){
+for(const row of [stub('coach-keeper','Тренер вратарей'),{...stub('coach-main','Главный тренер'),data:{human:true,attributes:[{}]}}]){
  r=rosterCtx.staffRow(row);
  assert.equal(byClass(r,'player-national-flag').length,0,'no flag inferred from the club or a former NPC');
  assert.match(r.attributes['aria-label'],/Страна не указана/);
@@ -359,7 +359,7 @@ console.log('PASS saved human and candidate countries, explicit club fallback on
  rosterCtx.headerProfile=null;rosterCtx.updateClubHeader=()=>{};
  let currentRow;rosterCtx.document={querySelectorAll:()=>[currentRow]};
  const profile=country=>({json:()=>Promise.resolve({user:{career:{manager:{name:'Тестовый',surname:'Пользователь',country}}}})});
- const own=()=>rosterCtx.staffRow({...stub('president','Президент'),data:{human:true}});
+ const own=()=>rosterCtx.staffRow({...stub('president','Президент'),data:{human:true,attributes:[{}]}});
  rosterCtx.session='session-a';rosterWorld.mine='club-a';rosterWorld.store.profession='president';
  currentRow=own();
  assert.equal(byClass(currentRow,'player-national-flag').length,0);
