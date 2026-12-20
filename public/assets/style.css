@@ -4468,14 +4468,6 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
  }
 }
-/* Dashboard roster keeps the academy-style staff groups inside the dashboard panel. */
-.restored-dashboard .restored-dash-grid>.restored-medical:has(.dashboard-staff-body){
- height:100%;min-height:0;box-sizing:border-box;overflow:clip;
-}
-.restored-medical>.restored-panel-content:has(.dashboard-staff-body){
- height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;
-}
-.dashboard-flow-layout .restored-medical>.restored-panel-content:has(.dashboard-staff-body){min-height:194px}
 #shared-career-window.staff-work-window .club-staff-tabs,.store-categories{
  background:#10231c;padding:4px;border-radius:12px;box-sizing:border-box
 }
@@ -5034,3 +5026,52 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-staff-teams[data-inline=true] .kf-team-staff-heading h4{font-size:10px;line-height:11px}
 .kf-staff-teams[data-inline=true] .kf-team-staff-pager{height:max(11px,calc(var(--kf-team-staff-row,34px) - 11px));gap:2px}
 .kf-staff-teams[data-inline=true] .kf-team-staff-pager>.button{height:max(11px,min(20px,calc(var(--kf-team-staff-row,34px) - 11px)))}
+
+/* Academy-style cards for the currently selected squad. Staff management still uses its own pages. */
+.restored-dashboard .restored-dash-grid>.restored-panel.kf-dashboard-staff-panel,
+.restored-workspace .career-work-backdrop .restored-dash-grid>.restored-panel.kf-dashboard-staff-panel{
+ min-height:0;box-sizing:border-box;overflow:visible;scrollbar-gutter:auto
+}
+.kf-dashboard-staff-panel>.restored-panel-content{display:grid;align-content:start;gap:8px;height:auto;min-width:0}
+.kf-dashboard-staff-grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr));align-content:start;
+ gap:5px;min-width:0;min-height:0;overflow:visible
+}
+.kf-dashboard-staff-grid .kf-team-staff-row.kf-ac-hire{
+ box-sizing:border-box;display:grid;align-content:center;align-items:center;justify-content:stretch;
+ grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"icon status" "copy copy";
+ gap:2px 5px;width:100%;min-width:0;min-height:45px;height:auto;margin:0;padding:4px 7px;
+ border:1px solid var(--role-line,#4b6c56);border-radius:8px;white-space:normal;text-align:start;
+ background:linear-gradient(150deg,#244536,#1d362b);box-shadow:inset 2px 0 var(--role-ink,#8cc9eb);line-height:1.12
+}
+.kf-dashboard-staff-grid .kf-team-staff-row.kf-ac-hire span{min-width:0;border:0;padding:0}
+.kf-dashboard-staff-grid .kf-ac-role-label{display:contents}
+.kf-dashboard-staff-grid .kf-team-staff-row.kf-ac-hire .kf-role-icon{
+ grid-area:icon;width:18px;height:18px;border:1px solid var(--role-line,#4b6c56);border-radius:5px
+}
+.kf-dashboard-staff-grid .kf-team-staff-copy{grid-area:copy;gap:1px}
+.kf-dashboard-staff-grid .kf-team-staff-copy>strong{font-size:clamp(11px,.94vw,14px);white-space:normal;overflow-wrap:anywhere}
+.kf-dashboard-staff-grid .kf-team-staff-copy>small{display:none}
+.kf-dashboard-staff-grid[data-staff-team=academy] .kf-team-staff-copy>small{display:block;white-space:normal}
+.kf-dashboard-staff-grid .kf-team-staff-end{grid-area:status}
+.kf-dashboard-staff-grid .kf-team-staff-state{
+ color:#d5ead9;font-size:10px;padding:2px 4px;border-radius:4px;background:#14291f;line-height:1.05
+}
+.kf-dashboard-staff-grid .kf-team-staff-row[data-employment=vacant]{background:#263b32;box-shadow:none}
+.kf-dashboard-staff-grid .kf-team-staff-row[data-employment=vacant] .kf-team-staff-state{color:#f9dd85}
+.kf-dashboard-staff-grid .kf-team-staff-row:enabled:hover{border-color:var(--role-ink,#b8e889)}
+.kf-dashboard-staff-grid .kf-team-staff-row:focus-visible{outline:2px solid #e6f4d9;outline-offset:-2px}
+.kf-dashboard-staff-empty{grid-column:1/-1;color:#c5d8ca;font-size:clamp(11px,1vw,14px);padding:4px 1px}
+@media(min-width:1101px) and (max-height:700px){
+ .kf-dashboard-staff-grid{gap:4px}
+ .kf-dashboard-staff-grid .kf-team-staff-row.kf-ac-hire{min-height:34px;padding-block:2px;gap:1px 5px}
+ .kf-dashboard-staff-grid .kf-team-staff-row.kf-ac-hire .kf-role-icon{width:14px;height:14px}
+ .kf-dashboard-staff-grid .kf-team-staff-state{padding-block:1px}
+}
+/* An unusually long roster extends the page, never the personnel panel's scroll. */
+.restored-dashboard .restored-dash-grid.dashboard-staff-page-flow{height:auto!important}
+.restored-dashboard .restored-dash-grid.dashboard-staff-page-flow.kf-paged{grid-template-rows:auto}
+.restored-dashboard .restored-dash-grid.dashboard-staff-page-flow>.kf-dashboard-staff-panel{height:auto;max-height:none}
+@media(min-width:1101px){
+ .restored-dashboard .restored-dash-grid.dashboard-staff-page-flow:not(.kf-paged){grid-template-rows:minmax(270px,auto) auto}
+}
