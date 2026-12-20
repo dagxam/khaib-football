@@ -154,12 +154,13 @@ const dashSource=source.slice(source.indexOf('function dashboardStaffEntries('),
 const rolesSource=source.slice(source.indexOf('function staffGrade('),source.indexOf('let staffDirectoryFilter'));
 const skillsSource=source.slice(source.indexOf('const KF_PROFILE_SPECIALTIES='),source.indexOf('function openSpecialtyProfile('));
 const kfCoachKeys=source.slice(source.indexOf('const KF_COACH_ATTRIBUTE_KEYS='),source.indexOf('function coachAttributeEditor('));
+const offersSource=source.slice(source.indexOf('function academyStaffOffers('),source.indexOf('function academyStaff(root'));
 const rosterWorld={
  mine:'roster',store:{profession:'president',president:true,coaches:{keeper:{}},leadership:{people:[{role:'manager',acting:true}]}},
  academy:{staff:{green:true,scout:false}},development:{staff:['surgeon']},scoutNetwork:{slots:{staff:2}}
 };
-const rosterCtx={world:rosterWorld,node,button,tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots};
-vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+'\nthis.dash=dashboardStaffEntries;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
+const rosterCtx={world:rosterWorld,node,button,tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots,coachBudgetHidden:()=>false,boardSelection:null,navigateClub:id=>opened.push(id),shopGroup:''};
+vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+'\nthis.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffAcademyRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
 const roster=()=>JSON.parse(JSON.stringify(rosterCtx.dash(rosterWorld.development)));
 assert.deepEqual(roster().map(x=>x.role),['president','coach-keeper','academy-coach','scout','scout','surgeon']);
 assert.ok(roster().every(x=>x.data===null)); // Old API reveals occupation, not fake stats.
@@ -197,3 +198,17 @@ for(const [x,band] of [[0,'red'],[39,'red'],[40,'green'],[69,'green'],[70,'gray'
  assert.ok(!('staffSkill' in rosterCtx.meter(x,100,'Опыт','xp').dataset));
 }
 console.log('PASS real dashboard appointments, separate scouts, legacy fallbacks, president skills and exact staff color bands');
+
+rosterWorld.academy={staff:{},prices:{green:555,scout:355},canHire:true};
+const assignments=scope=>Array.from(rosterCtx.assignments(rosterWorld.development,scope));
+assert.deepEqual(assignments('all'),[]);
+assert.deepEqual(assignments('youth'),[]);
+const available=assignments('academy');
+assert.deepEqual(available.map(e=>[e.role,e.hired,e.offer.price]),[['academy-coach',false,555],['academy-scout',false,355]]);
+const offerRow=rosterCtx.staffRow(available[0]);assert.match(offerRow.attributes['aria-label'],/555 КС · Открыть магазин персонала/);
+offerRow.click();assert.equal(opened.at(-1),'shop');assert.equal(rosterCtx.shopGroup,'staff');
+rosterWorld.academy.canHire=false;assert.equal(rosterCtx.staffRow(assignments('academy')[0]).disabled,true);
+rosterCtx.boardSelection={to:'president'};
+const requestRow=rosterCtx.staffRow(assignments('academy')[1]);assert.equal(requestRow.disabled,false);assert.match(requestRow.attributes['aria-label'],/Запросить · 355 КС/);
+rosterWorld.mine=null;assert.deepEqual(assignments('academy'),[]);
+console.log('PASS existing academy-only vacancy offers and shop entry, no vacancies on the overview or for guests');
