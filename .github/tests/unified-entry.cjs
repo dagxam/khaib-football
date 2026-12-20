@@ -301,16 +301,24 @@ console.log('PASS responsive personnel window and content sizing');
 }
 
 {
- const layout=Function(j.slice(j.indexOf('function dashboardStaffLayout('),j.indexOf('let dashboardStaffClub'))+';return dashboardStaffLayout')();
- a.deepEqual(layout(260,152,11),{columns:1,capacity:2,rowHeight:44});
- a.deepEqual(layout(450,160,11),{columns:2,capacity:4,rowHeight:44});
- a.deepEqual(layout(320,130,2),{columns:1,capacity:2,rowHeight:44});
- a.deepEqual(layout(270,78,11),{columns:1,capacity:1,rowHeight:42});
- const widget=j.slice(j.indexOf('function dashboardStaff(grid'),j.indexOf('function staffDetails('));
- a.match(widget,/staffDetails\(entry.label,null,\{role:entry.role,data:entry.data\}\)/);
- a.doesNotMatch(widget,/staffTabBar|navigateClub/);
- a.match(css,/\.restored-medical \.dashboard-staff-body\{[^}]+overflow:clip/s);
- console.log('PASS paged appointments without tabs, internal scrolling or navigation');
+ const layout=Function(j.slice(j.indexOf('function staffTeamLayout('),j.indexOf('function staffAcademyRow('))+';return staffTeamLayout')();
+ const groups=[{count:7,common:true},{count:3},{count:2}];
+ for(const [w,h,full] of [[254,113,false],[290,233,false],[290,480,true],[880,236,true],[650,155,false]]){
+  const out=layout(w,h,groups,full);
+  a.ok(out.capacity.every(x=>x>=1));
+  const section=out.capacity.map((n,i)=>out.inline?out.line:out.heading+4+n*out.line+(n-1)*4+(out.common&&groups[i].common?16:0));
+  const used=out.columns===1?section.reduce((n,x)=>n+x,0)+12:Math.max(...section);
+  a.ok(used<=h,JSON.stringify({w,h,out,used}));
+  if(h===113){a.equal(out.inline,true);a.ok(out.line>=30);}
+
+ }
+ const widget=j.slice(j.indexOf('function dashboardStaffAssignments('),j.indexOf('function staffDetails('));
+ a.match(widget,/staffDetails\(e.label,null,\{role:e.role,data:e.data\}\)/);
+ a.doesNotMatch(widget,/staffTabBar/);
+ a.match(widget,/if\(scope==='academy'&&world\.mine&&world\.academy\)\{\s+for\(const offer of academyStaffOffers\(world\.academy\)\)/);
+ a.match(css,/\.kf-staff-teams\.kf-ac-staff[^}]+overflow:clip/s);
+ a.ok(j.includes("dashboardStaff(grid,d,dashboardYouth?'youth':'all')")&&j.includes("dashboardStaff(grid,world.development,'academy')"));
+ console.log('PASS no-scroll academy-style staff groups with their own team pages and shared characteristics');
 }
 
 {
