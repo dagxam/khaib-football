@@ -31,13 +31,13 @@ const player=(id,age,allowed,reason)=>({id,name:'Игрок '+id,age,position:'�
  skills:{attack:58,passing:41,keeping:0},...(allowed===undefined?{}:{promotion:{allowed,reason}})});
 const child=player('child',12,false,'Перевод доступен с 15 лет.'),adult=player('graduate',15,true,null),full=player('full',15,false,'В молодёжке нет свободных мест.'),legacy=player('legacy',16);
 const world={mine:'test-club',academy:{players:[child],graduates:[adult,full,legacy]},development:{youth:[]}};
-let ask=false,dialogs=0,calls=[],flow='none',roster=null;
+let ask=false,dialogs=0,calls=[],flow='none',roster=null,duringConfirm=null;
 const ctx={
  world,node,button,document,skillNames:{attack:'Атака',passing:'Пас',keeping:'Вратарские навыки',pace:'Скорость'},detailRoleName:()=> 'Нападающий',
  playerRole:p=>p.position,playerName:(p,tag='strong')=>node(tag,'person',p.name),
  quality:(tag,cls,x)=>node(tag,cls,x),ratingTier:()=> 'green',
  storeDialog:(title,fn)=>{roster=node('form');document.body.append(roster);roster.title=title;fn(roster);},
- showGameNotice:async()=>{dialogs++;return ask;},
+ showGameNotice:async()=>{dialogs++;duringConfirm?.();return ask;},
  act:async(action,data,options)=>{
   calls.push(JSON.parse(JSON.stringify({action,data,options})));
   if(flow==='move'){
@@ -78,6 +78,13 @@ const close=m=>m.close();
  a.equal(note(dialog).dataset.state,'success');a.equal(action(dialog).textContent,'Открыть молодёжку');
  a.deepEqual(calls.at(-1),{action:'academy',data:{op:'promote',club:'test-club',player:'graduate',confirm:true},options:{throwError:true}});
  a.equal(world.academy.graduates.some(x=>x.id===adult.id),false);a.equal(world.development.youth[0].id,adult.id);
+ close(dialog);
+ const auto=player('auto',15,true,null);world.academy.graduates.push(auto);dialog=open(auto);
+ const beforeAuto=calls.length;
+ duringConfirm=()=>{world.academy.graduates=world.academy.graduates.filter(p=>p.id!==auto.id);world.development.youth.push(auto);};
+ await action(dialog).click();duringConfirm=null;
+ a.equal(calls.length,beforeAuto);a.match(note(dialog).textContent,/уже в молодёжном/);
+ a.equal(action(dialog).textContent,'Открыть молодёжку');a.equal(action(dialog).disabled,false);
  close(dialog);
  ctx.roster();a.equal(roster.title,'Воспитанники академии');
  const rosterChild=all(roster).find(e=>e.dataset.academyPlayer===child.id);
