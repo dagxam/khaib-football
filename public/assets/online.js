@@ -506,7 +506,7 @@ function dashboardStaff(grid,d,scope='all'){
  const staff=dashboardPanel(grid,title,scope==='academy'?'shield-halved':'users','restored-medical',scope==='academy'?openStaffShop:()=>navigateClub('staff'));
  const link=staff.querySelector('.restored-panel-head button');link?.setAttribute('aria-label',scope==='academy'?'Магазин персонала':'Управление персоналом клуба');
  const body=node('div','dashboard-staff-body');staff.append(body);
- const render=staffTeamLists(body,{scope,state:staffTeamCursor('dashboard-'+scope)});
+ const render=staffTeamLists(body,{scope,overview:scope==='all',state:staffTeamCursor('dashboard-'+scope)});
  render(dashboardStaffAssignments(d,scope));
  return staff;
 }
@@ -615,9 +615,10 @@ function staffAcademyRow(e,detail=false){
  else if(grade)end.append(staffGradeBadge(e.tier));
  b.append(identity,end);return b;
 }
-function staffTeamLists(host,{scope='all',state={},detail=false}={}){
+function staffTeamLists(host,{scope='all',state={},detail=false,overview=false}={}){
  host.classList.add('kf-ac-staff','kf-staff-teams');
- const teams=staffTeamSpecs.filter(team=>scope==='all'||team.key===scope);
+ const teams=staffTeamSpecs.filter(team=>scope==='all'||team.key===scope)
+  .map(team=>overview&&team.key==='main'?{...team,roles:['president','club-manager','coach-main']}:team);
  let layout,width=300,height=teams.length===1?128:220,empty='Нет назначенных специалистов.';
  const groups=teams.map(team=>{
   const section=node('section','kf-team-staff-group'),header=node('div','kf-team-staff-heading'),title=node('h4','',team.label),list=node('div','kf-team-staff-list');
@@ -652,7 +653,7 @@ function staffTeamLists(host,{scope='all',state={},detail=false}={}){
   prev.disabled=page===0;next.disabled=page===pages-1;prev.hidden=next.hidden=pages<=1;
  }
  function redraw(){
-  layout=staffTeamLayout(width,height,groups.map(g=>({count:g.entries.length,common:g.entries.some(e=>staffCommonRoles.has(e.role))})),detail);
+  layout=staffTeamLayout(width,height,groups.map(g=>({count:g.entries.length,common:!overview&&g.entries.some(e=>staffCommonRoles.has(e.role))})),detail);
   host.style.setProperty('--kf-team-staff-columns',String(layout.columns));
   host.style.setProperty('--kf-team-staff-row',layout.line+'px');
   host.style.setProperty('--kf-team-staff-head',layout.heading+'px');
