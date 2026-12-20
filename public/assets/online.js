@@ -147,8 +147,8 @@ function showClubTactics(youth,focusId=null,academy=false){
  function drawSettings(){settings.replaceChildren(node('h3','','Игровая схема'));const options=node('div','club-formation-options');for(const name of Object.keys(CLUB_FORMATIONS)){const b=button('',()=>{if(formation!==name){formation=name;chosen=clubTacticBest(ps,injuries,formation,chosen);selected=-1;draw();}},formation!==name),mini=node('div','club-formation-mini');for(const p of clubTacticPositions(name)){const dot=node('i');dot.style.left=p.x+'%';dot.style.top=p.y+'%';mini.append(dot);}b.append(mini,node('strong','',name));b.setAttribute('aria-pressed',String(name===formation));options.append(b);}settings.append(options);optionGroup(settings,'Стиль игры',[['balanced','Баланс'],['attack','Атака'],['defense','Оборона']],playStyle,v=>playStyle=v);optionGroup(settings,'Прессинг',[['low','Низкий'],['normal','Средний'],['high','Высокий']],press,v=>press=v);optionGroup(settings,'Темп',[['slow','Медленный'],['normal','Средний'],['fast','Быстрый']],tempo,v=>tempo=v);if(control?.canEdit){const label=node('label','kf-tactic-lock');label.append(delegate,node('span','','Поручить тренеру состав и тактику'));settings.append(label);}else settings.append(node('p','muted small','Игроки могут занять чужую позицию, но рейтинг снижается. Командные тренировки повышают сыгранность.'));drawInspection();}
  function drawInspection(){settings.querySelector('.tactic-inspection')?.remove();const p=byId.get(inspected)||(!youth&&reserveRoster(d).find(q=>q.id===inspected)),box=node('section','tactic-inspection');if(!p){box.append(node('h3','','Характеристики игрока'),node('p','muted small','Нажми на футболиста, чтобы увидеть его навыки.'));settings.append(box);return;}const h=node('div','tactic-inspection-head'),info=node('div');info.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет'));const slot=chosen.indexOf(p.id),role=slot>=0?clubTacticSlots(formation)[slot]:p.position,detail=slot>=0?clubTacticDetails(formation)[slot]:playerRole(p);h.append(info,quality('b','',positionRating(p,role)));box.append(h);if(detail!==playerRole(p))box.append(node('p','muted small',playerRole(p)+' → '+detail+' · базовый рейтинг '+p.rating));const links=trainingData().chemistry?.[youth?'youth':'main']||{};const peers=chosen.filter(id=>id&&id!==p.id);const avg=peers.length?Math.round(peers.reduce((n,id)=>n+(links[chemistryPair(p.id,id)]??40),0)/peers.length):40;if(!academy)box.append(node('p','muted small','Сыгранность с составом: '+avg+'%'),fatigueMeter(p));const grid=node('div','tactic-inspection-skills');for(const [k,label] of Object.entries(skillNames)){const item=node('div','tactic-inspection-skill'),row=node('div'),track=node('div','shared-overview-track'),fill=node('span');row.append(node('span','',label),quality('b','',p.skills[k]));fill.dataset.tier=ratingTier(p.skills[k]);fill.style.width=p.skills[k]+'%';track.append(fill);item.append(row,track);grid.append(item);}box.append(grid,aggressionMeter(p));settings.append(box);}
  function inspectPlayer(p){inspected=p.id;drawInspection();drawMain();drawPlayers();}
- function syncTacticRoster(){d=world.development;ps=activeTacticRoster(d,youth);injuries=d.injuries||{};byId=new Map(ps.map(p=>[p.id,p]));
-  const saved=(youth?d.youthTactics:d.tactics)?.lineup||[];
+ function syncTacticRoster(){d=world.development;ps=academy?(world.academy?.players||[]):activeTacticRoster(d,youth);injuries=academy?{}:d.injuries||{};byId=new Map(ps.map(p=>[p.id,p]));
+  const saved=(academy?world.academy?.tactics:youth?d.youthTactics:d.tactics)?.lineup||[];
   const valid=id=>byId.has(id)&&!byId.get(id).ban&&!injuries[id];
   chosen=chosen.map(id=>valid(id)?id:null);
   const used=new Set(chosen.filter(Boolean)),roles=clubTacticSlots(formation);
@@ -161,13 +161,24 @@ function showClubTactics(youth,focusId=null,academy=false){
   });
   if(!byId.has(inspected))inspected=null;
   selected=-1;filter='all';query='';rosterPage=0;draw();}
- function openTacticPlayerMenu(p){if(document.querySelector('.tactic-player-menu[open]'))return;const m=node('dialog','tactic-player-menu'),h=node('header','tactic-menu-head'),info=node('div'),root=node('div','tactic-menu-body');info.append(node('small','','УПРАВЛЕНИЕ ФУТБОЛИСТОМ'),playerName(p,'h2'),node('p','muted small',playerRole(p)+' · '+p.age+' лет · потенциал '+p.potential));const close=button('Закрыть ×',()=>m.close(),true);h.append(info,quality('b','',p.rating),close);m.append(h,root);let pending=false;const loan=(d.loans||[]).find(l=>l.player===p.id),blocked=trainingData().blocked;function choose(title,fn,disabled=false){const b=button(title,fn,true);b.disabled=disabled;return b;}async function commit(action,data){if(pending)return;pending=true;for(const b of m.querySelectorAll('button'))b.disabled=true;try{if(await act(action,data)){m.close();syncTacticRoster();}}finally{pending=false;close.disabled=false;if(m.open)show();}}function show(){root.replaceChildren();const grid=node('div','tactic-menu-actions');const idx=chosen.indexOf(p.id);if(idx>=0)grid.append(choose('Заменить игрока',()=>{reserveView=false;selected=idx;filter='all';rosterPage=0;query='';m.close();switchCompactView('players');drawMain();drawPlayers();}));else if(selected>=0&&byId.has(p.id))grid.append(choose('Выпустить на поле',()=>{m.close();assign(p.id,selected);},!!p.ban||!!injuries[p.id]));if(academy){root.append(playerNationality(p),grid);return;}grid.append(choose('Тренировать',train,blocked||!!injuries[p.id]),choose('Поменять амплуа',position,blocked||!!loan||!canMoveSquad(youth)),choose('Отдать в аренду',()=>market('loan'),blocked||!!loan),choose('Продать',()=>market('sale'),blocked||!!loan));grid.append(squadMoveButton(p,youth,()=>m.close()));if(!youth)grid.append(reserveMoveButton(p,()=>m.close(),syncTacticRoster));if(world.store?.quickSale)grid.append(quickSaleButton(p,()=>m.close(),syncTacticRoster));root.append(aggressionMeter(p),grid,playerPayments(p,youth,()=>{m.close();syncTacticRoster();}));if(loan)root.append(node('p','muted small','Игрок в аренде до тура '+loan.until+' общего календаря.'));}
+ function openTacticPlayerMenu(p){
+  if(academy){
+   const locate=()=>[...dialog.querySelectorAll('[data-academy-tactic-player]')].find(b=>b.dataset.academyTacticPlayer===p.id);
+   const actions=[],idx=chosen.indexOf(p.id);
+   if(world.academy?.control||world.academy?.canHire){
+    if(idx>=0)actions.push(['Заменить игрока',()=>{reserveView=false;selected=idx;filter='all';rosterPage=0;query='';switchCompactView('players');drawMain();drawPlayers();players.querySelector('input')?.focus();}]);
+    else if(selected>=0&&byId.has(p.id))actions.push(['Выпустить на поле',()=>{assign(p.id,selected);locate()?.focus();},!!p.ban||!!injuries[p.id]]);
+   }
+   openAcademyPlayerMenu(p.id,{trigger:locate(),parent:dialog,actions,onPromoted:syncTacticRoster,restoreFocus:()=>locate()||close});
+   return;
+  }
+  if(document.querySelector('.tactic-player-menu[open]'))return;const m=node('dialog','tactic-player-menu'),h=node('header','tactic-menu-head'),info=node('div'),root=node('div','tactic-menu-body');info.append(node('small','','УПРАВЛЕНИЕ ФУТБОЛИСТОМ'),playerName(p,'h2'),node('p','muted small',playerRole(p)+' · '+p.age+' лет · потенциал '+p.potential));const close=button('Закрыть ×',()=>m.close(),true);h.append(info,quality('b','',p.rating),close);m.append(h,root);let pending=false;const loan=(d.loans||[]).find(l=>l.player===p.id),blocked=trainingData().blocked;function choose(title,fn,disabled=false){const b=button(title,fn,true);b.disabled=disabled;return b;}async function commit(action,data){if(pending)return;pending=true;for(const b of m.querySelectorAll('button'))b.disabled=true;try{if(await act(action,data)){m.close();syncTacticRoster();}}finally{pending=false;close.disabled=false;if(m.open)show();}}function show(){root.replaceChildren();const grid=node('div','tactic-menu-actions');const idx=chosen.indexOf(p.id);if(idx>=0)grid.append(choose('Заменить игрока',()=>{reserveView=false;selected=idx;filter='all';rosterPage=0;query='';m.close();switchCompactView('players');drawMain();drawPlayers();}));else if(selected>=0&&byId.has(p.id))grid.append(choose('Выпустить на поле',()=>{m.close();assign(p.id,selected);},!!p.ban||!!injuries[p.id]));grid.append(choose('Тренировать',train,blocked||!!injuries[p.id]),choose('Поменять амплуа',position,blocked||!!loan||!canMoveSquad(youth)),choose('Отдать в аренду',()=>market('loan'),blocked||!!loan),choose('Продать',()=>market('sale'),blocked||!!loan));grid.append(squadMoveButton(p,youth,()=>m.close()));if(!youth)grid.append(reserveMoveButton(p,()=>m.close(),syncTacticRoster));if(world.store?.quickSale)grid.append(quickSaleButton(p,()=>m.close(),syncTacticRoster));root.append(aggressionMeter(p),grid,playerPayments(p,youth,()=>{m.close();syncTacticRoster();}));if(loan)root.append(node('p','muted small','Игрок в аренде до тура '+loan.until+' общего календаря.'));}
  function back(title){root.replaceChildren(button('← Назад',show,true),node('h3','',title));}
  function train(){back('Индивидуальная тренировка');const grid=node('div','shared-training-skills');for(const k of Object.keys(skillNames)){const o=trainingOffer(youth,p.id,k),b=trainingTile(youth,p.id,k,()=>{back('Подтверждение тренировки');root.append(node('p','',skillNames[k]+' +'+trainingGain(p,k)+' · '+trainingCost(o)),button('Провести занятие',()=>commit('train',{youth,player:p.id,scope:'player',skill:k,payment:o.payment,expectedPrice:o.price})));});grid.append(b);}root.append(grid);}
  function position(){back('Новое амплуа');root.append(node('p','muted small','Все навыки сохраняются. Рейтинг будет рассчитан по новой позиции.'));const select=node('select'),preview=node('p','tactic-role-preview');for(const [v,[group,label]] of Object.entries(DETAIL_ROLES)){const opt=node('option','',v+' · '+label);opt.value=v;select.append(opt);}select.value=playerRole(p);const confirm=button('Подтвердить смену',()=>commit('player-position',{youth,player:p.id,position:DETAIL_ROLES[select.value][0],positionDetail:select.value}));const update=()=>{const keys={'ВРТ':['keeping','defense'],'ЗАЩ':['defense','pace','stamina'],'ПЗ':['passing','dribbling','stamina'],'НАП':['attack','pace','dribbling']}[DETAIL_ROLES[select.value][0]];preview.textContent='Рейтинг на новой позиции: '+(DETAIL_ROLES[select.value][0]===p.position?p.rating:Math.round(keys.reduce((s,k)=>s+p.skills[k],0)/keys.length))+' · '+keys.map(k=>skillNames[k]).join(', ');confirm.disabled=select.value===playerRole(p);};select.onchange=update;root.append(select,preview,confirm);update();}
  function market(mode){back(mode==='loan'?'Выставить в аренду':'Выставить на продажу');const existing=(marketAdvanced().outgoing||[]).find(l=>l.player.id===p.id&&l.status==='open');if(existing){root.append(node('p','muted','Игрок уже выставлен. Предложения в разделе «Мои трансферы».'));return;}let term=10;root.append(playerName(p),node('p','muted small','Торги займут 3–10 игровых дней. Клубы будут присылать по одному предложению, после окончания автоматически выбирается лучшее действительное.'));if(mode==='loan'){const sel=node('select');for(const n of [5,10,15]){const o=node('option','',n+' туров аренды');o.value=n;sel.append(o);}sel.value='10';sel.onchange=()=>term=Number(sel.value);root.append(sel);}root.append(button('Выставить игрока',()=>commit('outgoing-list',{player:p.id,mode,term})));}
  m.addEventListener('cancel',e=>{if(pending)e.preventDefault();});m.addEventListener('close',()=>m.remove());document.body.append(m);m.showModal();show();}
- function drawMain(){main.replaceChildren();const top=node('div','club-tactics-field-head'),rating=chosen.map((id,i)=>{const p=byId.get(id),role=clubTacticSlots(formation)[i];return p?{...p,position:role,rating:positionRating(p,role)}:null;}).filter(Boolean),avg=rating.length?Math.round(rating.reduce((s,p)=>s+p.rating,0)/rating.length):0;const overall=node('span','club-tactics-overall');overall.append(quality('strong','',rating.length?avg:'—'),node('small','',' РЕЙТИНГ'));const chem=teamChemistry(youth,chosen);const chemistry=node('span','tactic-chemistry');chemistry.append(node('small','','Сыгранность'),quality('strong','',chem),node('small','','%'));top.append(node('strong','','Стартовый состав · '+formation),...(academy?[]:[chemistry]),overall);main.append(top);const pitch=node('div','restored-pitch club-tactics-pitch');pitch.append(node('div','restored-pitch-center'));clubTacticPositions(formation).forEach((pos,i)=>{const p=byId.get(chosen[i]),b=node('button','club-tactics-player'+(selected===i?' selected':'')+(!p?' empty':''));b.type='button';b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.setAttribute('aria-label',p?p.name+' · '+playerRole(p)+' · '+p.rating:'Свободная позиция '+pos.detail);const shirt=node('span','restored-shirt',p?.number??'+');paintKit(shirt,clubKit(own,kitSide));const effective=p?{...p,rating:positionRating(p,pos.role)}:null;if(p&&p.id===focusId)b.classList.add('kf-arrived');b.dataset.tier=ratingTier(effective?.rating||0);if(p&&playerRole(p)!==pos.detail){if(p.position!==pos.role)b.classList.add('out-of-position');b.title=playerRole(p)+' → '+pos.detail+' · '+p.rating+' → '+effective.rating;}else if(p)b.title=detailRoleName(p);b.append(tacticRatingBadge(effective,shirt),p?playerName(p,'strong',p.name.split(' ').slice(-1)[0]):node('strong','','Выбрать'),node('small','club-tactics-position',pos.detail));b.onclick=()=>{selected=i;rosterPage=0;filter='all';query='';if(p){inspectPlayer(p);openTacticPlayerMenu(p);}else{switchCompactView('players');drawMain();drawPlayers();setNotice('Выбери '+pos.detail+' среди запасных.');}};if(p){b.draggable=true;b.ondragstart=e=>{dragging=p.id;e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';};b.ondragend=()=>{dragging=null;};}b.ondragover=e=>{e.preventDefault();b.classList.add('drop-target');};b.ondragleave=()=>b.classList.remove('drop-target');b.ondrop=e=>{e.preventDefault();const id=dragging||e.dataTransfer.getData('text/plain');dragging=null;b.classList.remove('drop-target');assign(id,i);};pitch.append(b);});main.append(pitch);const stats=node('div','club-tactics-field-stats');for(const role of ['ВРТ','ЗАЩ','ПЗ','НАП']){const group=rating.filter(p=>p.position===role),score=group.length?Math.round(group.reduce((s,p)=>s+p.rating,0)/group.length):0;const item=node('div');item.append(node('small','',role),quality('strong','',group.length?score:'—'));stats.append(item);}main.append(stats);}
+ function drawMain(){main.replaceChildren();const top=node('div','club-tactics-field-head'),rating=chosen.map((id,i)=>{const p=byId.get(id),role=clubTacticSlots(formation)[i];return p?{...p,position:role,rating:positionRating(p,role)}:null;}).filter(Boolean),avg=rating.length?Math.round(rating.reduce((s,p)=>s+p.rating,0)/rating.length):0;const overall=node('span','club-tactics-overall');overall.append(quality('strong','',rating.length?avg:'—'),node('small','',' РЕЙТИНГ'));const chem=teamChemistry(youth,chosen);const chemistry=node('span','tactic-chemistry');chemistry.append(node('small','','Сыгранность'),quality('strong','',chem),node('small','','%'));top.append(node('strong','','Стартовый состав · '+formation),...(academy?[]:[chemistry]),overall);main.append(top);const pitch=node('div','restored-pitch club-tactics-pitch');pitch.append(node('div','restored-pitch-center'));clubTacticPositions(formation).forEach((pos,i)=>{const p=byId.get(chosen[i]),b=node('button','club-tactics-player'+(selected===i?' selected':'')+(!p?' empty':''));b.type='button';b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.setAttribute('aria-label',p?p.name+' · '+playerRole(p)+' · '+p.rating:'Свободная позиция '+pos.detail);if(academy&&p){b.dataset.academyTacticPlayer=p.id;b.setAttribute('aria-haspopup','dialog');}const shirt=node('span','restored-shirt',p?.number??'+');paintKit(shirt,clubKit(own,kitSide));const effective=p?{...p,rating:positionRating(p,pos.role)}:null;if(p&&p.id===focusId)b.classList.add('kf-arrived');b.dataset.tier=ratingTier(effective?.rating||0);if(p&&playerRole(p)!==pos.detail){if(p.position!==pos.role)b.classList.add('out-of-position');b.title=playerRole(p)+' → '+pos.detail+' · '+p.rating+' → '+effective.rating;}else if(p)b.title=detailRoleName(p);b.append(tacticRatingBadge(effective,shirt),p?playerName(p,'strong',p.name.split(' ').slice(-1)[0]):node('strong','','Выбрать'),node('small','club-tactics-position',pos.detail));b.onclick=()=>{selected=i;rosterPage=0;filter='all';query='';if(p){inspectPlayer(p);openTacticPlayerMenu(p);}else{switchCompactView('players');drawMain();drawPlayers();setNotice('Выбери '+pos.detail+' среди запасных.');}};if(p){b.draggable=true;b.ondragstart=e=>{dragging=p.id;e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';};b.ondragend=()=>{dragging=null;};}b.ondragover=e=>{e.preventDefault();b.classList.add('drop-target');};b.ondragleave=()=>b.classList.remove('drop-target');b.ondrop=e=>{e.preventDefault();const id=dragging||e.dataTransfer.getData('text/plain');dragging=null;b.classList.remove('drop-target');assign(id,i);};pitch.append(b);});main.append(pitch);const stats=node('div','club-tactics-field-stats');for(const role of ['ВРТ','ЗАЩ','ПЗ','НАП']){const group=rating.filter(p=>p.position===role),score=group.length?Math.round(group.reduce((s,p)=>s+p.rating,0)/group.length):0;const item=node('div');item.append(node('small','',role),quality('strong','',group.length?score:'—'));stats.append(item);}main.append(stats);}
  function drawPlayers(){players.replaceChildren();const bench=rosterGroup(ps,chosen,'bench'),head=node('div','club-bench-head'),heading=node('div'),count=node('strong','club-bench-count',bench.length);heading.append(node('small','','СКАМЕЙКА ЗАПАСНЫХ'),node('h3','','Запасные футболисты'));head.append(tileIcon('shirt'),heading,count);const reserves=youth?[]:reserveRoster(d);
  if(youth)players.append(head);else{
   const tabs=node('div','kf-roster-tabs');tabs.setAttribute('aria-label','Состав команды');
@@ -176,7 +187,7 @@ function showClubTactics(youth,focusId=null,academy=false){
    tab.setAttribute('aria-pressed',String(reserveView===isReserve));tabs.append(tab);
   }
   players.append(tabs);
- }const target=node('div','club-bench-target');const current=byId.get(chosen[selected]);target.append(tileIcon('football-pitch'),node('span','',selected>=0?(current?'Заменить: '+current.name:'Свободная позиция: '+clubTacticSlots(formation)[selected]):'Выбери игрока на поле для замены'));if(reserveView)target.replaceChildren(tileIcon('shirt'),node('span','','Выбери игрока для возврата в основу'));players.append(target);const search=node('input','club-tactics-search');search.type='search';search.placeholder=reserveView?'Поиск в резерве':'Поиск запасного';search.value=query;search.setAttribute('aria-label',search.placeholder);players.append(search);const filters=node('div','club-tactics-filters');for(const [v,label] of [['all','Все'],['ВРТ','ВРТ'],['ЗАЩ','Защ.'],['ПЗ','Полуз.'],['НАП','Нап.']]){const b=button(label,()=>{filter=v;rosterPage=0;drawPlayers();},filter!==v);b.setAttribute('aria-pressed',String(filter===v));filters.append(b);}players.append(filters);const list=node('div','club-tactics-player-list club-bench-list'),pager=node('div','club-tactics-pager');list.dataset.group='bench';players.append(list,pager);rosterObserver?.disconnect();function renderList(){list.replaceChildren();const activeRole=selected>=0?clubTacticSlots(formation)[selected]:null,activeDetail=selected>=0?clubTacticDetails(formation)[selected]:null,rows=(reserveView?reserves:bench).filter(p=>(filter==='all'||p.position===filter)&&p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId)||(selected<0?1:-1)*(Number(!!b.ban)-Number(!!a.ban))||Number(playerRole(b)===activeDetail)-Number(playerRole(a)===activeDetail)||Number(b.position===activeRole)-Number(a.position===activeRole)||b.rating-a.rating);const page=tacticRosterPage(rows,rosterPage,rosterCapacity);rosterPage=page.index;for(const p of page.rows){const injured=!!injuries[p.id],compatible=!activeRole||p.position===activeRole,b=node('button','club-tactics-roster-row club-bench-row'+(injured?' injured':'')+(activeRole&&compatible&&!injured?' compatible':''));b.type='button';if(p.id===focusId)b.classList.add('kf-arrived');b.dataset.tier=ratingTier(p.rating);b.disabled=false;b.draggable=!reserveView&&!injured&&!p.ban;if(p.ban)b.classList.add('suspended');const info=node('span','club-tactics-player-info');info.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет · '+(p.ban?'Пропуск матча':injured?'Травма' :reserveView?'Резерв':'Запас')));b.append(kitShirt(clubKit(own,kitSide),p.number),info,quality('b','club-tactics-rating',positionRating(p,activeRole)));b.dataset.tier=ratingTier(positionRating(p,activeRole));b.title=reserveView?'Открыть карточку резерва':p.ban?suspensionText(p):injured?'Травмирован':selected>=0?'Поставить на выбранную позицию':'Перетащи на поле или сначала выбери позицию';b.onclick=()=>{inspectPlayer(p);openTacticPlayerMenu(p);};b.ondragstart=e=>{dragging=p.id;e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';};b.ondragend=()=>{dragging=null;};list.append(b);}if(!rows.length)list.append(node('p','muted small',reserveView&&!reserves.length?'Резерв пуст. Выбери футболиста основы и нажми «Перевести в резерв».':'Нет игроков по этому фильтру.'));pager.hidden=page.pages===1;pager.replaceChildren();const prev=button('‹',()=>{rosterPage--;renderList();},true),next=button('›',()=>{rosterPage++;renderList();},true);prev.setAttribute('aria-label','Предыдущая страница');next.setAttribute('aria-label','Следующая страница');prev.disabled=page.index===0;next.disabled=page.index===page.pages-1;pager.append(prev,node('span','',rows.length+' игроков · '+(page.index+1)+' / '+page.pages),next);}search.oninput=()=>{query=search.value;rosterPage=0;renderList();};renderList();if(typeof ResizeObserver!=='undefined'){rosterObserver=new ResizeObserver(()=>{const h=list.clientHeight;if(!h)return;const cs=getComputedStyle(list),rowHeight=parseFloat(cs.getPropertyValue('--bench-row-min'))||36,gap=parseFloat(cs.rowGap)||0;const size=tacticBenchCapacity(h,rowHeight,gap);if(size!==rosterCapacity){rosterCapacity=size;renderList();}});rosterObserver.observe(list);}}
+ }const target=node('div','club-bench-target');const current=byId.get(chosen[selected]);target.append(tileIcon('football-pitch'),node('span','',selected>=0?(current?'Заменить: '+current.name:'Свободная позиция: '+clubTacticSlots(formation)[selected]):'Выбери игрока на поле для замены'));if(reserveView)target.replaceChildren(tileIcon('shirt'),node('span','','Выбери игрока для возврата в основу'));players.append(target);const search=node('input','club-tactics-search');search.type='search';search.placeholder=reserveView?'Поиск в резерве':'Поиск запасного';search.value=query;search.setAttribute('aria-label',search.placeholder);players.append(search);const filters=node('div','club-tactics-filters');for(const [v,label] of [['all','Все'],['ВРТ','ВРТ'],['ЗАЩ','Защ.'],['ПЗ','Полуз.'],['НАП','Нап.']]){const b=button(label,()=>{filter=v;rosterPage=0;drawPlayers();},filter!==v);b.setAttribute('aria-pressed',String(filter===v));filters.append(b);}players.append(filters);const list=node('div','club-tactics-player-list club-bench-list'),pager=node('div','club-tactics-pager');list.dataset.group='bench';players.append(list,pager);rosterObserver?.disconnect();function renderList(){list.replaceChildren();const activeRole=selected>=0?clubTacticSlots(formation)[selected]:null,activeDetail=selected>=0?clubTacticDetails(formation)[selected]:null,rows=(reserveView?reserves:bench).filter(p=>(filter==='all'||p.position===filter)&&p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId)||(selected<0?1:-1)*(Number(!!b.ban)-Number(!!a.ban))||Number(playerRole(b)===activeDetail)-Number(playerRole(a)===activeDetail)||Number(b.position===activeRole)-Number(a.position===activeRole)||b.rating-a.rating);const page=tacticRosterPage(rows,rosterPage,rosterCapacity);rosterPage=page.index;for(const p of page.rows){const injured=!!injuries[p.id],compatible=!activeRole||p.position===activeRole,b=node('button','club-tactics-roster-row club-bench-row'+(injured?' injured':'')+(activeRole&&compatible&&!injured?' compatible':''));b.type='button';if(academy){b.dataset.academyTacticPlayer=p.id;b.setAttribute('aria-haspopup','dialog');}if(p.id===focusId)b.classList.add('kf-arrived');b.dataset.tier=ratingTier(p.rating);b.disabled=false;b.draggable=!reserveView&&!injured&&!p.ban;if(p.ban)b.classList.add('suspended');const info=node('span','club-tactics-player-info');info.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет · '+(p.ban?'Пропуск матча':injured?'Травма' :reserveView?'Резерв':'Запас')));b.append(kitShirt(clubKit(own,kitSide),p.number),info,quality('b','club-tactics-rating',positionRating(p,activeRole)));b.dataset.tier=ratingTier(positionRating(p,activeRole));b.title=reserveView?'Открыть карточку резерва':p.ban?suspensionText(p):injured?'Травмирован':selected>=0?'Поставить на выбранную позицию':'Перетащи на поле или сначала выбери позицию';b.onclick=()=>{inspectPlayer(p);openTacticPlayerMenu(p);};b.ondragstart=e=>{dragging=p.id;e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';};b.ondragend=()=>{dragging=null;};list.append(b);}if(!rows.length)list.append(node('p','muted small',reserveView&&!reserves.length?'Резерв пуст. Выбери футболиста основы и нажми «Перевести в резерв».':'Нет игроков по этому фильтру.'));pager.hidden=page.pages===1;pager.replaceChildren();const prev=button('‹',()=>{rosterPage--;renderList();},true),next=button('›',()=>{rosterPage++;renderList();},true);prev.setAttribute('aria-label','Предыдущая страница');next.setAttribute('aria-label','Следующая страница');prev.disabled=page.index===0;next.disabled=page.index===page.pages-1;pager.append(prev,node('span','',rows.length+' игроков · '+(page.index+1)+' / '+page.pages),next);}search.oninput=()=>{query=search.value;rosterPage=0;renderList();};renderList();if(typeof ResizeObserver!=='undefined'){rosterObserver=new ResizeObserver(()=>{const h=list.clientHeight;if(!h)return;const cs=getComputedStyle(list),rowHeight=parseFloat(cs.getPropertyValue('--bench-row-min'))||36,gap=parseFloat(cs.rowGap)||0;const size=tacticBenchCapacity(h,rowHeight,gap);if(size!==rosterCapacity){rosterCapacity=size;renderList();}});rosterObserver.observe(list);}}
  function draw(){drawSettings();drawMain();drawPlayers();const n=chosen.filter(Boolean).length;save.disabled=n!==11||saving;setNotice(n===11?(control?.canEdit?(!delegate.checked?'Тренер не сможет менять состав и тактику':'Тренер сможет менять состав и тактику'):policy?.locked?'Тренер может только предложить изменения':'11 / 11 игроков · готово к сохранению'):'Выбрано '+n+' / 11. Для этой схемы не хватает доступных игроков.');}
  async function submit(){if(saving||chosen.filter(Boolean).length!==11)return;if(chosen.some(id=>byId.get(id)?.ban)){setNotice('Футболист дисквалифицирован. Выбери замену.');return;}if(busy){setNotice('Синхронизация выполняется. Повтори сохранение.');return;}saving=true;save.disabled=true;close.disabled=true;reset.disabled=true;try{const ok=academy?await act('academy',{op:'tactics',club:world.mine,formation,style:playStyle,press,tempo,lineup:chosen}):await act('tactics',{youth,formation,style:playStyle,press,tempo,lineup:chosen,lock:!delegate.checked});if(ok){dialog.close();return;}setNotice('Не удалось сохранить. Проверь состав и повтори.');}finally{saving=false;save.disabled=false;close.disabled=false;reset.disabled=false;}}
  dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});dialog.addEventListener('close',()=>{rosterObserver?.disconnect();dialog.remove();});
@@ -1255,22 +1266,161 @@ function academyStaff(root,a,shopView=false,storeCards=false){
   else{const name=node('span','kf-ac-role-label');name.append(staffRoleIcon(role),node('span','',label));row.append(name,meta,node('b','',cta));root.append(row);}
  }
 }
+function academyPlayerEntry(id,academy=world?.academy){
+ const graduate=academy?.graduates?.find(p=>p.id===id);
+ if(graduate)return {player:graduate,graduate:true};
+ const player=academy?.players?.find(p=>p.id===id);
+ return player?{player,graduate:false}:null;
+}
+function academyPromotionStatus(player){
+ const promotion=player?.promotion;
+ if(promotion?.allowed===true)return {allowed:true,text:'Можно перевести в молодёжный состав U19.'};
+ const hasReason=typeof promotion?.reason==='string'&&promotion.reason.trim();
+ return {allowed:false,text:hasReason||(
+  Number.isFinite(player?.age)&&player.age<15?'Перевод доступен с 15 лет.':'Сервер пока не подтвердил возможность перевода. Обнови игру.'
+ )};
+}
+function academyPlayerMetadata(p){
+ return [detailRoleName(p),Number.isFinite(p.age)?p.age+' лет':null,Number.isFinite(p.potential)?'Потенциал '+p.potential:null].filter(Boolean).join(' · ');
+}
+function academyProspectSkills(p){
+ const grid=node('div','kf-academy-skill-grid');grid.id='kf-academy-prospect-skills';
+ for(const [key,label] of Object.entries(skillNames)){
+  const value=p.skills?.[key];if(!Number.isFinite(value))continue;
+  const item=node('div','tactic-inspection-skill'),row=node('div'),track=node('div','shared-overview-track'),fill=node('span');
+  row.append(node('span','',label),quality('b','',value));track.setAttribute('aria-hidden','true');
+  fill.dataset.tier=ratingTier(value);fill.style.width=Math.max(0,Math.min(100,value))+'%';track.append(fill);
+  item.append(row,track);grid.append(item);
+ }
+ if(!grid.childElementCount)grid.append(node('p','muted small','Характеристики пока недоступны.'));
+ return grid;
+}
+function openAcademyPlayerMenu(id,options={}){
+ const entry=academyPlayerEntry(id),mine=world?.mine;
+ if(!mine||!entry||document.querySelector('.tactic-player-menu[open]'))return;
+ const p=entry.player,opener=options.trigger||document.activeElement,parent=options.parent||opener?.closest('dialog');
+ const m=node('dialog','tactic-player-menu kf-academy-player-menu'),head=node('header','tactic-menu-head'),info=node('div','kf-academy-player-heading'),body=node('div','tactic-menu-body'),title=playerName(p,'h2');
+ title.id='kf-academy-player-title';m.setAttribute('aria-labelledby',title.id);
+ const close=button('Закрыть ×',()=>m.close(),true),closeLabel=node('span','kf-academy-close-label','Закрыть');
+ close.setAttribute('aria-label','Закрыть окно');close.replaceChildren(closeLabel,node('span','','×'));
+ const rating=Number.isFinite(p.rating)?quality('b','kf-academy-player-rating',p.rating):node('b','kf-academy-player-rating','—');
+ rating.setAttribute('aria-label',Number.isFinite(p.rating)?'Рейтинг '+p.rating:'Рейтинг не указан');
+ info.append(node('small','','УПРАВЛЕНИЕ ФУТБОЛИСТОМ · АКАДЕМИЯ'),title,node('p','muted small',academyPlayerMetadata(p)));
+ head.append(info,rating,close);m.append(head,body);
+ const summary=node('section','kf-academy-prospect-status'),statusHead=node('div','kf-academy-prospect-status-head'),message=node('p','kf-academy-promotion-note');
+ message.id='kf-academy-promotion-note';message.setAttribute('role','status');
+ statusHead.append(node('strong','',entry.graduate?'Выпускник академии':'Воспитанник академии'));
+ summary.append(statusHead);
+ if(Number.isFinite(p.potential)){
+  statusHead.append(node('small','','Потенциал '+p.potential+' / 100'));
+  const track=node('div','shared-overview-track'),fill=node('span');
+  track.setAttribute('aria-hidden','true');fill.dataset.tier=ratingTier(p.potential);fill.style.width=Math.max(0,Math.min(100,p.potential))+'%';
+  track.append(fill);summary.append(track);
+ }
+ summary.append(message);
+ const skills=academyProspectSkills(p);skills.hidden=true;
+ const attributes=button('Характеристики',()=>{skills.hidden=!skills.hidden;attributes.setAttribute('aria-expanded',String(!skills.hidden));},true);
+ attributes.setAttribute('aria-controls',skills.id);attributes.setAttribute('aria-expanded','false');
+ const actions=node('div','tactic-menu-actions'),label='Перевести в молодёжку',move=button(label,promote);
+ move.classList.add('kf-academy-promote');move.setAttribute('aria-describedby',message.id);
+ actions.append(attributes,move);
+ for(const [name,run,disabled] of options.actions||[]){
+  const b=button(name,()=>{routing=true;m.close();run();},true);b.disabled=!!disabled;actions.append(b);
+ }
+ body.append(summary,actions,skills);
+ let pending=false,routing=false,transferred=false;
+ const status=academyPromotionStatus(p);move.disabled=!status.allowed;message.textContent=status.text;
+ m.addEventListener('cancel',e=>{if(pending)e.preventDefault();});
+ m.addEventListener('close',()=>{
+  m.remove();
+  if(!routing){
+   const next=opener?.isConnected?opener:options.restoreFocus?.();
+   const target=next||document.querySelector('#online-content [data-academy-open-roster]');
+   if(target?.isConnected)target.focus({preventScroll:true});
+  }
+ },{once:true});
+ document.body.append(m);m.showModal();close.focus();
+ function openYouth(){
+  routing=true;m.close();
+  const open=()=>{navigateClub('home',true);showClubTactics(true,id);};
+  if(parent?.open){parent.addEventListener('close',open,{once:true});parent.close();}else open();
+ }
+ function inYouth(){
+  return world.mine===mine&&world.development?.youth?.some(q=>q.id===id)&&!academyPlayerEntry(id);
+ }
+ function showTransferred(text){
+  transferred=true;message.dataset.state='success';message.textContent=text;
+  move.textContent='Открыть молодёжку';move.onclick=openYouth;
+  for(const action of [...actions.children].slice(2))action.remove();
+  options.onPromoted?.();
+ }
+ async function promote(){
+  if(pending||transferred)return;
+  if(inYouth()){showTransferred('Футболист уже в молодёжном составе U19.');return;}
+  const current=academyPlayerEntry(id),before=academyPromotionStatus(current?.player);
+  if(world.mine!==mine||!current){message.textContent='Воспитанник больше не в академии этого клуба.';move.disabled=true;return;}
+  if(!before.allowed){message.textContent=before.text;move.disabled=true;return;}
+  pending=move.disabled=close.disabled=true;
+  try{
+   if(!await showGameNotice(p.name+' перейдёт в молодёжный состав U19. Навыки сохранятся.',{title:label,kind:'confirm',confirmLabel:'Перевести'}))return;
+   if(inYouth()){showTransferred('Футболист уже в молодёжном составе U19.');return;}
+   const fresh=academyPlayerEntry(id),check=academyPromotionStatus(fresh?.player);
+   if(world.mine!==mine||!fresh)throw Error('Воспитанник больше не в академии этого клуба.');
+   if(!check.allowed)throw Error(check.text);
+   delete message.dataset.state;message.textContent='Подтверждаем перевод…';
+   if(!await act('academy',{op:'promote',club:mine,player:id,confirm:true},{throwError:true}))throw Error('Идёт синхронизация. Повтори через несколько секунд.');
+   if(!inYouth())throw Error('Сервер не подтвердил перевод. Открой состав заново.');
+   showTransferred('Футболист переведён в молодёжный состав U19.');
+  }catch(e){message.dataset.state='error';message.textContent=e.message;}
+  finally{
+   pending=close.disabled=false;
+   const fresh=academyPlayerEntry(id);
+   move.disabled=!transferred&&(!fresh||world.mine!==mine||!academyPromotionStatus(fresh.player).allowed);
+   if(m.open)(!move.disabled?move:close).focus({preventScroll:true});
+  }
+ }
+}
+function academyRosterDialog(){
+ storeDialog('Воспитанники академии',form=>{
+  const list=node('div','kf-academy-roster-list');form.append(list);
+  function draw(){
+   list.replaceChildren();
+   const academy=world?.academy;
+   for(const [label,people] of [['Выпускники · переход в U19',academy?.graduates],['Воспитанники · 6–14 лет',academy?.players]]){
+    if(!people?.length)continue;
+    const group=node('section','kf-academy-roster-group');group.append(node('h3','',label));
+    for(const p of [...people].sort((a,b)=>b.potential-a.potential)){
+     const row=button('',()=>openAcademyPlayerMenu(p.id,{trigger:row,onPromoted:draw,restoreFocus:()=>list.querySelector('button')||form.querySelector('button[type=submit]')}),true);
+     row.classList.add('kf-academy-roster-player');row.setAttribute('aria-haspopup','dialog');row.dataset.academyPlayer=p.id;
+     row.append(playerName(p),node('small','muted',playerRole(p)+' · '+p.age+' лет'),quality('b','',p.rating));group.append(row);
+    }
+    list.append(group);
+   }
+   if(!list.childElementCount)list.append(node('p','muted small','В академии пока нет воспитанников.'));
+  }
+  draw();
+ },async()=>true,{submit:'Закрыть'});
+}
 function academyDashboard(grid,own,a){
  academyStanding(dashboardPanel(grid,'Турнирная таблица','trophy','restored-standings'),own,a);
  dashboardTactics(grid,own,world.development,a);
  dashboardNext(dashboardPanel(grid,'Следующая игра','futbol','restored-next'),own,true);
  dashboardScorers(dashboardPanel(grid,'Лучшие бомбардиры','futbol','restored-scorers'),own,true);
- const players=[...a.players].sort((x,y)=>y.potential-x.potential);
- const roster=()=>storeDialog('Академия · '+players.length+' воспитанников',f=>{
-  for(const p of [...players,...a.graduates]){
-   const card=node('details','kf-ac-player'),title=node('summary');
-   title.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет'),quality('b','',p.rating));
-   card.append(title,node('p','muted small',p.age>14?'Ожидает места в U19':'Потенциал · '+p.potential),node('p','small',Object.entries(skillNames).map(([k,v])=>v+' '+p.skills[k]).join(' · ')));f.append(card);
-  }
- },async()=>true,{submit:'Закрыть'});
- const youth=dashboardPanel(grid,'Воспитанники · '+players.length,'seedling','restored-youth',roster);
- youth.append(node('p','muted small','6–14 лет · Лучшие по потенциалу'));
- for(const p of players.slice(0,5)){const r=node('div','restored-youth-player'),info=node('div'),meter=node('div','restored-potential-track'),fill=node('span');fill.style.width=p.potential+'%';meter.append(fill);info.append(playerName(p),node('small','muted',p.age+' лет · '+playerRole(p)));r.append(node('span','restored-player-avatar',p.name.split(' ').map(s=>s[0]).join('').slice(0,2)),info,node('div','restored-youth-rating'));fill.dataset.tier=ratingTier(p.potential);r.lastChild.append(quality('b','',p.potential),meter);r.onclick=roster;youth.append(r);}
+ const players=[...a.players].sort((x,y)=>y.potential-x.potential),graduates=a.graduates||[];
+ const youth=dashboardPanel(grid,'Воспитанники · '+(players.length+graduates.length),'seedling','restored-youth kf-academy-prospects',academyRosterDialog);
+ const rosterButton=youth.querySelector('.restored-panel-head button');rosterButton.textContent='Все';rosterButton.dataset.academyOpenRoster='true';
+ rosterButton.setAttribute('aria-label','Все воспитанники и выпускники');
+ youth.append(node('p','muted small',graduates.length?'Ждут перехода в U19: '+graduates.length+' · Лучшие по потенциалу':'6–14 лет · Лучшие по потенциалу'));
+ const featured=[...graduates.slice(0,1),...players].slice(0,5);
+ for(const p of featured){
+  const r=button('',()=>openAcademyPlayerMenu(p.id,{trigger:r}),true),info=node('span','kf-academy-prospect-info'),meter=node('span','restored-potential-track'),fill=node('span'),end=node('span','restored-youth-rating');
+  r.classList.add('restored-youth-player','kf-academy-prospect-player');r.dataset.academyPlayer=p.id;r.setAttribute('aria-haspopup','dialog');
+  fill.style.width=Math.max(0,Math.min(100,p.potential))+'%';fill.dataset.tier=ratingTier(p.potential);meter.setAttribute('aria-hidden','true');meter.append(fill);
+  const graduate=graduates.some(q=>q.id===p.id);
+  info.append(playerName(p),node('small','muted',p.age+' лет · '+playerRole(p)+(graduate?' · Выпускник':'')));
+  end.append(quality('b','',p.potential),meter);
+  r.append(node('span','restored-player-avatar',p.name.split(' ').map(n=>n[0]).join('').slice(0,2)),info,end);youth.append(r);
+ }
  academyStaff(dashboardPanel(grid,'Персонал академии','shield-halved','restored-medical kf-ac-staff'),a);
  const dev=dashboardPanel(grid,'Развитие академии','seedling','restored-stadium kf-ac-dev');
  dev.append(scoutCountryLabel(a.country,'Страна поиска · '));
@@ -4283,7 +4433,7 @@ function endWorldSync(){
 }
 async function refresh(force=false){
  if(busy||(entryPage&&entryHandled))return;
- if($('kf-specialty-dialog')?.open||document.querySelector('.kf-job-detail[open]')||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||(document.activeElement?.classList.contains('scout-country-search')||document.activeElement?.classList.contains('kf-squad-search'))||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||(!force&&document.activeElement?.closest('.kc-picker'))||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')){
+ if($('kf-specialty-dialog')?.open||document.querySelector('.kf-job-detail[open],.kf-academy-player-menu[open]')||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||(document.activeElement?.classList.contains('scout-country-search')||document.activeElement?.classList.contains('kf-squad-search'))||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||(!force&&document.activeElement?.closest('.kc-picker'))||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')){
   await checkCalendarPause();
   return;
  }
