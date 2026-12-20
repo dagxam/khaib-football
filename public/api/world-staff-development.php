@@ -77,11 +77,32 @@ const KF_STAFF_DEV_CARD_ATTRIBUTES=[
   'talent-development'=>['Развитие таланта','development'],
   'game-intelligence'=>['Игровое мышление',52,3],
   'upbringing'=>['Воспитание',54,2]
+ ],
+ 'coach-keeper'=>[
+  'reaction'=>['Реакция','reaction'],
+  'technique'=>['Техника','technique'],
+  'positioning'=>['Позиционирование',52,2],
+  'claiming'=>['Игра на выходах',50,3],
+  'distribution'=>['Распределение мяча',51,2]
  ]
+];
+// The president is a career position, not a hireable specialist.
+// Keep the original XP-spend keys. The legacy strategy rating stays saved and
+// counted in spent XP, but is not part of this five-attribute projection.
+const KF_STAFF_DEV_PRESIDENT_LABELS=[
+ 'finance'=>'Финансы',
+ 'infrastructure'=>'Инфраструктура',
+ 'commercial'=>'Коммерция',
+ 'leadership'=>'Управление',
+ 'reputation'=>'Репутация'
 ];
 function kf_staff_dev_slot(array $w,string $id,string $role): array {
  $c=$w['clubs'][$id]??[];$staff=$w['academies'][$id]['staff']??[];$owned=($c['owner']??null)!==null&&!empty($w['clubs'][$id])&&empty($c['retired'])&&empty($c['bankrupt'])&&empty($c['bankOwned']);
  if(!$owned)return ['hired'=>false,'active'=>false,'human'=>false,'legacyCount'=>0];
+ if($role==='president'){
+  $human=kf_is_president($w,$id);
+  return ['hired'=>$human,'active'=>false,'human'=>$human,'legacyCount'=>0];
+ }
  $human=match($role){
   'club-manager'=>isset($w['employees'][$id]['manager'])||kf_profession($w,$id)==='manager',
   'coach-main'=>isset($w['employees'][$id]['coach'])||kf_profession($w,$id)==='coach',
@@ -221,15 +242,18 @@ function kf_staff_scout_report(array &$w,array $mission): void {
  if(kf_staff_dev_credit($r,kf_clock($w),'mission:'.$mission['id'],8))$w['staffScoutDevelopment'][$club][$tier]['members'][$key]=$r;
 }
 function kf_staff_dev_human_public(array $w,string $id,string $role): array {
- $specialty=$role==='club-manager'?'manager':'coach';
- $uid=$w['employees'][$id][$specialty]['uid']??$w['clubs'][$id]['owner'];
+ $specialty=match($role){'president'=>'president','club-manager'=>'manager',default=>'coach'};
+ $president=$specialty==='president';
+ $owner=$w['clubs'][$id]['owner'];
+ $uid=$president?$owner:($w['employees'][$id][$specialty]['uid']??$owner);
  $profile=$w['managers'][$uid]??[];kf_specialty_migrate($profile);kf_xp_init($profile);
  $total=max(0,(int)($profile['specialties'][$specialty]['xp']??0));$attributes=[];
- $labels=['negotiation'=>'Переговоры','transfers'=>'Трансферы','budget'=>'Бюджет','scouting'=>'Селекция','personnel'=>'Работа с персоналом','reputation'=>'Репутация',
+ $labels=$president?KF_STAFF_DEV_PRESIDENT_LABELS:['negotiation'=>'Переговоры','transfers'=>'Трансферы','budget'=>'Бюджет','scouting'=>'Селекция','personnel'=>'Работа с персоналом','reputation'=>'Репутация',
   'tactics'=>'Тактика','preparation'=>'Подготовка','motivation'=>'Мотивация','youth'=>'Работа с молодёжью','discipline'=>'Дисциплина','analysis'=>'Анализ соперника'];
- foreach(kf_xp_keys($specialty) as $key)$attributes[]=['key'=>$key,'label'=>$labels[$key],'value'=>max(0,min(100,(int)($profile['skillAttributes'][$specialty][$key]??0))),'max'=>100];
+ $keys=$president?array_keys($labels):kf_xp_keys($specialty);
+ foreach($keys as $key)$attributes[]=['key'=>$key,'label'=>$labels[$key],'value'=>max(0,min(100,(int)($profile['skillAttributes'][$specialty][$key]??0))),'max'=>100];
  return ['level'=>1+intdiv($total,100),'maxLevel'=>null,'xp'=>$total%100,'xpNext'=>100,'attributes'=>$attributes,'effects'=>[],
-  'work'=>'Развивается в своей карьерной специализации. Это характеристики живого сотрудника.'];
+  'work'=>$president?'Навыки повышаются за карьерный опыт в профиле президента.':'Развивается в своей карьерной специализации. Это характеристики живого сотрудника.'];
 }
 function kf_staff_dev_public(array $w,?string $id): array {
  $out=[];
@@ -254,5 +278,9 @@ function kf_staff_dev_public(array $w,?string $id): array {
   if($slot['human'])$item=$slot+kf_staff_dev_human_public($w,$id,$role)+['preview'=>$preview];
   $out[$role]=$item;
  }
+ $slot=kf_staff_dev_slot($w,$id??'','president');
+ $out['president']=$slot+($slot['human']?kf_staff_dev_human_public($w,$id,'president'):[
+  'level'=>1,'maxLevel'=>null,'xp'=>0,'xpNext'=>100,'attributes'=>[],'effects'=>[],'work'=>''
+ ]);
  return $out;
 }

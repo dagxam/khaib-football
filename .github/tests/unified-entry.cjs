@@ -277,8 +277,8 @@ a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("if(shopGro
 a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));
 
 a.ok(!j.includes('staffPager(')&&!j.includes('staffWindowPages('));
-a.ok(j.includes('of visible)row(')&&css.includes('.staff-workspace-personnel{display:flex'));
-console.log('PASS continuous club personnel list');
+a.ok(j.includes('dashboardStaffEntries(d)')&&css.includes('.staff-workspace-personnel{display:flex'));
+console.log('PASS separate club personnel widget and management directory');
 
 a.ok(css.includes('--staff-height:92dvh')&&css.includes('--staff-height:97dvh'));
 a.ok(css.includes('.staff-work-window[open] #online-content')&&css.includes('grid-template-rows:minmax(max-content,7%) minmax(0,1fr)'));
@@ -301,13 +301,16 @@ console.log('PASS responsive personnel window and content sizing');
 }
 
 {
- const percent=Function(j.slice(j.indexOf('function staffRowPercent('),j.indexOf('function dashboardStaff('))+';return staffRowPercent')();
- for(const n of [1,2,3,5,6]){
-  a.ok(Math.abs(12+n*(percent(n)+2)-100)<0.0001);
- }
- a.ok(css.includes('grid-template-rows:12% 12% 73%;row-gap:1.5%'));
- a.ok(css.includes('grid-auto-rows:max(1.55rem,var(--staff-row))'));
- console.log('PASS proportional club staff dashboard rows');
+ const layout=Function(j.slice(j.indexOf('function dashboardStaffLayout('),j.indexOf('let dashboardStaffClub'))+';return dashboardStaffLayout')();
+ a.deepEqual(layout(260,152,11),{columns:1,capacity:2,rowHeight:44});
+ a.deepEqual(layout(450,160,11),{columns:2,capacity:4,rowHeight:44});
+ a.deepEqual(layout(320,130,2),{columns:1,capacity:2,rowHeight:44});
+ a.deepEqual(layout(270,78,11),{columns:1,capacity:1,rowHeight:42});
+ const widget=j.slice(j.indexOf('function dashboardStaff(grid'),j.indexOf('function staffDetails('));
+ a.match(widget,/staffDetails\(entry.label,null,\{role:entry.role,data:entry.data\}\)/);
+ a.doesNotMatch(widget,/staffTabBar|navigateClub/);
+ a.match(css,/\.restored-medical \.dashboard-staff-body\{[^}]+overflow:clip/s);
+ console.log('PASS paged appointments without tabs, internal scrolling or navigation');
 }
 
 {

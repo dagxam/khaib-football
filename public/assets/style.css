@@ -2452,10 +2452,7 @@ html:has(#shared-career-window[open][data-view="matchday"]) { overflow: hidden; 
 .club-tactics-head .tactics-discipline-stat i {grid-row:1/3;background:var(--signal);width:12px;height:17px;border-radius:2px;box-shadow:1px 2px 0 #07150d;transform:rotate(-10deg)}
 .club-tactics-head .tactics-discipline-stat[data-kind="injuries"] i {height:16px;width:16px;transform:none;clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%)}
 .club-tactics-head .tactics-discipline-stat[data-kind="injuries"] i:after {content:none}
-.dashboard-staff-body:has(>.restored-med-row:nth-child(4):last-child):not(:has(.restored-med-summary,p)) {grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
-.restored-dashboard .dashboard-staff-body:has(>.restored-med-row:first-child) .restored-med-row {padding:5px 7px;min-width:0}
-.restored-dashboard .dashboard-staff-body:has(>.restored-med-row:first-child) .restored-med-row strong {font-size:clamp(11px,.76vw,15px);white-space:normal;line-height:1.1}
-@media(max-width:1050px){.hotel-catalog{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}.club-tactics-head .tactics-discipline-stat{padding:4px 6px;min-width:58px}.club-tactics-head .tactics-discipline{gap:3px}}
+.restored-dashboard .restored-dashboard @media(max-width:1050px){.hotel-catalog{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}.club-tactics-head .tactics-discipline-stat{padding:4px 6px;min-width:58px}.club-tactics-head .tactics-discipline{gap:3px}}
 @media(max-width:660px){.hotel-summary{display:grid;grid-template-columns:1fr 1fr}.hotel-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.hotel-card{padding:0 7px 10px}.hotel-card h3{letter-spacing:0;font-size:16px}.club-tactics-head .tactics-discipline{order:6;width:100%}.club-tactics-head .tactics-discipline-stat{flex:1;justify-content:center}}
 .finance-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-block:16px}
 .finance-column{--bar:#95eeb0;padding:16px 20px;border:1px solid #41614d;border-radius:12px;background:#1a3026}
@@ -3523,7 +3520,7 @@ dialog.kf-coach-attribute-editor{width:min(72vw,920px)}
 .kf-attribute-top>div{flex:1;min-width:0;display:grid;gap:4px}
 .kf-attribute-top>strong{font-variant-numeric:tabular-nums;color:#b6f66c;font-size:clamp(18px,2.7dvh,25px)}
 .kf-attribute-top .store-tile-icon{flex:none;color:#b6f66c}
-.kf-attribute-slider{appearance:none;-webkit-appearance:none;display:block;width:100%;height:12px;margin:6px 0;background:linear-gradient(to right,#b6f66c 0 var(--attribute-fill,50%),#0e2018 var(--attribute-fill,50%) 100%);border-radius:8px;cursor:pointer;touch-action:pan-y}
+.kf-attribute-slider{appearance:none;-webkit-appearance:none;display:block;width:100%;height:12px;margin:6px 0;background:linear-gradient(to right,var(--staff-skill-fill,#b6f66c) 0 var(--attribute-fill,50%),#0e2018 var(--attribute-fill,50%) 100%);border-radius:8px;cursor:pointer;touch-action:pan-y}
 .kf-attribute-slider::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:#c9ff91;border:2px solid #41613c;box-shadow:0 2px 6px #0006}
 .kf-attribute-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#c9ff91;border:2px solid #41613c}
 .kf-attribute-slider:focus-visible{outline:2px solid #d5ffb2;outline-offset:5px}
@@ -4471,49 +4468,38 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
  }
 }
+/* Dashboard roster: separate paging, fixed tap rows and no internal scrolling. */
 .restored-dashboard .restored-dash-grid>.restored-medical:has(.dashboard-staff-body){
- height:100%;min-height:0;box-sizing:border-box;overflow:hidden;container-type:size;container-name:clubStaff;
+ height:100%;min-height:0;box-sizing:border-box;overflow:clip;
 }
-.restored-dashboard .restored-medical>.restored-panel-content:has(.dashboard-staff-body){
- height:100%;display:grid;grid-template-rows:12% 12% 73%;row-gap:1.5%;grid-template-columns:minmax(0,100%);
+.restored-medical>.restored-panel-content:has(.dashboard-staff-body){
+ height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;
 }
-.restored-dashboard .restored-medical:has(.dashboard-staff-body) :is(.restored-panel-head,.club-staff-tabs){
- height:100%;min-height:0;box-sizing:border-box;margin:0;padding:0;gap:1.5%;flex-wrap:nowrap;
+.dashboard-flow-layout .restored-medical>.restored-panel-content:has(.dashboard-staff-body){min-height:166px}
+.restored-medical .dashboard-staff-body{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:6px;min-height:0;overflow:clip;
 }
-.restored-dashboard .restored-medical .club-staff-tabs>.button{
- height:100%;min-height:0;min-width:0;flex:1;padding:0 1%;font-size:clamp(10px,4.6cqh,14px);line-height:1.1;
+.kf-dashboard-staff-list{
+ display:grid;grid-template-columns:repeat(var(--kf-dashboard-staff-cols,1),minmax(0,1fr));align-content:start;
+ grid-auto-rows:var(--kf-dashboard-staff-row,44px);gap:6px;min-width:0;min-height:0;
 }
-.restored-dashboard .restored-medical:has(.dashboard-staff-body) .restored-panel-head h3{font-size:clamp(12px,6cqh,19px)}
-.restored-dashboard .restored-medical .dashboard-staff-body{
- height:100%;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
- grid-template-columns:minmax(0,100%);grid-template-rows:max(1rem,12%);grid-auto-rows:max(1.55rem,var(--staff-row));row-gap:2%;
+.kf-dashboard-staff-list .kf-dashboard-staff-card{
+ display:grid;grid-template-columns:26px minmax(0,1fr) max-content;align-items:center;gap:6px;
+ min-width:0;min-height:0;width:100%;margin:0;padding:4px 7px;text-align:left;overflow:hidden;
+ border:1px solid var(--role-line,#4e6958);border-radius:8px;background:var(--role-wash,#263b30);
+ color:#f1f7ee;line-height:1.15;font-size:clamp(11px,1vw,14px);
 }
-.restored-dashboard .restored-medical .dashboard-staff-body>:first-child{
- display:flex;align-items:center;margin:0;font-size:clamp(10px,4.4cqh,14px);line-height:1;
+.kf-dashboard-staff-card>.kf-role-icon{width:26px;height:26px;max-height:100%}
+.kf-dashboard-staff-card>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.kf-dashboard-staff-card>.kf-dashboard-staff-level{color:var(--role-ink);font-size:.82em;white-space:nowrap}
+.kf-dashboard-staff-card:focus-visible{outline:2px solid #e6f4d9;outline-offset:-3px}
+.kf-dashboard-staff-pager{display:flex;align-items:center;justify-content:center;gap:8px;height:30px;color:#d4e4d7;font-size:12px}
+.kf-dashboard-staff-pager[hidden]{display:none}
+.kf-dashboard-staff-pager .button{
+ display:grid;place-items:center;min-height:0;height:30px;min-width:36px;margin:0;padding:0 6px;font-size:18px;line-height:1;
 }
-.restored-dashboard .restored-medical .dashboard-staff-body .restored-med-row{
- height:100%;min-height:0;min-width:0;margin:0;box-sizing:border-box;padding:0 2%;gap:2%;grid-template-columns:8% minmax(0,1fr) 6%;
-}
-.restored-dashboard .dashboard-staff-body .restored-med-row>.store-tile-icon{height:80%;max-width:100%;width:auto;justify-self:center}
-.restored-dashboard .dashboard-staff-body .restored-med-row>div{font-size:clamp(11px,4.8cqh,16px);line-height:1.1;gap:0}
-.restored-dashboard .dashboard-staff-body .restored-med-row small{font-size:clamp(10px,4cqh,14px)}
-.restored-dashboard .kf-personnel-list .restored-med-row>div{display:flex;align-items:center;justify-content:space-between;gap:2%}
-@container clubStaff (max-height:215px){
- .restored-dashboard .dashboard-staff-body .restored-med-row>div{display:flex;align-items:center;justify-content:space-between;gap:2%}
-}
-
-/* Personnel overview */
-.restored-dashboard .restored-medical .dashboard-staff-body.kf-personnel-list{
- overflow:hidden;grid-template-rows:12%;grid-auto-rows:var(--staff-row);gap:2%;min-height:0;
-}
-.restored-dashboard .kf-personnel-list .restored-med-row>div{line-height:1;font-size:clamp(10px,4.7cqh,15px)}
-.restored-dashboard .kf-personnel-list .restored-med-row small{white-space:nowrap;line-height:1}
-.restored-dashboard .kf-personnel-list .restored-med-row>.store-tile-icon{height:80%;max-height:100%}
-@container clubStaff (max-height:185px){
- .restored-dashboard .kf-personnel-list .restored-med-row small,.restored-dashboard .kf-personnel-list .store-tile-icon{display:none}
- .restored-dashboard .dashboard-staff-body.kf-personnel-list .restored-med-row{grid-template-columns:1fr auto;font-size:10px}
- .restored-dashboard .kf-personnel-list .kf-personnel-bar{font-size:10px;line-height:1}
-}
+.kf-dashboard-staff-pager>span{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.kf-dashboard-staff-empty{padding:9px 10px;color:#ccd9cd;font-size:13px;border:1px dashed #516b59;border-radius:8px;align-self:start}
 #shared-career-window.staff-work-window .club-staff-tabs,.store-categories{
  background:#10231c;padding:4px;border-radius:12px;box-sizing:border-box
 }
@@ -4926,3 +4912,13 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
  .kf-staff-directory .kf-job-tile[data-human=true] .kf-staff-progress .kf-staff-level::after{content:none}
  .kf-staff-inspect.button{min-height:44px}
 }
+ 
+/* Skill ratings have their own bands. XP meters and athlete card ratings keep their existing colors. */
+[data-staff-skill=red]{--staff-skill-fill:#ef7478}
+[data-staff-skill=green]{--staff-skill-fill:#79ca7c}
+[data-staff-skill=gray]{--staff-skill-fill:#b4bec8}
+[data-staff-skill=gold]{--staff-skill-fill:#efc96c}
+:is(.kf-staff-meter[data-staff-skill],.staff-skill-track[data-staff-skill],.kf-specialty-progress[data-staff-skill])>i{background:var(--staff-skill-fill)}
+.kf-board-staff-skills{margin-block:4px 8px}
+.kf-board-staff-skills>summary{cursor:pointer;color:#d9ebd0}
+.kf-board-staff-skills[open]>summary{margin-bottom:8px}

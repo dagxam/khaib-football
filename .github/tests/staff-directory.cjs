@@ -137,3 +137,47 @@ assert.equal(previewPanel.dataset.mode,'preview');
 assert.deepEqual(byClass(previewPanel,'kf-staff-attribute').map(row=>row.children[0].textContent),youthLabels);
 assert.deepEqual(byClass(previewPanel,'kf-staff-attribute').map(row=>row.children[1].textContent),youthPreview.attributes.map(a=>a.value+' / 100'));
 console.log('PASS five ordered rows in the personnel directory and shop skill preview without buying');
+
+const dashSource=source.slice(source.indexOf('function dashboardStaffEntries('),source.indexOf('function staffDetails('));
+const rolesSource=source.slice(source.indexOf('function staffGrade('),source.indexOf('let staffDirectoryFilter'));
+const skillsSource=source.slice(source.indexOf('const KF_PROFILE_SPECIALTIES='),source.indexOf('function openSpecialtyProfile('));
+const kfCoachKeys=source.slice(source.indexOf('const KF_COACH_ATTRIBUTE_KEYS='),source.indexOf('function coachAttributeEditor('));
+const rosterWorld={
+ mine:'roster',store:{profession:'president',president:true,coaches:{keeper:{}},leadership:{people:[{role:'manager',acting:true}]}},
+ academy:{staff:{green:true,scout:false}},development:{staff:['surgeon']},scoutNetwork:{slots:{staff:2}}
+};
+const rosterCtx={world:rosterWorld,node,button,tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots};
+vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+'\nthis.dash=dashboardStaffEntries;this.skillRows=specialtySkillRows;this.meter=staffMeter;',rosterCtx);
+const roster=()=>JSON.parse(JSON.stringify(rosterCtx.dash(rosterWorld.development)));
+assert.deepEqual(roster().map(x=>x.role),['president','coach-keeper','academy-coach','scout','scout','surgeon']);
+assert.ok(roster().every(x=>x.data===null)); // Old API reveals occupation, not fake stats.
+assert.deepEqual(roster().filter(x=>x.role==='scout').map(x=>x.label),['Скаут №1','Скаут №2']);
+const presidentKeys=['finance','infrastructure','commercial','leadership','reputation'];
+const presets={
+ hired:true,human:true,level:4,xp:18,xpNext:100,
+ attributes:presidentKeys.map((key,i)=>({key,label:'Параметр '+key,value:[39,40,70,89,90][i],max:100})),
+};
+const member=(label,xp)=>({hired:true,label,level:1,xp,xpNext:100,attributes:[{key:'finding',label:'Поиск',value:45,max:100}]});
+rosterWorld.store.staffDevelopment={
+ president:presets,scout:{...member('Скаут',54),members:[member('Скаут №1',54),member('Скаут №2',0)]},
+ 'coach-keeper':{hired:false,level:1,xp:0,xpNext:100,attributes:[]},
+ 'academy-coach':{hired:false,level:1,xp:0,xpNext:100,attributes:[]},
+ surgeon:{hired:false,level:1,xp:0,xpNext:100,attributes:[]}
+};
+assert.deepEqual(roster().map(x=>[x.role,x.data.xp]),[['president',18],['scout',54],['scout',0]]);
+assert.equal(roster()[2].data.attributes[0].value,45);
+assert.deepEqual(Array.from(rosterCtx.skillRows({skillAttributes:{president:{strategy:92}}},'president',{}),r=>r.key),presidentKeys);
+assert.deepEqual(Array.from(rosterCtx.skillRows({skillAttributes:{president:{strategy:92}}},'president',{}),r=>r.value),[39,40,70,89,90]);
+rosterWorld.store.staffDevelopment={};
+assert.equal(rosterCtx.skillRows({skillAttributes:{president:{strategy:92}}},'president',{}).find(a=>a.key==='strategy').value,92);
+rosterWorld.store={profession:'coach',leadership:{people:[{role:'president',human:true},{role:'manager',human:false,acting:true}]}};
+rosterWorld.academy={staff:{}};rosterWorld.development={staff:[]};rosterWorld.scoutNetwork.slots.staff=0;
+assert.deepEqual(roster().map(x=>x.role),['president','coach-main']);
+rosterWorld.store={leadership:{people:[{role:'president',human:false,acting:false}]}};
+assert.deepEqual(roster(),[]); // A notional owner is not a named/elected president.
+for(const [x,band] of [[0,'red'],[39,'red'],[40,'green'],[69,'green'],[70,'gray'],[89,'gray'],[90,'gold'],[100,'gold']]){
+ const meter=rosterCtx.meter(x,100,'','skill');assert.equal(meter.dataset.staffSkill,band);
+ assert.equal(meter.children[0].style.width,x+'%');
+ assert.ok(!('staffSkill' in rosterCtx.meter(x,100,'Опыт','xp').dataset));
+}
+console.log('PASS real dashboard appointments, separate scouts, legacy fallbacks, president skills and exact staff color bands');
