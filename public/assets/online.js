@@ -606,10 +606,68 @@ const staffRoleAbbreviations={
  president:'П','club-manager':'М','coach-main':'ГТ','coach-reserve':'ТМ','coach-keeper':'ТВ','coach-youth':'ТМ',
  'academy-coach':'ТА',psychologist:'П',scout:'С','academy-scout':'СА',surgeon:'В'
 };
+const staffLeaderRole={president:'president','club-manager':'manager','coach-main':'coach'};
+const staffLocalClubRoles=new Set(['surgeon','psychologist','academy-coach','academy-scout','scout']);
+const staffViewerRows=new WeakMap();
+let staffViewerProfile=null,staffViewerRequest=null;
+function staffRosterCountry(value){
+ const code=typeof value==='string'?value.trim().toUpperCase():'';
+ return ENTRY_COUNTRY_CODES.includes(code)?code:'';
+}
+function staffRosterViewerRole(){return world?.store?.profession||world?.store?.leadership?.role||'';}
+function staffRosterViewerScope(){
+ return typeof session==='string'&&session&&session!=='guest'&&world?.mine
+  ?JSON.stringify([session,world.mine,staffRosterViewerRole()]):'';
+}
+function staffRosterOwnProfile(){
+ const scope=staffRosterViewerScope();
+ return scope&&staffViewerProfile?.scope===scope?staffViewerProfile.profile:null;
+}
+function staffRosterIdentity(e,data){
+ if(!e.hired||!world?.mine)return {name:'',country:'',local:false};
+ const store=world.store||{},leader=staffLeaderRole[e.role],own=!!leader&&staffRosterViewerRole()===leader;
+ const colleague=leader?store.leadership?.people?.find(p=>p.role===leader&&!p.acting):null;
+ const human=own||data?.human===true||colleague?.human===true||!!(leader&&store.employment?.staff?.[leader]);
+ let profile=null;
+ if(human)profile=own?staffRosterOwnProfile():colleague?.human===true?colleague.profile:null;
+ else if(e.role==='club-manager')profile=store.clubManager?.profile||(colleague?.human===false?colleague.profile:null);
+ else if(e.role.startsWith('coach-'))profile=store.coaches?.[e.role.slice(6)]?.profile||(colleague?.human===false?colleague.profile:null);
+ const name=[profile?.name,profile?.surname].filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()).join(' ');
+ if(human||!staffLocalClubRoles.has(e.role))return {name,country:staffRosterCountry(profile?.country),local:false};
+ const country=staffRosterCountry(data?.country);
+ if(country)return {name,country,local:false};
+ // A local NPC has no citizenship record. This is the club flag, not the person's country.
+ const homeCountry=staffRosterCountry(world.clubs?.find(c=>c.id===world.mine)?.country);
+ return {name,country:homeCountry,local:!!homeCountry};
+}
+function staffRosterRequestOurProfile(){
+ const scope=staffRosterViewerScope();
+ if(!scope||staffViewerProfile?.scope===scope||staffViewerRequest?.scope===scope)return;
+ const request={scope};staffViewerRequest=request;
+ function apply(profile){
+  if(staffViewerRequest!==request||staffRosterViewerScope()!==scope)return;
+  staffViewerProfile={scope,profile};headerProfile=profile;
+  const changed=new Set();
+  for(const row of document.querySelectorAll('.kf-staff-line[data-staff-viewer]')){
+   const action=staffViewerRows.get(row);if(action?.scope!==scope)continue;
+   const height=row.getBoundingClientRect().height;
+   action.paint();
+   const grid=row.closest('.restored-dash-grid');
+   if(grid&&Math.abs(row.getBoundingClientRect().height-height)>.5)changed.add(grid);
+  }
+  for(const grid of changed)fitDashboardGrid(grid);
+  updateClubHeader();
+ }
+ fetch('/api/account.php?action=me',{cache:'no-store',credentials:'same-origin'})
+  .then(r=>r.json()).then(x=>apply(x.user?.career?.manager||{}),()=>apply({}))
+  .finally(()=>{if(staffViewerRequest===request)staffViewerRequest=null;});
+}
 function staffRosterRow(e,detail=false){
  const data=detail?e.progress:e.data,progress=data?staffRoleProgress(e.role,data):null,grade=detail?staffGrade(e.tier):'',role=staffRoles[e.role];
- const b=staffRoleCard(button('',e.open,true),e.role),badge=node('span','kf-staff-line-badge',staffRoleAbbreviations[e.role]);
- const copy=node('span','kf-team-staff-copy'),end=node('span','kf-team-staff-end');
+ const b=staffRoleCard(button('',e.open,true),e.role),badge=node('span','kf-staff-line-badge restored-player-avatar',staffRoleAbbreviations[e.role]);
+ const copy=node('span','kf-team-staff-copy'),heading=node('strong','player-national-name');
+ const label=node('span','player-national-text',e.label),meta=node('small','muted kf-staff-line-meta');
+ const end=node('span','kf-team-staff-end restored-youth-rating');
  const cadence=e.role==='academy-coach'?world.academy?.pace?.growth:e.role==='academy-scout'?world.academy?.pace?.search:null;
  const note=e.offer?e.offer.days+' игр. дн.':staffScopeNotes[e.role]||(Number.isFinite(cadence)&&cadence>0?cadence+' игр. дн.':e.note||role.purpose);
  const offer=e.offer,occupation=e.hired?'В штате':'Вакансия';
@@ -619,26 +677,36 @@ function staffRosterRow(e,detail=false){
  const hasXp=level!==null&&(atMax||(Number.isFinite(progress.xp)&&progress.xp>=0&&Number.isFinite(progress.xpNext)&&progress.xpNext>0));
  const xp=hasXp?staffProgressText(progress):'';
  const inactive=e.hired&&data&&!data.human&&data.active===false;
- const meta=[note,grade,offer?(offer.canChoose?(offer.request?'Запросить':'Нанять'):'Наём недоступен'):inactive?'Неактивен':''].filter(Boolean).join(' · ');
- b.classList.add('kf-team-staff-row','kf-staff-line');b.dataset.staffEntry=e.key||e.role;b.dataset.employment=e.hired?'hired':'vacant';
+ b.classList.add('kf-team-staff-row','kf-staff-line','restored-youth-player');b.dataset.staffEntry=e.key||e.role;b.dataset.employment=e.hired?'hired':'vacant';
  if(staffCommonRoles.has(e.role))b.dataset.common='true';
  if(data)b.dataset.development='true';
  if(data?.human)b.dataset.human='true';
  if(grade)b.dataset.tier=grade.toLowerCase();
  if(offer)b.disabled=!offer.canChoose;
- b.title=[display,note,occupation,inactive?'Неактивен':'',xp].filter(Boolean).join(' · ');
- b.setAttribute('aria-haspopup','dialog');
- b.setAttribute('aria-label',offer?[e.label,cta,offer.canChoose?'Открыть магазин персонала':'Наём недоступен'].join(' · '):
-  [display,note,occupation,inactive?'Неактивен':'',level!==null?(data?.human?'карьерный уровень ':'уровень ')+level:'',xp,'Характеристики'].filter(Boolean).join(' · '));
- badge.setAttribute('aria-hidden','true');
- copy.append(node('strong','',e.label),node('small','kf-staff-line-meta',meta));
+ b.setAttribute('aria-haspopup','dialog');badge.setAttribute('aria-hidden','true');
+ function paint(){
+  const person=staffRosterIdentity(e,data);
+  const geography=person.country?(person.local?'Страна клуба · страна сотрудника не задана: ':'Страна профиля: ')+scoutCountry(person.country):e.hired?'Страна не указана':'';
+  const flag=person.country?playerFlag(person):null;
+  if(flag){flag.title=geography;flag.setAttribute('aria-label',geography);}
+  heading.replaceChildren(...(flag?[flag,label]:[label]));
+  meta.textContent=[person.name,person.local?'Флаг клуба':!person.country&&e.hired?'Страна не указана':'',person.name?null:note,grade,offer?(offer.canChoose?(offer.request?'Запросить':'Нанять'):'Наём недоступен'):inactive?'Неактивен':''].filter(Boolean).join(' · ');
+  b.title=[display,person.name,note,occupation,inactive?'Неактивен':'',geography,xp].filter(Boolean).join(' · ');
+  b.setAttribute('aria-label',offer?[e.label,cta,offer.canChoose?'Открыть магазин персонала':'Наём недоступен'].join(' · '):
+   [display,person.name,note,occupation,inactive?'Неактивен':'',geography,level!==null?(data?.human?'карьерный уровень ':'уровень ')+level:'',xp,'Характеристики'].filter(Boolean).join(' · '));
+ }
+ paint();copy.append(heading,meta);
  end.append(node('b',offer?'kf-staff-line-price':'kf-staff-line-rating',offer?offer.price+' КС':level!==null?'Ур. '+level:occupation));
  if(hasXp){
   const meter=staffMeter(atMax?1:progress.xp,atMax?1:progress.xpNext,'','xp');
+  meter.classList.add('restored-potential-track');
   meter.title=atMax?'Максимальный уровень':'Опыт до следующего уровня · '+xp;
   end.append(meter);
  }
- b.append(badge,copy,end);return b;
+ b.append(badge,copy,end);
+ const scope=e.hired&&staffLeaderRole[e.role]===staffRosterViewerRole()?staffRosterViewerScope():'';
+ if(scope){b.dataset.staffViewer='true';staffViewerRows.set(b,{scope,paint});}
+ return b;
 }
 function staffTeamLists(host,{scope='all',state={},detail=false}={}){
  host.classList.add('kf-ac-staff','kf-staff-teams');
@@ -1776,7 +1844,7 @@ function updateClubHeader(){
   wallet.replaceChildren(bill,node('span','header-salary-label','Зарплата'),node('strong','',clubMoneyText()));
  }else wallet.prepend(node('span','coin-mark'));
  const {details:profile,summary,menu}=headerMenuGroup('profile',true);
- const p=headerProfile;
+ const p=staffRosterOwnProfile();
  summary.setAttribute('aria-label','Профиль и настройки');
  summary.append(managerPortrait(own),node('span','restored-profile-name',own.managerInitials||p?.name||(world.store?.president?'Президент':'Менеджер')),node('small','','⌄'));
 
@@ -1797,12 +1865,7 @@ function updateClubHeader(){
    if(focused>=0)current.querySelectorAll('summary, button')[focused]?.focus({preventScroll:true});
   }
  }
- if(!headerProfile&&!profileLoading){
-  profileLoading=true;
-  fetch('/api/account.php?action=me',{cache:'no-store',credentials:'same-origin'})
-   .then(r=>r.json()).then(x=>{headerProfile=x.user?.career?.manager||{};if(world?.mine)updateClubHeader();})
-   .catch(()=>{headerProfile={};}).finally(()=>{profileLoading=false;});
- }
+ staffRosterRequestOurProfile();
 }
 function guestHomeDestination(entry){
  if(entry==='login')return entryUrl('manager','login','login');
