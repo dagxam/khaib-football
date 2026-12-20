@@ -159,8 +159,9 @@ const rosterWorld={
  mine:'roster',store:{profession:'president',president:true,coaches:{keeper:{}},leadership:{people:[{role:'manager',acting:true}]}},
  academy:{staff:{green:true,scout:false}},development:{staff:['surgeon']},scoutNetwork:{slots:{staff:2}}
 };
-const rosterCtx={world:rosterWorld,node,button,tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots,coachBudgetHidden:()=>false,boardSelection:null,navigateClub:id=>opened.push(id),shopGroup:''};
-vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+'\nthis.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffAcademyRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
+const rosterCtx={world:rosterWorld,node,button,ResizeObserver:context.ResizeObserver,dashboardPanel:grid=>{const panel=node('article');grid.append(panel);return panel;},staffDetails:(title,body,options)=>opened.push({title,body,options}),tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots,coachBudgetHidden:()=>false,boardSelection:null,navigateClub:id=>opened.push(id),shopGroup:''};
+const directorySource=source.slice(source.indexOf('let staffDirectoryFilter'),source.indexOf('\nfunction staffWorkspace(){'));
+vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+directorySource+'\nthis.dashboard=dashboardStaff;this.directory=staffDirectory;this.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffAcademyRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
 const roster=()=>JSON.parse(JSON.stringify(rosterCtx.dash(rosterWorld.development)));
 assert.deepEqual(roster().map(x=>x.role),['president','coach-keeper','academy-coach','scout','scout','surgeon']);
 assert.ok(roster().every(x=>x.data===null)); // Old API reveals occupation, not fake stats.
@@ -212,3 +213,47 @@ rosterCtx.boardSelection={to:'president'};
 const requestRow=rosterCtx.staffRow(assignments('academy')[1]);assert.equal(requestRow.disabled,false);assert.match(requestRow.attributes['aria-label'],/Запросить · 355 КС/);
 rosterWorld.mine=null;assert.deepEqual(assignments('academy'),[]);
 console.log('PASS existing academy-only vacancy offers and shop entry, no vacancies on the overview or for guests');
+
+// The dashboard is a short roster; it must not change who is hired or which specialists the full directory manages.
+rosterWorld.mine='overview';rosterWorld.boardSelection=null;rosterCtx.boardSelection=null;
+rosterWorld.scoutNetwork={slots:{staff:2},tiers:[{id:'elite'}]};rosterCtx.scoutHiredCount=()=>2;
+rosterWorld.academy={staff:{green:true,scout:true},prices:{green:555,scout:355},canHire:true};
+rosterWorld.development={staff:['surgeon']};
+rosterWorld.store={staffDevelopment:{
+ president:presets,
+ 'club-manager':member('Менеджер',2),'coach-main':member('Главный тренер',3),
+ 'coach-reserve':member('Тренер резерва',4),'coach-keeper':member('Тренер вратарей',5),
+ psychologist:member('Психолог',6),surgeon:member('Врач',7),'coach-youth':member('Тренер U19',8),
+ scout:{...member('Скаут',10),members:[member('Скаут №1',10),member('Скаут №2',0)]},
+ 'academy-coach':member('Тренер академии',9),'academy-scout':member('Скаут академии',11)
+}};
+const overviewView=(scope='all')=>{
+ const panel=rosterCtx.dashboard(node('main'),rosterWorld.development,scope);
+ setSize(1100,600);
+ return panel.children[0];
+};
+const fixtureRoster=JSON.stringify(rosterWorld.store.staffDevelopment);
+const personKeys=(host,team)=>rows(findGroup(host,team)).map(r=>r.dataset.staffEntry);
+const overview=overviewView();
+assert.deepEqual(personKeys(overview,'main'),['president','club-manager','coach-main']);
+assert.equal(byClass(overview,'kf-team-staff-common').length,0);
+assert.deepEqual(personKeys(overview,'youth'),['coach-youth','scout:0','scout:1']);
+assert.deepEqual(personKeys(overview,'academy'),['academy-coach','academy-scout']);
+rows(findGroup(overview,'main'))[2].click();
+assert.equal(opened.at(-1).title,'Главный тренер');
+assert.equal(opened.at(-1).options.data,rosterWorld.store.staffDevelopment['coach-main']);
+
+const fullWorkspace=node('section');
+rosterCtx.directory(fullWorkspace);
+setSize(1100,600);
+assert.deepEqual(personKeys(fullWorkspace.children[3],'main'),['coach-main','coach-reserve','club-manager','coach-keeper','psychologist','surgeon']);
+assert.deepEqual(personKeys(fullWorkspace.children[3],'youth'),['coach-youth','scout']);
+assert.deepEqual(personKeys(fullWorkspace.children[3],'academy'),['academy-coach','academy-scout']);
+assert.equal(byClass(fullWorkspace,'kf-team-staff-common').length,1);
+assert.equal(JSON.stringify(rosterWorld.store.staffDevelopment),fixtureRoster);
+rosterWorld.store.staffDevelopment['club-manager'].hired=false;
+assert.deepEqual(personKeys(overviewView(),'main'),['president','coach-main']);
+assert.ok(rows(findGroup(overviewView(),'main')).every(r=>r.dataset.employment==='hired'));
+assert.deepEqual(personKeys(overviewView('youth'),'youth'),['coach-youth','scout:0','scout:1']);
+assert.deepEqual(personKeys(overviewView('academy'),'academy'),['academy-coach','academy-scout']);
+console.log('PASS overview shows only named first-team appointments in order, while the full staff catalog and other teams stay unchanged');
