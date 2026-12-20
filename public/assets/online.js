@@ -515,9 +515,9 @@ function dashboardStaff(grid,d,scope='main'){
  const title=scope==='youth'?'Персонал молодёжки U19':scope==='academy'?'Персонал академии':'Персонал клуба';
  const staff=dashboardPanel(grid,title,scope==='academy'?'shield-halved':'users','restored-medical kf-dashboard-staff-panel',scope==='academy'?openStaffShop:()=>navigateClub('staff'));
  const link=staff.querySelector('.restored-panel-head button');link?.setAttribute('aria-label',scope==='academy'?'Магазин персонала':'Управление персоналом клуба');
- const body=node('div','dashboard-staff-body kf-dashboard-staff-grid');body.dataset.staffTeam=scope;staff.append(body);
+ const body=node('div','dashboard-staff-body kf-dashboard-staff-list');body.dataset.staffTeam=scope;staff.append(body);
  const entries=dashboardStaffAssignments(d,scope);
- for(const entry of entries)body.append(staffAcademyRow(entry));
+ for(const entry of entries)body.append(staffRosterRow(entry));
  if(!entries.length)body.append(node('p','kf-dashboard-staff-empty','Нет назначенных специалистов.'));
  return staff;
 }
@@ -602,29 +602,43 @@ function staffTeamLayout(width,height,groups,detail=false){
  }
  return {columns,heading,line,capacity,common};
 }
-function staffAcademyRow(e,detail=false){
+const staffRoleAbbreviations={
+ president:'П','club-manager':'М','coach-main':'ГТ','coach-reserve':'ТМ','coach-keeper':'ТВ','coach-youth':'ТМ',
+ 'academy-coach':'ТА',psychologist:'П',scout:'С','academy-scout':'СА',surgeon:'В'
+};
+function staffRosterRow(e,detail=false){
  const data=detail?e.progress:e.data,progress=data?staffRoleProgress(e.role,data):null,grade=detail?staffGrade(e.tier):'',role=staffRoles[e.role];
- const b=staffRoleCard(button('',e.open,true),e.role),identity=node('span','kf-ac-role-label'),copy=node('span','kf-team-staff-copy'),end=node('span','kf-team-staff-end');
+ const b=staffRoleCard(button('',e.open,true),e.role),badge=node('span','kf-staff-line-badge',staffRoleAbbreviations[e.role]);
+ const copy=node('span','kf-team-staff-copy'),end=node('span','kf-team-staff-end');
  const cadence=e.role==='academy-coach'?world.academy?.pace?.growth:e.role==='academy-scout'?world.academy?.pace?.search:null;
- const note=e.offer?e.offer.days+' дн.':staffScopeNotes[e.role]||(Number.isFinite(cadence)&&cadence>0?cadence+' игр. дн.':detail?e.note||role.purpose:staffCommonRoles.has(e.role)?'Общеклубный':'');
- b.classList.add('kf-ac-hire','kf-team-staff-row');b.dataset.staffEntry=e.key||e.role;b.dataset.employment=e.hired?'hired':'vacant';
+ const note=e.offer?e.offer.days+' игр. дн.':staffScopeNotes[e.role]||(Number.isFinite(cadence)&&cadence>0?cadence+' игр. дн.':e.note||role.purpose);
+ const offer=e.offer,occupation=e.hired?'В штате':'Вакансия';
+ const display=detail?staffLabel(e.label,e.tier):e.label,cta=offer?(offer.request?'Запросить · ':'')+offer.price+' КС':null;
+ const level=e.hired&&Number.isFinite(progress?.level)?progress.level:null;
+ const atMax=level!==null&&progress.xpNext===null;
+ const hasXp=level!==null&&(atMax||(Number.isFinite(progress.xp)&&progress.xp>=0&&Number.isFinite(progress.xpNext)&&progress.xpNext>0));
+ const xp=hasXp?staffProgressText(progress):'';
+ const inactive=e.hired&&data&&!data.human&&data.active===false;
+ const meta=[note,grade,offer?(offer.canChoose?(offer.request?'Запросить':'Нанять'):'Наём недоступен'):inactive?'Неактивен':''].filter(Boolean).join(' · ');
+ b.classList.add('kf-team-staff-row','kf-staff-line');b.dataset.staffEntry=e.key||e.role;b.dataset.employment=e.hired?'hired':'vacant';
  if(staffCommonRoles.has(e.role))b.dataset.common='true';
  if(data)b.dataset.development='true';
  if(data?.human)b.dataset.human='true';
  if(grade)b.dataset.tier=grade.toLowerCase();
- const display=detail?staffLabel(e.label,e.tier):e.label,occupation=e.hired?'В штате':'Вакансия';
- const offer=e.offer,cta=offer?(offer.request?'Запросить · ':'')+offer.price+' КС':null;
  if(offer)b.disabled=!offer.canChoose;
- b.title=[display,note,occupation].filter(Boolean).join(' · ');
+ b.title=[display,note,occupation,inactive?'Неактивен':'',xp].filter(Boolean).join(' · ');
  b.setAttribute('aria-haspopup','dialog');
- b.setAttribute('aria-label',offer?[e.label,cta,offer.canChoose?'Открыть магазин персонала':'Наём недоступен'].join(' · ')
-  :b.title+(progress?' · '+(data?.human?'карьерный уровень ':'уровень ')+progress.level+' · '+staffProgressText(progress):'')+' · Характеристики');
- copy.append(node('strong','',e.label));if(note)copy.append(node('small','kf-academy-meta',note));
- identity.append(staffRoleIcon(e.role),copy);
- end.append(node('b','kf-team-staff-state',cta||(detail?occupation:progress?'Ур. '+progress.level:'В штате')));
- if(detail&&progress)end.append(staffProgress(progress,true),node('small','kf-team-staff-compact-level','Ур. '+progress.level));
- else if(grade)end.append(staffGradeBadge(e.tier));
- b.append(identity,end);return b;
+ b.setAttribute('aria-label',offer?[e.label,cta,offer.canChoose?'Открыть магазин персонала':'Наём недоступен'].join(' · '):
+  [display,note,occupation,inactive?'Неактивен':'',level!==null?(data?.human?'карьерный уровень ':'уровень ')+level:'',xp,'Характеристики'].filter(Boolean).join(' · '));
+ badge.setAttribute('aria-hidden','true');
+ copy.append(node('strong','',e.label),node('small','kf-staff-line-meta',meta));
+ end.append(node('b',offer?'kf-staff-line-price':'kf-staff-line-rating',offer?offer.price+' КС':level!==null?'Ур. '+level:occupation));
+ if(hasXp){
+  const meter=staffMeter(atMax?1:progress.xp,atMax?1:progress.xpNext,'','xp');
+  meter.title=atMax?'Максимальный уровень':'Опыт до следующего уровня · '+xp;
+  end.append(meter);
+ }
+ b.append(badge,copy,end);return b;
 }
 function staffTeamLists(host,{scope='all',state={},detail=false}={}){
  host.classList.add('kf-ac-staff','kf-staff-teams');
@@ -654,7 +668,7 @@ function staffTeamLists(host,{scope='all',state={},detail=false}={}){
    if(!marked&&layout.common&&staffCommonRoles.has(e.role)){
     list.append(node('p','kf-team-staff-common','Общеклубные'));marked=true;
    }
-   const row=staffAcademyRow(e,detail);list.append(row);
+   const row=staffRosterRow(e,detail);list.append(row);
    if((e.key||e.role)===focusKey)row.focus({preventScroll:true});
   }
   if(!entries.length)list.append(node('p','kf-team-staff-empty',empty));
