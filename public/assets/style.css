@@ -5019,3 +5019,18 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-team-staff-row[data-common=true]{box-shadow:inset 0 0 0 1px #b4c8b218}
 .kf-team-staff-row:focus-visible,.kf-team-staff-pager>.button:focus-visible{outline:2px solid #e6f4d9;outline-offset:-2px}
 .kf-staff-teams[data-compact=true] .kf-team-staff-end .kf-staff-progress{display:none}
+
+.kf-team-staff-compact-level{display:none;color:#bcd3c4;font-size:9px;line-height:1}
+.kf-staff-teams[data-compact=true]:not([data-dense=true]) .kf-team-staff-compact-level{display:block}
+.kf-staff-teams[data-dense=true] .kf-team-staff-copy>small{display:none}
+
+/* Short desktop panels have room for three readable rows, but not three full headings. */
+.kf-staff-teams[data-inline=true] .kf-team-staff-group{
+ grid-template-columns:minmax(74px,.52fr) minmax(0,1fr);grid-template-rows:var(--kf-team-staff-row,34px);align-items:center;
+}
+.kf-staff-teams[data-inline=true] .kf-team-staff-heading{
+ display:grid;gap:0;justify-content:start;align-content:center;height:100%;border:0;padding:0 2px;
+}
+.kf-staff-teams[data-inline=true] .kf-team-staff-heading h4{font-size:10px;line-height:11px}
+.kf-staff-teams[data-inline=true] .kf-team-staff-pager{height:max(11px,calc(var(--kf-team-staff-row,34px) - 11px));gap:2px}
+.kf-staff-teams[data-inline=true] .kf-team-staff-pager>.button{height:max(11px,min(20px,calc(var(--kf-team-staff-row,34px) - 11px)))}
