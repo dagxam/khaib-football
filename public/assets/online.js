@@ -522,18 +522,107 @@ function dashboardStaff(grid,d,scope='main'){
  return staff;
 }
 function staffDetails(title,card,development=null){
- const detailAbort=new AbortController(),opener=document.activeElement;
+ const abort=new AbortController(),opener=document.activeElement;
+ const sourceList=opener?.closest('.kf-staff-directory,.kf-dashboard-staff-list'),sourceKey=opener?.dataset.staffEntry;
  const d=node('dialog','kf-job-detail'),head=node('header','kf-job-heading'),close=button('Закрыть ×',()=>d.close(),true);
  close.classList.add('window-close-danger');close.autofocus=true;head.append(node('strong','',title),close);
- d.setAttribute('aria-label',title);d.append(head);
- if(development)d.append(staffDevelopmentPanel(development.role,development.data,development.preview));
- if(card){
-  d.append(card);
-  card.addEventListener('click',e=>{if(e.target.closest('button'))d.close();},{capture:true,signal:detailAbort.signal});
- }
+ const people=development&&!development.preview&&development.data?.members?.length>1?development.data.members:null;
+ const selector=node('nav','kf-job-member-nav'),person=node('span'),body=node('div','kf-job-page'),pager=node('nav','kf-job-pager'),position=node('span');
+ const memberPrev=button('‹',()=>switchMember(-1),true),memberNext=button('›',()=>switchMember(1),true);
+ const prev=button('‹ Назад',()=>go(page-1),true),next=button('Далее ›',()=>go(page+1),true);
+ selector.setAttribute('aria-label','Выбор скаута');memberPrev.setAttribute('aria-label','Предыдущий скаут');memberNext.setAttribute('aria-label','Следующий скаут');
+ pager.setAttribute('aria-label','Страницы карточки сотрудника');position.setAttribute('aria-live','polite');person.setAttribute('aria-live','polite');
+ selector.append(memberPrev,person,memberNext);pager.append(prev,position,next);selector.hidden=!people;
+ d.setAttribute('aria-label',title);if(sourceKey)d.dataset.opener=sourceKey;d.append(head,selector,body,pager);
+ if(card)card.addEventListener('click',e=>{if(e.target.closest('button'))d.close();},{capture:true,signal:abort.signal});
  d.onclick=e=>{if(e.target===d)d.close();};
- d.addEventListener('close',()=>{detailAbort.abort();d.remove();if(opener?.isConnected&&!document.querySelector('dialog[open]:modal:not(#shared-career-window)'))opener.focus({preventScroll:true});},{once:true});
- document.body.append(d);d.showModal();
+ let member=0,parts=[],groups=[],pages=[],page=0,frame=0,observer=null,repairs=[];
+ function cleanup(){
+  for(const el of [...parts,...groups.map(g=>g.el)])el.removeAttribute('data-kf-offpage');
+  for(const restore of repairs)restore();repairs=[];parts=[];groups=[];
+ }
+ function collect(el,root=false){
+  if(el.hidden)return;
+  // Split logical groups into their real rows; keep the original action nodes/listeners.
+  const nested=root||el.matches('.kf-detail-long-text,.kf-staff-development-record,.kf-staff-attributes,.kf-staff-effects,.staff-candidate-profile,.kf-job-actions,.kf-owner-stats');
+  const start=parts.length;
+  if(nested&&el.children.length){
+   for(const child of el.children)collect(child);
+   groups.push({el,start,end:parts.length});
+  }else if(el.textContent.trim()||el.matches('button,img,svg,input,select')||el.childElementCount)parts.push(el);
+ }
+ function range(a,b){
+  for(let i=0;i<parts.length;i++)parts[i].toggleAttribute('data-kf-offpage',i<a||i>=b);
+  for(const g of groups)g.el.toggleAttribute('data-kf-offpage',g.start===g.end||g.end<=a||g.start>=b);
+ }
+ function fits(){return body.scrollHeight<=body.clientHeight+1;}
+ function showAll(){range(0,parts.length);}
+ function go(n){
+  page=Math.max(0,Math.min(pages.length-1,n));const [a,b]=pages[page]||[0,parts.length];range(a,b);
+  position.textContent=(page+1)+' / '+Math.max(1,pages.length);const focused=document.activeElement;
+  prev.disabled=page===0;next.disabled=page>=pages.length-1;
+  if(focused===next&&next.disabled&&!prev.disabled)prev.focus({preventScroll:true});
+  if(focused===prev&&prev.disabled&&!next.disabled)next.focus({preventScroll:true});
+ }
+ function indexParts(){
+  parts=[];groups=[];for(const child of body.children)collect(child,true);
+ }
+ function splitLongText(el){
+  if(el.childElementCount||!el.matches('small,p,span,div')||el.textContent.length<120)return false;
+  const original=el.textContent,words=original.match(/\S+\s*|\s+/gu)||[],chunks=[];let chunk='';
+  for(const word of words){
+   if(chunk.length+word.length>90&&chunk){chunks.push(chunk);chunk='';}
+   if(word.length>90){if(chunk){chunks.push(chunk);chunk='';}const letters=Array.from(word);while(letters.length)chunks.push(letters.splice(0,75).join(''));}
+   else chunk+=word;
+  }
+  if(chunk)chunks.push(chunk);if(chunks.length<2)return false;
+  el.replaceChildren(...chunks.map(s=>node('span','kf-detail-text-piece',s)));
+  el.classList.add('kf-detail-long-text');repairs.push(()=>{el.textContent=original;el.classList.remove('kf-detail-long-text');});
+  return true;
+ }
+ function fit(){
+  if(!d.open)return;const anchor=parts[pages[page]?.[0]??0],focused=document.activeElement;
+  showAll();pager.hidden=true;
+  if(fits()){pages=[[0,parts.length]];go(0);return;}
+  pager.hidden=false;pages=[];let start=0;
+  for(let i=0;i<parts.length;i++){
+   range(start,i+1);if(fits())continue;
+   if(i>start){pages.push([start,i]);start=i;range(i,i+1);}
+   // A long generated report can exceed a page even by itself (e.g. a list of player names).
+   if(!fits()&&splitLongText(parts[i])){
+    showAll();indexParts();fit();return;
+   }
+  }
+  pages.push([start,parts.length]);
+  const keep=parts.findIndex(p=>p===focused||p.contains(focused)),index=keep>=0?keep:parts.indexOf(anchor);
+  go(Math.max(0,pages.findIndex(([a,b])=>index>=a&&index<b)));
+ }
+ function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(fit);}
+ function mount(){
+  cleanup();body.replaceChildren();
+  if(development){
+   const data=people?{...development.data,members:[people[member]]}:development.data;
+   body.append(staffDevelopmentPanel(development.role,data,development.preview));
+  }
+  if(card)body.append(card);
+  if(people){const m=people[member],name=staffPersonName(m.identity)||m.label||'Скаут',country=staffRosterCountry(m.identity?.country);
+   person.textContent=name+(country?' · '+scoutCountry(country):'')+' ('+(member+1)+' / '+people.length+')';
+   memberPrev.disabled=!member;memberNext.disabled=member===people.length-1;
+  }
+  indexParts();pages=[];page=0;fit();
+ }
+ function switchMember(step){
+  const focused=document.activeElement;member=Math.min(people.length-1,Math.max(0,member+step));mount();
+  if(focused===memberNext&&memberNext.disabled)memberPrev.focus({preventScroll:true});
+  else if(focused===memberPrev&&memberPrev.disabled)memberNext.focus({preventScroll:true});
+ }
+ d.addEventListener('close',()=>{abort.abort();observer?.disconnect();cancelAnimationFrame(frame);cleanup();d.remove();
+  const back=opener?.isConnected?opener:[...(sourceList?.querySelectorAll('[data-staff-entry]')||[])].find(el=>el.dataset.staffEntry===sourceKey);
+  if(back?.isConnected&&!document.querySelector('dialog[open]:modal:not(#shared-career-window)'))back.focus({preventScroll:true});},{once:true});
+ document.body.append(d);d.showModal();mount();
+ if(typeof ResizeObserver==='function'){observer=new ResizeObserver(schedule);observer.observe(d);}
+ window.addEventListener('resize',schedule,{signal:abort.signal});
+ document.fonts?.ready.then(()=>{if(d.open)schedule();});
 }
 function staffGrade(tier){return ({red:'RED',silver:'GREEN',green:'GREEN',gold:'GOLD',platinum:'PLATINUM',basic:'RED',pro:'GREEN',elite:'GOLD'})[tier]||'';}
 function staffLabel(role,tier){const grade=staffGrade(tier);return grade?role+' · '+grade:role;}
@@ -575,7 +664,7 @@ function staffTeamCursor(key){
 }
 function staffTeamEntries(entries,team){return team.roles.flatMap(role=>entries.filter(e=>e.role===role));}
 function staffTeamLayout(width,height,groups,detail=false){
- const n=groups.length,columns=n===3&&width>=570?3:1,sectionGap=6,rowGap=4,headingGap=4;
+ const n=groups.length,columns=n===3&&(width>=570||detail&&width>=470&&height<230)?3:1,sectionGap=6,rowGap=4,headingGap=4;
  if(!detail&&n===3&&columns===1&&height<149){
   // On short desktop viewports keep a full-height button by moving the team label and pager beside it.
   const line=Math.max(1,Math.min(34,Math.floor((height-(n-1)*sectionGap)/n)));
@@ -749,11 +838,29 @@ function staffTeamLists(host,{scope='all',state={},detail=false}={}){
  function redraw(){
   layout=staffTeamLayout(width,height,groups.map(g=>({count:g.entries.length,common:g.entries.some(e=>staffCommonRoles.has(e.role))})),detail);
   host.style.setProperty('--kf-team-staff-columns',String(layout.columns));
-  host.style.setProperty('--kf-team-staff-row',layout.line+'px');
-  host.style.setProperty('--kf-team-staff-head',layout.heading+'px');
+  if(!detail){
+   host.style.setProperty('--kf-team-staff-row',layout.line+'px');
+   host.style.setProperty('--kf-team-staff-head',layout.heading+'px');
+  }
   host.dataset.compact=String(layout.line<41);
   host.dataset.dense=String(layout.line<28);
   host.dataset.inline=String(!!layout.inline);
+  if(detail){
+   // ResizeObserver measures the grid's real content box. Convert each allocation
+   // back to a percentage of its parent, not a viewport-sized pixel height.
+   const pct=(n,total)=>Math.max(0,100*n/Math.max(1,total))+'%';
+   const blocks=groups.map((g,i)=>layout.columns>1?height:layout.heading+4+layout.capacity[i]*layout.line+(layout.capacity[i]-1)*4+(layout.common&&g.entries.some(e=>staffCommonRoles.has(e.role))?16:0));
+   host.dataset.fit='percent';
+   host.style.setProperty('--kf-section-gap',pct(6,height));
+   host.style.setProperty('grid-template-rows',layout.columns>1?'100%':blocks.map(h=>pct(h,height)).join(' '));
+   for(const [i,g] of groups.entries()){
+    const block=blocks[i],listHeight=Math.max(1,block-layout.heading-4);
+    g.section.style.setProperty('--kf-head-share',pct(layout.heading,block));
+    g.section.style.setProperty('--kf-list-gap',pct(4,block));
+    g.section.style.setProperty('--kf-row-share',pct(layout.line,listHeight));
+    g.section.style.setProperty('--kf-common-share',pct(12,listHeight));
+   }
+  }
   for(const [i,g] of groups.entries()){
    g.title.textContent=layout.inline?g.team.short:g.team.label;
    g.capacity=layout.capacity[i];draw(g);
@@ -763,7 +870,7 @@ function staffTeamLists(host,{scope='all',state={},detail=false}={}){
   const observer=new ResizeObserver(([entry])=>{
    if(!host.isConnected){observer.disconnect();return;}
    const r=entry.contentRect;if(r.width<1||r.height<1||(r.width===width&&r.height===height))return;
-   const focused=typeof document==='undefined'?null:document.activeElement?.dataset.staffEntry;
+   const focused=typeof document==='undefined'?null:(document.activeElement?.dataset.staffEntry||document.querySelector('.kf-job-detail[open]')?.dataset.opener);
    if(focused)for(const g of groups){
     const row=g.entries.findIndex(e=>(e.key||e.role)===focused);if(row>=0)g.offset=row;
    }
