@@ -4468,38 +4468,14 @@ body.restored-club-session #shared-career-window.staff-work-window[open]{
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
  }
 }
-/* Dashboard roster: separate paging, fixed tap rows and no internal scrolling. */
+/* Dashboard roster keeps the academy-style staff groups inside the dashboard panel. */
 .restored-dashboard .restored-dash-grid>.restored-medical:has(.dashboard-staff-body){
  height:100%;min-height:0;box-sizing:border-box;overflow:clip;
 }
 .restored-medical>.restored-panel-content:has(.dashboard-staff-body){
  height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;
 }
-.dashboard-flow-layout .restored-medical>.restored-panel-content:has(.dashboard-staff-body){min-height:166px}
-.restored-medical .dashboard-staff-body{
- display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:6px;min-height:0;overflow:clip;
-}
-.kf-dashboard-staff-list{
- display:grid;grid-template-columns:repeat(var(--kf-dashboard-staff-cols,1),minmax(0,1fr));align-content:start;
- grid-auto-rows:var(--kf-dashboard-staff-row,44px);gap:6px;min-width:0;min-height:0;
-}
-.kf-dashboard-staff-list .kf-dashboard-staff-card{
- display:grid;grid-template-columns:26px minmax(0,1fr) max-content;align-items:center;gap:6px;
- min-width:0;min-height:0;width:100%;margin:0;padding:4px 7px;text-align:left;overflow:hidden;
- border:1px solid var(--role-line,#4e6958);border-radius:8px;background:var(--role-wash,#263b30);
- color:#f1f7ee;line-height:1.15;font-size:clamp(11px,1vw,14px);
-}
-.kf-dashboard-staff-card>.kf-role-icon{width:26px;height:26px;max-height:100%}
-.kf-dashboard-staff-card>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.kf-dashboard-staff-card>.kf-dashboard-staff-level{color:var(--role-ink);font-size:.82em;white-space:nowrap}
-.kf-dashboard-staff-card:focus-visible{outline:2px solid #e6f4d9;outline-offset:-3px}
-.kf-dashboard-staff-pager{display:flex;align-items:center;justify-content:center;gap:8px;height:30px;color:#d4e4d7;font-size:12px}
-.kf-dashboard-staff-pager[hidden]{display:none}
-.kf-dashboard-staff-pager .button{
- display:grid;place-items:center;min-height:0;height:30px;min-width:36px;margin:0;padding:0 6px;font-size:18px;line-height:1;
-}
-.kf-dashboard-staff-pager>span{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
-.kf-dashboard-staff-empty{padding:9px 10px;color:#ccd9cd;font-size:13px;border:1px dashed #516b59;border-radius:8px;align-self:start}
+.dashboard-flow-layout .restored-medical>.restored-panel-content:has(.dashboard-staff-body){min-height:194px}
 #shared-career-window.staff-work-window .club-staff-tabs,.store-categories{
  background:#10231c;padding:4px;border-radius:12px;box-sizing:border-box
 }
@@ -4992,3 +4968,54 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 .kf-academy-action-editor>.button{justify-self:start;min-width:0;max-width:100%;min-height:40px;white-space:normal}
 .kf-academy-edit-field{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:650}
 .kf-academy-edit-field select{display:block;width:100%;min-width:0;min-height:42px}
+
+/* Same compact academy staff rows and cards in every team. Navigation remains outside the groups. */
+.kf-staff-teams.kf-ac-staff,.staff-workspace-personnel>.kf-staff-directory.kf-staff-teams{
+ display:grid;grid-template-columns:repeat(var(--kf-team-staff-columns,1),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;
+ gap:6px;align-content:start;min-width:0;min-height:0;overflow:clip;padding:0;
+}
+.staff-workspace-personnel>.kf-staff-directory.kf-staff-teams{flex:1}
+.kf-team-staff-group{display:grid;grid-template-rows:var(--kf-team-staff-head,21px) auto;gap:4px;align-content:start;min-width:0}
+.kf-team-staff-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;
+ border-bottom:1px solid #416450;color:#d9ebd9;padding:0 2px;
+}
+.kf-team-staff-heading h4{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(11px,1vw,14px)}
+.kf-team-staff-pager{display:flex;align-items:center;gap:3px;color:#cfdfd4;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kf-team-staff-pager>.button{
+ display:grid;place-items:center;min-height:0;min-width:21px;height:max(14px,calc(var(--kf-team-staff-head,21px) - 1px));
+ margin:0;padding:0 4px;line-height:1;font-size:14px;
+}
+.kf-team-staff-pager>.button[hidden]{display:none}
+.kf-team-staff-list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0}
+.kf-team-staff-common{
+ margin:0;padding-inline:5px;height:12px;line-height:12px;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;
+ color:#bfd9c9;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.kf-team-staff-empty{
+ margin:0;padding:0 6px;display:flex;align-items:center;min-width:0;height:var(--kf-team-staff-row,34px);font-size:clamp(10px,1.1vw,12px);
+ color:#bcd3c4;overflow:hidden
+}
+.kf-staff-teams .kf-team-staff-row.kf-ac-hire{
+ height:var(--kf-team-staff-row,34px);min-height:0;min-width:0;box-sizing:border-box;
+ grid-template-columns:minmax(0,1fr) max-content;gap:4px 6px;padding:2px 6px;margin:0;line-height:1.12;overflow:hidden;
+}
+.kf-staff-teams .kf-team-staff-row.kf-ac-hire span{min-width:0;border:0;padding:0}
+.kf-staff-teams .kf-team-staff-row.kf-ac-hire .kf-ac-role-label{border-inline-start:3px solid var(--role-ink,#8cc9eb);padding-inline-start:4px;gap:5px}
+.kf-staff-teams .kf-team-staff-row.kf-ac-hire .kf-role-icon{
+ width:clamp(13px,calc(var(--kf-team-staff-row,34px) - 11px),24px);height:clamp(13px,calc(var(--kf-team-staff-row,34px) - 11px),24px);
+ flex:none;border:1px solid var(--role-line,#416450);border-radius:6px;
+}
+.kf-team-staff-copy{display:grid;gap:2px;min-width:0}
+.kf-team-staff-copy>strong,.kf-team-staff-copy>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kf-team-staff-copy>strong{font-size:clamp(11px,.94vw,14px)}
+.kf-team-staff-copy>small{font-size:10px;font-weight:500;line-height:1}
+.kf-team-staff-end{display:grid;gap:2px;justify-items:end;white-space:nowrap}
+.kf-team-staff-state{font-size:10px}
+.kf-team-staff-end .kf-staff-progress{width:100%;font-size:10px}
+.kf-team-staff-end .kf-staff-progress-line{line-height:1}
+.kf-team-staff-row[data-employment=vacant]{background:#263b32;border-color:#485b50}
+.kf-team-staff-row[data-employment=vacant] .kf-team-staff-state{color:#c6d3c7}
+.kf-team-staff-row[data-common=true]{box-shadow:inset 0 0 0 1px #b4c8b218}
+.kf-team-staff-row:focus-visible,.kf-team-staff-pager>.button:focus-visible{outline:2px solid #e6f4d9;outline-offset:-2px}
+.kf-staff-teams[data-compact=true] .kf-team-staff-end .kf-staff-progress{display:none}
