@@ -1362,7 +1362,8 @@ function openAcademyPlayerMenu(id,options={}){
   const promotion=academyPromotionStatus(p),training=academyEditStatus(p,'train-player'),role=academyEditStatus(p,'position');
   move.disabled=pending||(!transferred&&!promotion.allowed);
   loan.disabled=sale.disabled=pending||transferred||!promotion.allowed||!marketAccess();
-  marketHint.textContent=marketAccess()?'Аренда и продажа доступны только из молодёжного состава U19.':marketDenial;
+  const needReason=!transferred&&!promotion.allowed&&promotion.text!==message.textContent;
+  marketHint.textContent=(marketAccess()?'Аренда и продажа доступны только из молодёжного состава U19.':marketDenial)+(needReason?' '+promotion.text:'');
   train.disabled=pending||transferred||!training.allowed;position.disabled=pending||transferred||!role.allowed;
   const reasons=[];
   if(!training.allowed&&!role.allowed&&training.text===role.text)reasons.push('Тренировка и амплуа: '+training.text);
