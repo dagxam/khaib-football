@@ -112,7 +112,17 @@ for(const [i,role] of roleOrder.entries()){
  assert.equal(tile.dataset.development,'true');
  assert.equal(tile.attributes['aria-haspopup'],'dialog');
  const expected=i===9?'Максимум':i===1?'37 / 100 XP':'0 / 90 XP';
- assert.equal(byClass(tile,'kf-staff-xp')[0].textContent,expected);
+ const meters=byClass(tile,'kf-staff-meter');
+ if(role==='coach-youth'){
+  assert.equal(meters.length,0);
+  assert.match(tile.attributes['aria-label'],/Вакансия/);
+  assert.doesNotMatch(tile.attributes['aria-label'],/XP/);
+ }else{
+  assert.ok(tile.attributes['aria-label'].includes(expected),role);
+  assert.equal(meters.length,1,role);
+  assert.equal(meters[0].dataset.kind,'xp');
+  assert.equal(meters[0].children[0].style.width,i===9?'100%':i===1?'37%':'0%');
+ }
  assert.equal(tile.dataset.employment,role==='coach-youth'?'vacant':'hired');
  const result=expand(role);
  assert.equal(result.payload.role,role);assert.equal(result.payload.data,world.store.staffDevelopment[role]);
@@ -161,7 +171,7 @@ const rosterWorld={
 };
 const rosterCtx={world:rosterWorld,node,button,ResizeObserver:context.ResizeObserver,dashboardPanel:grid=>{const panel=node('article');grid.append(panel);return panel;},staffDetails:(title,body,options)=>opened.push({title,body,options}),tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots,coachBudgetHidden:()=>false,boardSelection:null,navigateClub:id=>opened.push(id),shopGroup:''};
 const directorySource=source.slice(source.indexOf('let staffDirectoryFilter'),source.indexOf('\nfunction staffWorkspace(){'));
-vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+directorySource+'\nthis.dashboard=dashboardStaff;this.directory=staffDirectory;this.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffAcademyRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
+vm.runInNewContext(rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+directorySource+'\nthis.dashboard=dashboardStaff;this.directory=staffDirectory;this.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffRosterRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
 const roster=()=>JSON.parse(JSON.stringify(rosterCtx.dash(rosterWorld.development)));
 assert.deepEqual(roster().map(x=>x.role),['president','coach-keeper','academy-coach','scout','scout','surgeon']);
 assert.ok(roster().every(x=>x.data===null)); // Old API reveals occupation, not fake stats.
@@ -281,3 +291,23 @@ assert.match(rosterRows(academyView)[0].attributes['aria-label'],/555 КС · О
 rosterRows(academyView)[0].click();assert.equal(opened.at(-1),'shop');
 assert.ok(!cardKeys(overviewView()).includes('academy-coach'));
 console.log('PASS selected squad only, all 100 individual scouts, academy offers, unchanged full staff management; no dashboard paging');
+
+const rosterInitials={
+ president:'П','club-manager':'М','coach-main':'ГТ','coach-reserve':'ТМ','coach-keeper':'ТВ','coach-youth':'ТМ',
+ 'academy-coach':'ТА',psychologist:'П',scout:'С','academy-scout':'СА',surgeon:'В'
+};
+for(const [role,initials] of Object.entries(rosterInitials)){
+ const row=rosterCtx.staffRow({role,label:'Полное название '+role,hired:true,data:null,open:()=>{}});
+ const badges=byClass(row,'kf-staff-line-badge');
+ assert.equal(badges.length,1,role);
+ assert.equal(badges[0].textContent,initials,role);
+ assert.equal(badges[0].attributes['aria-hidden'],'true',role);
+ assert.equal(byClass(row,'kf-team-staff-copy')[0].children[0].textContent,'Полное название '+role);
+ assert.equal(row.dataset.staffRole,role, 'visual duplicates must not change the stored role');
+ assert.equal(byClass(row,'kf-staff-meter').length,0,'legacy response is not a fake score');
+ assert.equal(byClass(row,'kf-staff-line-rating')[0].textContent,'В штате');
+}
+assert.equal(byClass(overview,'kf-staff-line').length,5);
+assert.ok(allRows(fullWorkspace.children[3]).every(r=>r.classList.contains('kf-staff-line')));
+assert.equal(byClass(rosterCtx.staffRow(available[0]),'kf-staff-line-price')[0].textContent,'555 КС');
+console.log('PASS exact role initials, full names, same list rows in club and dashboard, real experience only, Academy prices preserved');
