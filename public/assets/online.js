@@ -1345,24 +1345,32 @@ function openAcademyPlayerMenu(id,options={}){
   const open=()=>{navigateClub('home',true);showClubTactics(true,id);};
   if(parent?.open){parent.addEventListener('close',open,{once:true});parent.close();}else open();
  }
+ function inYouth(){
+  return world.mine===mine&&world.development?.youth?.some(q=>q.id===id)&&!academyPlayerEntry(id);
+ }
+ function showTransferred(text){
+  transferred=true;message.dataset.state='success';message.textContent=text;
+  move.textContent='Открыть молодёжку';move.onclick=openYouth;
+  for(const action of [...actions.children].slice(2))action.remove();
+  options.onPromoted?.();
+ }
  async function promote(){
   if(pending||transferred)return;
+  if(inYouth()){showTransferred('Футболист уже в молодёжном составе U19.');return;}
   const current=academyPlayerEntry(id),before=academyPromotionStatus(current?.player);
   if(world.mine!==mine||!current){message.textContent='Воспитанник больше не в академии этого клуба.';move.disabled=true;return;}
   if(!before.allowed){message.textContent=before.text;move.disabled=true;return;}
   pending=move.disabled=close.disabled=true;
   try{
    if(!await showGameNotice(p.name+' перейдёт в молодёжный состав U19. Навыки сохранятся.',{title:label,kind:'confirm',confirmLabel:'Перевести'}))return;
+   if(inYouth()){showTransferred('Футболист уже в молодёжном составе U19.');return;}
    const fresh=academyPlayerEntry(id),check=academyPromotionStatus(fresh?.player);
    if(world.mine!==mine||!fresh)throw Error('Воспитанник больше не в академии этого клуба.');
    if(!check.allowed)throw Error(check.text);
    delete message.dataset.state;message.textContent='Подтверждаем перевод…';
    if(!await act('academy',{op:'promote',club:mine,player:id,confirm:true},{throwError:true}))throw Error('Идёт синхронизация. Повтори через несколько секунд.');
-   if(world.mine!==mine||!world.development?.youth?.some(q=>q.id===id)||academyPlayerEntry(id))throw Error('Сервер не подтвердил перевод. Открой состав заново.');
-   transferred=true;message.dataset.state='success';message.textContent='Футболист переведён в молодёжный состав U19.';
-   move.textContent='Открыть молодёжку';move.onclick=openYouth;
-   for(const action of [...actions.children].slice(2))action.remove();
-   options.onPromoted?.();
+   if(!inYouth())throw Error('Сервер не подтвердил перевод. Открой состав заново.');
+   showTransferred('Футболист переведён в молодёжный состав U19.');
   }catch(e){message.dataset.state='error';message.textContent=e.message;}
   finally{
    pending=close.disabled=false;
