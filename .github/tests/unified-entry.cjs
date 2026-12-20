@@ -303,16 +303,19 @@ console.log('PASS responsive personnel window and content sizing');
 {
  const layout=Function(j.slice(j.indexOf('function staffTeamLayout('),j.indexOf('function staffAcademyRow('))+';return staffTeamLayout')();
  const groups=[{count:7,common:true},{count:3},{count:2}];
- for(const [w,h,full] of [[290,233,false],[290,480,true],[880,236,true],[650,155,false]]){
+ for(const [w,h,full] of [[254,113,false],[290,233,false],[290,480,true],[880,236,true],[650,155,false]]){
   const out=layout(w,h,groups,full);
   a.ok(out.capacity.every(x=>x>=1));
-  const section=out.capacity.map((n,i)=>out.heading+4+n*out.line+(n-1)*4+(out.common&&groups[i].common?16:0));
+  const section=out.capacity.map((n,i)=>out.inline?out.line:out.heading+4+n*out.line+(n-1)*4+(out.common&&groups[i].common?16:0));
   const used=out.columns===1?section.reduce((n,x)=>n+x,0)+12:Math.max(...section);
   a.ok(used<=h,JSON.stringify({w,h,out,used}));
+  if(h===113){a.equal(out.inline,true);a.ok(out.line>=30);}
+
  }
- const widget=j.slice(j.indexOf('function dashboardStaff(grid'),j.indexOf('function staffDetails('));
+ const widget=j.slice(j.indexOf('function dashboardStaffAssignments('),j.indexOf('function staffDetails('));
  a.match(widget,/staffDetails\(e.label,null,\{role:e.role,data:e.data\}\)/);
  a.doesNotMatch(widget,/staffTabBar/);
+ a.match(widget,/if\(scope==='academy'&&world\.mine&&world\.academy\)\{\s+for\(const offer of academyStaffOffers\(world\.academy\)\)/);
  a.match(css,/\.kf-staff-teams\.kf-ac-staff[^}]+overflow:clip/s);
  a.ok(j.includes("dashboardStaff(grid,d,dashboardYouth?'youth':'all')")&&j.includes("dashboardStaff(grid,world.development,'academy')"));
  console.log('PASS no-scroll academy-style staff groups with their own team pages and shared characteristics');
