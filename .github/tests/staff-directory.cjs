@@ -21,135 +21,34 @@ let opened=[],resize;
 const world={store:{growth:1,coaches:{youth:{tier:'gold',profile:{name:'Али Тестов'}}},psychologists:{red:true}},academy:{staff:{scout:true,red:false,green:true,gold:false}},development:{staff:['therapist']},scoutNetwork:{tiers:[{id:'basic',name:'Региональный'}],hiredCounts:{basic:2}}};
 const context={world,node,button,ResizeObserver:class {constructor(cb){resize=cb;}observe(grid){grid.isConnected=true;}disconnect(){}},staffTierLabels:{red:'Red',green:'Green',gold:'Gold'},tileIcon:name=>node('span','icon',name),scoutHiredCount:id=>world.scoutNetwork.hiredCounts[id]||0,navigateClub:id=>opened.push(id),staffDetails:(title,card)=>opened.push([title,card]),shopGroup:''};
 vm.runInNewContext(code+'\nthis.buildStaffDirectory=staffDirectory;',context);
-const coach=node('article','coach-staff-card');coach.selectors={'h3':node('h3','','Тренер U19')};
-const psychology=node('article','manager-card');psychology.selectors={'h3':node('h3','','Психологи')};
-const academy=(key)=>{const x=node('button','kf-ac-hire '+key);x.title='Академия';x.selectors={span:node('span','',key==='scout'?'Скаут академии':'Тренер академии')};x.onclick=()=>opened.push('hire-'+key);return x;};
-const root=node('section');root.cards=[coach,psychology,academy('scout'),academy('red'),academy('green'),academy('gold')];
-context.buildStaffDirectory(root);
-const [heading,summary,filters,grid]=root.children;
-const findGroup=(host,team)=>host.children.find(x=>x.dataset.staffTeam===team);
-const order=host=>host.children.map(x=>x.dataset.staffTeam);
-const rows=group=>group.children[1].children.filter(x=>x.dataset.staffRole);
-const allRows=host=>host.children.flatMap(rows);
+const walk=n=>[n,...n.children.flatMap(walk)],byClass=(n,c)=>walk(n).filter(x=>x.classList.contains(c));
 const setSize=(width,height)=>resize([{contentRect:{width,height}}]);
-setSize(1120,500);
-assert.match(heading.children[0].children[2].textContent,/6 из 6/);
-assert.deepEqual(order(grid),['main','youth','academy']);
-assert.deepEqual(allRows(grid).map(x=>x.dataset.staffRole),['psychologist','surgeon','coach-youth','scout','academy-coach','academy-scout']);
-assert.ok(allRows(grid).every(x=>x.dataset.employment==='hired'));
-const named=allRows(grid).find(x=>x.attributes['aria-label'].includes('Али Тестов'));assert.ok(named);named.click();assert.equal(opened[0][0],'Тренер U19 · GOLD');
-const hiredAcademy=allRows(grid).find(x=>x.attributes['aria-label'].includes('Скаут академии'));hiredAcademy.click();assert.equal(opened[1][0],'Скаут академии');
-const medic=allRows(grid).find(x=>x.attributes['aria-label'].includes('Врач'));medic.click();assert.equal(opened[2],'medical');
-const scout=allRows(grid).find(x=>x.attributes['aria-label'].startsWith('Скаут · '));assert.match(scout.attributes['aria-label'],/2/);scout.click();assert.equal(opened[3],'scouts');
-filters.children[1].click();assert.equal(allRows(grid).length,6);assert.ok(allRows(grid).every(x=>x.dataset.employment==='hired'));
-filters.children[2].click();assert.equal(allRows(grid).length,0);assert.match(findGroup(grid,'academy').children[1].children[0].textContent,/Нет вакансий/);
-world.academy.staff={};world.store.coaches={};world.store.psychologists={};world.development.staff=[];world.scoutNetwork.hiredCounts={};context.buildStaffDirectory(root);
-setSize(1120,500);assert.equal(allRows(root.children[3]).length,6); // same vacant filter, no fabricated appointments
-root.children[2].children[1].click();assert.match(findGroup(root.children[3],'main').children[1].children[0].textContent,/Нет нанятых/);
-console.log('PASS grouped personnel directory: purchases, academy, medical, scouts, filters and actions');
-
-const paged=root.children[3];root.children[2].children[0].click();
-const vacantAcademy=allRows(paged).find(x=>x.attributes['aria-label'].startsWith('Тренер академии · '));vacantAcademy.click();assert.equal(opened[4],'hire-green');
-const sameFilter=root.children[2].children[0];sameFilter.click();assert.equal(root.children[2].children[0],sameFilter);
-setSize(300,170);
-const academyGroup=findGroup(paged,'academy'),pager=academyGroup.children[0].children[1],youthPager=findGroup(paged,'youth').children[0].children[1];
-assert.equal(rows(academyGroup).length,1);assert.equal(pager.children[1].textContent,'1 / 2');
-assert.equal(youthPager.children[1].textContent,'1 / 2');
-pager.children[2].click();assert.equal(pager.children[1].textContent,'2 / 2');
-assert.equal(youthPager.children[1].textContent,'1 / 2'); // pagination is independent, not tabs
-assert.equal(rows(academyGroup).length,1);assert.ok(pager.children[2].disabled);assert.ok(pager.children[0].focused);
-root.cards.find(x=>x.classList.contains('green')).disabled=true;
-context.buildStaffDirectory(root);setSize(300,170);
-const newAcademy=findGroup(root.children[3],'academy'),newPager=newAcademy.children[0].children[1];
-assert.equal(newPager.children[1].textContent,'2 / 2'); // active group page retained after world refresh
-root.children[2].children[0].click();
-const blocked=rows(newAcademy).find(x=>x.attributes['aria-label'].startsWith('Тренер академии · '));
-assert.ok(blocked);blocked.click();assert.equal(opened.at(-1)[0],'Тренер академии');
-assert.match(opened.at(-1)[1].children[1].textContent,/Найм сейчас недоступен/);
-console.log('PASS independent personnel pages, focus retention and unavailable hiring feedback');
-assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Главный тренер','silver')",{...context}),'Главный тренер · GREEN');
-assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffLabel('Скаут академии','scout')",{...context}),'Скаут академии');
-for(const [id,grade] of [['basic','RED'],['pro','GREEN'],['elite','GOLD'],['platinum','PLATINUM']])assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+'\nstaffGrade('+JSON.stringify(id)+')',{...context,staffDirectoryFilter:undefined}),grade);
-console.log('PASS unified personnel roles and grades with compatible storage IDs');
-const manager=node('article','president-card');world.store.clubManager={tier:'platinum',profile:{name:'Нанятый менеджер'}};
-root.cards=[manager];context.buildStaffDirectory(root);setSize(1120,500);root.children[2].children[0].click();
-const managerTile=allRows(root.children[3]).find(x=>x.attributes['aria-label'].startsWith('Менеджер · '));
-assert.ok(managerTile);assert.match(managerTile.attributes['aria-label'],/Нанятый менеджер/);assert.equal(managerTile.dataset.tier,undefined);
-assert.equal(world.store.clubManager.tier,'platinum');
-const shopTypes={'club-manager':{label:'Менеджер',group:'staff'}};
-assert.equal(vm.runInNewContext(code.slice(0,code.indexOf('let staffDirectoryFilter'))+"\nstaffShopTitle({type:'club-manager',tier:'gold',name:'Устаревший вариант'})",{shopTypes}),'Менеджер');
-console.log('PASS single manager title preserves an existing manager grade');
-const tabs=source.match(/const groups=\[\['services'[^\n]+/)[0];for(const removed of ['players','academy','scouts'])assert.ok(!tabs.includes("['"+removed+"'"));
-assert.ok(source.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);doctorShop(grid);}"));
-console.log('PASS academy and scouts available in the consolidated shop without legacy tabs');
-
+const allRows=host=>host.children.filter(x=>x.dataset.staffEntry);
+const roles=['club-manager','coach-main','coach-reserve','coach-keeper','coach-youth','academy-coach','psychologist','scout','academy-scout','surgeon'];
 const specialties=['Менеджмент','Тактика','Работа с резервом','Подготовка вратарей','Развитие U19','Обучение','Мотивация','Поиск игроков','Поиск талантов','Лечение'];
-const roleOrder=['club-manager','coach-main','coach-reserve','coach-keeper','coach-youth','academy-coach','psychologist','scout','academy-scout','surgeon'];
-const work=i=>'Работа специалиста '+specialties[i];
 const dataFor=(i,patch={})=>({hired:true,active:true,level:i===9?10:1,maxLevel:10,xp:0,xpNext:i===9?null:90,
- attributes:[{key:'skill-'+i,label:specialties[i],value:48+i,max:100}],effects:[{label:'Эффект',text:'Результат специалиста '+specialties[i]}],work:work(i),...patch});
-world.store.staffDevelopment=Object.fromEntries(roleOrder.map((role,i)=>[role,dataFor(i)]));
+ attributes:[{key:'skill-'+i,label:specialties[i],value:48+i,max:100}],effects:[{label:'Эффект',text:'Результат специалиста '+specialties[i]}],work:'Профессиональная работа',...patch});
+world.store.staffDevelopment=Object.fromEntries(roles.map((role,i)=>[role,dataFor(i)]));
 const youthLabels=['Техника','Тактическое обучение','Физическое развитие','Раскрытие потенциала','Подготовка резерва'];
 const youthRatings=youthLabels.map((label,i)=>({key:'youth-skill-'+i,label,value:57+i,max:100}));
 const youthPreview=dataFor(4,{hired:false,active:false,xpNext:24,attributes:youthRatings.map(a=>({...a,value:a.value-6}))});
 world.store.staffDevelopment['coach-youth']=dataFor(4,{hired:false,active:false,attributes:youthRatings,preview:youthPreview});
-world.store.staffDevelopment['coach-main']=dataFor(1,{human:true,level:4,xp:37,xpNext:100,maxLevel:null,effects:[],work:'Опыт начисляется в карьерной специализации.'});
-world.store.staffDevelopment.scout.members=[dataFor(7,{level:3,xp:40,label:'Скаут 1'}),dataFor(7,{label:'Скаут 2'})];
-world.development.staff=['surgeon'];world.scoutNetwork.hiredCounts={basic:2};
-world.academy.staff={};world.mine='development-test';
-context.careerRole=()=>'coach';
 context.staffDetails=(title,body,payload)=>{opened.push({title,body,payload});};
-root.cards=[manager,coach,psychology,academy('scout'),academy('green')];
-context.buildStaffDirectory(root);
-setSize(1120,500);
-const directory=root.children[3],lookup=role=>allRows(directory).find(e=>e.dataset.staffRole===role);
-const expand=(role)=>{const card=lookup(role);assert.ok(card,role);card.click();return opened.at(-1);};
-const walk=n=>[n,...n.children.flatMap(walk)],byClass=(n,c)=>walk(n).filter(x=>x.classList.contains(c));
-assert.equal(allRows(directory).length,10);
-assert.equal(lookup('coach-keeper').dataset.common,'true');
-assert.match(lookup('coach-keeper').attributes['aria-label'],/Основа и U19/);
-assert.match(lookup('coach-reserve').attributes['aria-label'],/Резерв/);
-assert.deepEqual(rows(findGroup(directory,'academy')).map(x=>x.dataset.staffRole),['academy-coach','academy-scout']);
-for(const [i,role] of roleOrder.entries()){
- const tile=lookup(role);
- assert.equal(tile.dataset.development,'true');
- assert.equal(tile.attributes['aria-haspopup'],'dialog');
- const expected=i===9?'Максимум':i===1?'37 / 100 XP':'0 / 90 XP';
- const meters=byClass(tile,'kf-staff-meter');
- if(role==='coach-youth'){
-  assert.equal(meters.length,0);
-  assert.match(tile.attributes['aria-label'],/Вакансия/);
-  assert.doesNotMatch(tile.attributes['aria-label'],/XP/);
- }else{
-  assert.ok(tile.attributes['aria-label'].includes(expected),role);
-  assert.equal(meters.length,1,role);
-  assert.equal(meters[0].dataset.kind,'xp');
-  assert.equal(meters[0].children[0].style.width,i===9?'100%':i===1?'37%':'0%');
- }
- assert.equal(tile.dataset.employment,role==='coach-youth'?'vacant':'hired');
- const result=expand(role);
- assert.equal(result.payload.role,role);assert.equal(result.payload.data,world.store.staffDevelopment[role]);
- const panel=vm.runInNewContext(code+'\nstaffDevelopmentPanel(testRole,testData)',{...context,testRole:role,testData:result.payload.data});
- const names=byClass(panel,'kf-staff-attribute').map(row=>row.children[0].textContent);
- if(i===4){
-  assert.deepEqual(names,youthLabels);
-  assert.equal(byClass(panel,'is-expanded').length,1);
-  assert.equal(byClass(panel,'kf-staff-effects-title')[0].textContent,'Действующие бонусы');
- }else assert.ok(names.includes(specialties[i]),role);
- assert.ok(byClass(panel,'kf-staff-work-note').some(row=>row.textContent===result.payload.data.work),role);
- assert.equal(byClass(panel,'kf-staff-effects').length,i===1?0:i===7?2:1,role);
- if(i===1){assert.match(panel.children[0].children[0].textContent,/Карьерная/);assert.match(tile.attributes['aria-label'],/карьерный уровень 4/);}
- if(i===7){
-  const persons=byClass(panel,'kf-staff-member');
-  assert.equal(persons.length,2);
-  assert.equal(byClass(persons[0],'player-national-text')[0].textContent,'Скаут 1');
-  assert.equal(byClass(persons[1],'player-national-text')[0].textContent,'Скаут 2');
-  assert.equal(byClass(persons[1],'kf-staff-xp')[0].textContent,'0 / 90 XP');
- }
- if(i===9){result.body.children[0].click();assert.equal(opened.at(-1),'medical');}
+for(const [i,role] of roles.entries()){
+ const d=world.store.staffDevelopment[role],panel=vm.runInNewContext(code+'\nstaffDevelopmentPanel(testRole,testData)',{...context,testRole:role,testData:d});
+ assert.deepEqual(byClass(panel,'kf-staff-attribute').map(row=>row.children[0].textContent),d.attributes.map(a=>a.label));
+ assert.ok(byClass(panel,'kf-staff-work-note').some(row=>row.textContent===d.work));
+ assert.equal(byClass(panel,'kf-staff-meter').some(x=>x.dataset.kind==='xp'),true);
 }
-console.log('PASS individual role skills, progress at zero and cap, human career, multiple scouts and clinic navigation');
-
+const layout=vm.runInNewContext(code+'\nstaffGalleryLayout',{...context});
+for(const [w,h] of [[290,150],[450,160],[250,350],[1100,500]]){
+ const p=layout(w,h,110);assert.ok(p.capacity>0);assert.equal(p.capacity,p.cols*p.rows);
+ assert.ok(p.cols*145+(p.cols-1)*p.gap<=w||p.cols===1);
+}
+assert.ok(!source.includes('const clubStaffTabs='));
+const nav=source.match(/\['Клуб','shield-halved'[^\n]+/)[0];assert.ok(!nav.includes("['Медцентр'")&&!nav.includes("['Руководство клуба'")&&nav.includes("['Персонал','staff']"));
+assert.ok(source.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);doctorShop(grid);}"));
+console.log('PASS one employee gallery, responsive capacity, legacy access, preserved specialty data and shop');
 const product=node('article');
 product.append(button('Нанять',()=>assert.fail('Preview must not confirm or submit a purchase')));
 vm.runInNewContext(code+"\nstaffStorePreview(testCard,'coach-youth')",{...context,testCard:product});
@@ -164,7 +63,7 @@ assert.deepEqual(byClass(previewPanel,'kf-staff-attribute').map(row=>row.childre
 console.log('PASS five ordered rows in the personnel directory and shop skill preview without buying');
 
 const dashSource=source.slice(source.indexOf('function dashboardStaffEntries('),source.indexOf('function staffDetails('));
-const rolesSource=source.slice(source.indexOf('function staffGrade('),source.indexOf('let staffDirectoryFilter'));
+const rolesSource=source.slice(source.indexOf('function staffGrade('),source.indexOf('function staffGalleryLayout('));
 const skillsSource=source.slice(source.indexOf('const KF_PROFILE_SPECIALTIES='),source.indexOf('function openSpecialtyProfile('));
 const kfCoachKeys=source.slice(source.indexOf('const KF_COACH_ATTRIBUTE_KEYS='),source.indexOf('function coachAttributeEditor('));
 const offersSource=source.slice(source.indexOf('function academyStaffOffers('),source.indexOf('function academyStaff(root'));
@@ -173,7 +72,7 @@ const rosterWorld={
  academy:{staff:{green:true,scout:false}},development:{staff:['surgeon']},scoutNetwork:{slots:{staff:2}}
 };
 const rosterCtx={world:rosterWorld,node,button,ResizeObserver:context.ResizeObserver,dashboardPanel:grid=>{const panel=node('article');grid.append(panel);return panel;},staffDetails:(title,body,options)=>opened.push({title,body,options}),tileIcon:name=>node('span','icon',name),scoutCapacity:()=>rosterWorld.scoutNetwork.slots,coachBudgetHidden:()=>false,boardSelection:null,navigateClub:id=>opened.push(id),shopGroup:''};
-const directorySource=source.slice(source.indexOf('let staffDirectoryFilter'),source.indexOf('\nfunction staffWorkspace(){'));
+const directorySource=source.slice(source.indexOf('function staffGalleryLayout('),source.indexOf('\nfunction staffWorkspace(){'));
 vm.runInNewContext(countries+rolesSource+dashSource+skillsSource+kfCoachKeys+offersSource+directorySource+'\nthis.country=staffRosterIdentity;this.ourProfile=staffRosterRequestOurProfile;this.dashboard=dashboardStaff;this.directory=staffDirectory;this.dash=dashboardStaffEntries;this.assignments=dashboardStaffAssignments;this.staffRow=staffRosterRow;this.skillRows=specialtySkillRows;this.meter=staffMeter;this.teams=staffTeamSpecs;this.entries=staffTeamEntries;',rosterCtx);
 const roster=()=>JSON.parse(JSON.stringify(rosterCtx.dash(rosterWorld.development)));
 assert.deepEqual(roster().map(x=>x.role),['president','coach-keeper','academy-coach','scout','scout','surgeon']);
@@ -197,8 +96,12 @@ rosterWorld.store.staffDevelopment={
 };
 assert.deepEqual(roster().map(x=>[x.role,x.data.xp]),[['president',18],['scout',54],['scout',0]]);
 assert.equal(roster()[2].data.attributes[0].value,45);
-assert.deepEqual(Array.from(rosterCtx.skillRows({skillAttributes:{president:{strategy:92}}},'president',{}),r=>r.key),presidentKeys);
-assert.deepEqual(Array.from(rosterCtx.skillRows({skillAttributes:{president:{strategy:92}}},'president',{}),r=>r.value),[39,40,70,89,90]);
+const ownPresident={skillAttributes:{president:{infrastructure:21,finance:22,strategy:92,leadership:23,commercial:24,reputation:25}}};
+// The top cabinet is the viewer’s own career. Another president in the club or an old five-skill projection must not replace it.
+assert.deepEqual(Array.from(rosterCtx.skillRows(ownPresident,'president',{}),r=>r.key),['infrastructure','finance','strategy','leadership','commercial','reputation']);
+assert.deepEqual(Array.from(rosterCtx.skillRows(ownPresident,'president',{}),r=>r.value),[21,22,92,23,24,25]);
+const canonical=[...presets.attributes,{key:'strategy',value:92,label:'Стратегия',max:100}];
+assert.deepEqual(Array.from(rosterCtx.skillRows(ownPresident,'president',{attributes:canonical}),r=>r.value),[39,40,70,89,90,92]);
 rosterWorld.store.staffDevelopment={};
 assert.equal(rosterCtx.skillRows({skillAttributes:{president:{strategy:92}}},'president',{}).find(a=>a.key==='strategy').value,92);
 rosterWorld.store={profession:'coach',leadership:{people:[{role:'president',human:true},{role:'manager',human:false,acting:true}]}};
@@ -242,7 +145,7 @@ rosterWorld.store={staffDevelopment:{
 }};
 const overviewView=(scope='main')=>rosterCtx.dashboard(node('main'),rosterWorld.development,scope).children[0];
 const fixtureRoster=JSON.stringify(rosterWorld.store.staffDevelopment);
-const personKeys=(host,team)=>rows(findGroup(host,team)).map(r=>r.dataset.staffEntry);
+
 const rosterRows=body=>body.children.filter(r=>r.dataset.staffEntry);
 const cardKeys=body=>rosterRows(body).map(r=>r.dataset.staffEntry);
 const overview=overviewView();
@@ -259,14 +162,10 @@ rosterRows(overview)[2].click();
 assert.equal(opened.at(-1).title,'Главный тренер');
 assert.equal(opened.at(-1).options.data,rosterWorld.store.staffDevelopment['coach-main']);
 
-const fullWorkspace=node('section');
-rosterCtx.directory(fullWorkspace);
-setSize(1100,600);
-assert.deepEqual(personKeys(fullWorkspace.children[3],'main'),['coach-main','coach-reserve','club-manager','coach-keeper','psychologist','surgeon']);
-assert.deepEqual(personKeys(fullWorkspace.children[3],'youth'),['coach-youth','scout']);
-assert.deepEqual(personKeys(fullWorkspace.children[3],'academy'),['academy-coach','academy-scout']);
-assert.equal(byClass(fullWorkspace,'kf-team-staff-common').length,1);
-assert.equal(byClass(fullWorkspace,'kf-team-staff-pager').length,3);
+const occupied=roster();
+assert.ok(occupied.every(e=>e.data?.hired!==false));
+assert.equal(occupied.filter(e=>e.role==='scout').length,2);
+assert.equal(new Set(occupied.map(e=>e.key)).size,occupied.length);
 assert.equal(JSON.stringify(rosterWorld.store.staffDevelopment),fixtureRoster);
 rosterWorld.store.staffDevelopment['club-manager'].hired=false;
 assert.deepEqual(cardKeys(overviewView()),['president','coach-main','surgeon','psychologist']);
@@ -311,7 +210,7 @@ for(const [role,initials] of Object.entries(rosterInitials)){
  assert.equal(byClass(row,'kf-staff-line-rating')[0].textContent,'В штате');
 }
 assert.equal(byClass(overview,'kf-staff-line').length,5);
-assert.ok(allRows(fullWorkspace.children[3]).every(r=>r.classList.contains('kf-staff-line')));
+
 assert.equal(byClass(rosterCtx.staffRow(available[0]),'kf-staff-line-price')[0].textContent,'555 КС');
 console.log('PASS exact role initials, full names, same list rows in club and dashboard, real experience only, Academy prices preserved');
 

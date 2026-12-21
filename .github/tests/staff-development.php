@@ -136,7 +136,8 @@ staff_check(!$vacant['hired']&&!$vacant['human']&&!$vacant['active']&&$vacant['x
 
 $team=$w;kf_manager_ensure($team,'team-coach');$team['employees'][$id]['coach']=['uid'=>'team-coach','role'=>'coach','salaryKC'=>75,'target'=>8];
 $teamStore=kf_store_public($team,'team-coach');
-staff_check(!$teamStore['president']&&$teamStore['staffDevelopment']['president']===$president,'own-club staff may see skills without gaining presidential privileges');
+$colleague=$teamStore['staffDevelopment']['president'];staff_check($president['profile']['self']&&!$colleague['profile']['self'],'viewer self is scoped to the current account');$colleague['profile']['self']=true;
+staff_check(!$teamStore['president']&&$colleague===$president,'own-club staff may see skills without gaining presidential privileges');
 $other=$w;kf_claim($other,'other-club',$rival,'manager');
 staff_check(kf_store_public($other,'other-club')['staffDevelopment']['president']===$vacant,'a viewer in another club cannot see this president');
 $pending=$w;unset($pending['clubs'][$id]['president']);

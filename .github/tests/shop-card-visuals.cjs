@@ -33,7 +33,7 @@ const ctx={content,world,node,button,boardSelection:null,boardSelectionNotice(){
  applyStoreService(id){shopService=id;},canUseClubStyle:()=>false,$:()=>null,
  buyKC(quote,target){actions.push({action:'mock-payment',quote,target});},checkPayment(){throw Error('No network');}
 };
-const code=read('function staffGrade(','let staffDirectoryFilter')+read('const shopTypes=','function entryForm(')+
+const code=read('function staffGrade(','function staffGalleryLayout(')+read('const shopTypes=','function entryForm(')+
  read('const STADIUM_DESIGNS=','function stadiumOccupancy(')+read('const shopVenues=','function suspensionText(')+
  read('const shopCourses=','function careerTraining(')+read('let kcChoice=','function checkPendingKC(')+
  read('function personalFunding(','const skillNames=');

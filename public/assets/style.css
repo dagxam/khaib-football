@@ -1536,7 +1536,7 @@ body.route-booting .route-loading{display:flex}
 /* President ownership and manager staff. */
 .president-card{display:grid;gap:10px;padding:16px;border:1px solid #907b4a;border-radius:11px;background:linear-gradient(120deg,#3b3926,#223429);color:#e9efd9}
 .president-card[data-president=true]{border-color:#95bb75;background:linear-gradient(120deg,#35492c,#20352a)}.president-card-head{display:flex;align-items:center;gap:12px}.president-card-head>.store-tile-icon{width:38px;height:38px;color:#efcf77;flex:none}.president-card-head h3{font-size:19px;margin:3px 0}.president-card p{margin:0}.president-card>.button{justify-self:start}.president-price{color:#f2d481;font-size:22px}.president-role{justify-self:start;padding:3px 7px;border:1px solid #799455;border-radius:5px;color:#d9f4b1;font-size:11px}
-.club-manager-product,.president-staff{--staff-accent:#df7777;--staff-bg:#352a2a;border-color:var(--staff-accent)!important;background:linear-gradient(135deg,var(--staff-bg),#1c3025)!important}.club-manager-product[data-staff-tier=silver],.president-staff[data-staff-tier=silver]{--staff-accent:#c7d4df;--staff-bg:#34414a}.club-manager-product[data-staff-tier=gold],.president-staff[data-staff-tier=gold]{--staff-accent:#edc55f;--staff-bg:#423b27}.club-manager-product[data-staff-tier=platinum],.president-staff[data-staff-tier=platinum]{--staff-accent:#98e5db;--staff-bg:#23494a}.club-manager-product .store-tile-icon,.president-staff .store-tile-icon,.staff-tier-label{color:var(--staff-accent)}.staff-tier-label{font-size:10px;letter-spacing:.09em;margin-left:auto}.president-staff{display:flex;flex-wrap:wrap;align-items:center;gap:9px;border:1px solid var(--staff-accent);border-radius:8px;padding:10px}.president-staff>.store-tile-icon{width:27px;height:27px}.president-staff>small{flex:1;color:#d0e1cc}.president-staff>strong{color:var(--staff-accent)}
+.club-manager-product,.president-staff{--staff-accent:#a8c9a9;--staff-bg:#283e31;border-color:var(--staff-accent)!important;background:linear-gradient(135deg,var(--staff-bg),#1c3025)!important}.club-manager-product .store-tile-icon,.president-staff .store-tile-icon,.staff-tier-label{color:var(--staff-accent)}.staff-tier-label{font-size:10px;letter-spacing:.09em;margin-left:auto}.president-staff{display:flex;flex-wrap:wrap;align-items:center;gap:9px;border:1px solid var(--staff-accent);border-radius:8px;padding:10px}.president-staff>.store-tile-icon{width:27px;height:27px}.president-staff>small{flex:1;color:#d0e1cc}.president-staff>strong{color:var(--staff-accent)}
 
 /* President approvals and private notification settings. */
 .manager-console-nav:has(>[data-section=approvals]){grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
@@ -1544,7 +1544,6 @@ body.route-booting .route-loading{display:flex}
 
 /* Coaching staff and president task assignment */
 .manager-console-nav:has(>[data-section=staff]){grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}
-.club-manager-product[data-staff-tier=green],.president-staff[data-staff-tier=green]{--staff-accent:#a6dc78;--staff-bg:#304b2f}
 .president-task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px}.staff-task-head{display:flex;align-items:center;gap:8px;color:#d4eac5}.staff-task-head .store-tile-icon{width:25px;height:25px;color:#b6f66c}.staff-task-choices{display:grid;gap:5px}.staff-task-choices>.button{text-align:left;white-space:normal;min-height:37px;justify-content:flex-start;font-size:12px;border:1px solid #4a674d;background:#263b2d}.staff-task-choices>.button[aria-pressed=true]{border-color:#b6f66c;color:#ddffb5;background:#405536;box-shadow:inset 3px 0 #b6f66c}.coach-staff-card .president-staff{min-width:0}.coach-staff-card>.button{min-height:38px}
 
 /* Administrative KC debit controls */
@@ -1552,7 +1551,7 @@ body.route-booting .route-loading{display:flex}
 
 .contract-notice-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:8px;border:1px solid #947e48;border-radius:8px;background:#343a28;color:#f1d591;font-size:12px}.contract-sign-card{display:grid;gap:12px;padding:16px;background:#253b2c;border:1px solid #759057;border-radius:9px}.contract-sign-card h2,.contract-sign-card p{margin:0}.contract-sign-card .staff-approval-price{font-size:26px}.manager-console-nav:has(>[data-section=contracts]){grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
 
-.staff-candidate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}.staff-candidate-choice{border:1px solid #47614e;background:#1c3227;color:inherit;border-radius:10px;padding:9px;text-align:left;cursor:pointer;min-width:0}.staff-candidate-choice[aria-pressed=true]{border-color:#b6f66c;box-shadow:0 0 0 2px #b6f66c55}.staff-candidate-profile{--staff-accent:#e17b7b;display:grid;gap:7px;min-width:0}.staff-candidate-profile[data-staff-tier=silver]{--staff-accent:#cbd6e1}.staff-candidate-profile[data-staff-tier=gold]{--staff-accent:#f1ca62}.staff-candidate-profile[data-staff-tier=platinum]{--staff-accent:#9ee6de}.staff-candidate-profile[data-staff-tier=green]{--staff-accent:#9cd77a}.staff-candidate-head{display:flex;align-items:center;gap:9px}.staff-candidate-head>div:last-child{display:grid;gap:3px;min-width:0}.staff-candidate-head strong{font-size:14px;overflow-wrap:anywhere}.staff-candidate-avatar{position:relative;width:62px;height:62px;border:2px solid var(--staff-accent);border-radius:10px;overflow:hidden;flex:none}.staff-candidate-avatar canvas{width:100%;height:100%}.staff-suit{position:absolute;bottom:1px;left:calc(50% - 5px);color:#e5e6ed;font-size:13px}.staff-candidate-skill{display:grid;grid-template-columns:95px 1fr 25px;align-items:center;gap:4px;font-size:11px}.staff-skill-track{height:5px;background:#15251c;border-radius:5px;overflow:hidden}.staff-skill-track i{display:block;height:100%;background:var(--staff-accent)}.staff-candidate-skill b,.staff-candidate-profile .staff-tier-label{color:var(--staff-accent)}.manager-portrait[data-staff-tier=red]{border:2px solid #df7777}.manager-portrait[data-staff-tier=silver]{border:2px solid #cbd6e1}.manager-portrait[data-staff-tier=gold]{border:2px solid #f1ca62}.manager-portrait[data-staff-tier=platinum]{border:2px solid #9ee6de}.career-goals{border-color:#809e60}.career-financial-warning{border-color:#b56666;background:#392d2a}
+.staff-candidate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}.staff-candidate-choice{border:1px solid #47614e;background:#1c3227;color:inherit;border-radius:10px;padding:9px;text-align:left;cursor:pointer;min-width:0}.staff-candidate-choice[aria-pressed=true]{border-color:#b6f66c;box-shadow:0 0 0 2px #b6f66c55}.staff-candidate-profile{--staff-accent:#a8c9a9;display:grid;gap:7px;min-width:0}.staff-candidate-head{display:flex;align-items:center;gap:9px}.staff-candidate-head>div:last-child{display:grid;gap:3px;min-width:0}.staff-candidate-head strong{font-size:14px;overflow-wrap:anywhere}.staff-candidate-avatar{position:relative;width:62px;height:62px;border:2px solid var(--staff-accent);border-radius:10px;overflow:hidden;flex:none}.staff-candidate-avatar canvas{width:100%;height:100%}.staff-suit{position:absolute;bottom:1px;left:calc(50% - 5px);color:#e5e6ed;font-size:13px}.staff-candidate-skill{display:grid;grid-template-columns:95px 1fr 25px;align-items:center;gap:4px;font-size:11px}.staff-skill-track{height:5px;background:#15251c;border-radius:5px;overflow:hidden}.staff-skill-track i{display:block;height:100%;background:var(--staff-accent)}.staff-candidate-skill b,.staff-candidate-profile .staff-tier-label{color:var(--staff-accent)}.career-goals{border-color:#809e60}.career-financial-warning{border-color:#b56666;background:#392d2a}
 
 .human-employment{display:grid;gap:10px}.employment-row{display:grid;gap:8px;padding:12px;border:1px solid #587363;background:#223b30;border-radius:10px}.employment-row>.button{min-height:40px}.employment-row p{margin:0}.employment-row>strong{color:#d6edbe}
 
@@ -5229,3 +5228,183 @@ body.restored-dashboard>.online-main>#online-content{
  .restored-dashboard #online-content>.kf-dash-pages{grid-area:1/2;align-self:stretch}
  .restored-dashboard #online-content>.restored-dash-grid{grid-area:2/1/3/3;height:100%}
 }
+
+/* Unified employee identity. Responsive tracks follow their parent, not a fixed card width.
+   Each group is a real pagination part inside the staff detail, retaining access at very short heights. */
+.kf-staff-profile-card{
+ box-sizing:border-box;min-width:0;display:grid;gap:clamp(4px,.9vmin,10px);padding:clamp(5px,1.3vmin,14px) 2%;
+ background:linear-gradient(145deg,#172e24,#12271e);border:1px solid var(--role-line,#55775b);border-radius:11px;
+ font-size:clamp(.78rem,1.8vmin,1rem);color:#eaf4e9
+}
+.kf-staff-profile-hero{display:grid;grid-template-columns:clamp(42px,11vmin,96px) minmax(0,1fr);align-items:center;gap:3%;min-width:0}
+.kf-staff-profile-avatar{aspect-ratio:1;display:grid;place-items:center;box-sizing:border-box;width:100%;min-width:0;overflow:hidden;border:1px solid var(--role-line,#55775b);border-radius:10px;background:#213b2d}
+.kf-staff-profile-avatar :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;min-width:0}
+.kf-staff-profile-placeholder{display:block;width:100%;height:100%;position:relative;background:radial-gradient(ellipse at 50% 25%,#3b5f49,#20382a 80%)}
+.kf-staff-profile-placeholder::before,.kf-staff-profile-placeholder::after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:#8aa698}
+.kf-staff-profile-placeholder::before{width:37%;height:37%;top:16%;border-radius:50%}
+.kf-staff-profile-placeholder::after{width:72%;height:49%;bottom:-7%;border-radius:50% 50% 14% 14%}
+.kf-staff-profile-person{display:grid;min-width:0;align-content:center;gap:.22em;overflow-wrap:anywhere;line-height:1.2}
+.kf-staff-profile-role{color:var(--role-ink,#c5f8a7);font-size:.92em;font-weight:700}
+.kf-staff-profile-name{font-size:clamp(.97rem,2.4vmin,1.35rem)}
+.kf-staff-profile-status{font-size:.82em;color:#bed5c1}
+.kf-staff-profile-facts{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em 2%;min-width:0}
+.kf-staff-profile-fact{display:grid;gap:.14em;padding:.35em 4%;min-width:0;align-content:start;border-radius:6px;background:#10221980}
+.kf-staff-profile-fact:last-child{grid-column:1/-1;padding-inline:2%}
+.kf-staff-profile-fact :is(dt,dd){margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.kf-staff-profile-fact dt{font-size:.84em;color:#b4cabb}
+.kf-staff-profile-fact dd{font-weight:680}
+.kf-staff-profile-country{display:inline-flex;align-items:center;gap:.35em;min-width:0;max-width:100%;flex-wrap:wrap}
+.kf-staff-profile-country .player-national-flag{flex:none}
+.kf-staff-profile-missing-progress,.kf-staff-profile-total-xp{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35em 3%;font-size:.92em;color:#c5ddca}
+.kf-job-legacy-profile :is(.staff-candidate-profile,.board-person-identity){display:none!important}
+@media(min-width:741px) and (min-height:541px){
+ .kf-staff-profile-card .kf-staff-profile-facts{grid-template-columns:24% 19% minmax(0,1fr)}
+ .kf-staff-profile-fact:last-child{grid-column:auto;padding-inline:4%}
+}
+@media(max-height:540px){
+ .kf-staff-profile-card{padding:1% 2%;gap:.3em}
+ .kf-staff-profile-hero{grid-template-columns:clamp(38px,9vmin,64px) minmax(0,1fr);gap:2%}
+ .kf-staff-profile-fact{padding:.25em 3%;gap:.12em}
+ .kf-staff-profile-person{gap:.1em}
+ .kf-staff-profile-name{font-size:clamp(.88rem,2.3vmin,1rem)}
+}
+@media(max-width:370px){.kf-staff-profile-card{gap:.3em}.kf-staff-profile-fact{padding:.25em 3%}}
+/* Club personnel: a single, responsive gallery of occupied appointments. */
+#shared-career-window[data-view="staff"].staff-work-window[open] #online-content{
+ display:grid;grid-template-rows:minmax(0,1fr);gap:0
+}
+#shared-career-window[data-view="staff"] #online-content>.staff-workspace-personnel{
+ width:100%;height:100%;min-height:0;min-width:0;overflow:clip;
+ box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr);gap:1.5%;padding:0
+}
+.kf-gallery-header{display:flex;align-items:center;justify-content:space-between;gap:2%;min-width:0;padding:1% 1.5%;border-radius:8px;background:#1a3025;border:1px solid #44604b}
+.kf-gallery-copy{display:grid;gap:2px;min-width:0;line-height:1.1}
+.kf-gallery-copy>strong{font-size:clamp(12px,1.3vw,17px)}
+.kf-gallery-controls{display:flex;align-items:center;gap:4px;min-width:0}
+.kf-gallery-controls .button,.kf-gallery-controls select{height:27px;min-height:0;padding:0 6px;font-size:11px;min-width:0}
+.kf-gallery-controls .button{width:24px;padding:0;font-size:16px}
+.kf-gallery-controls select{background:#20392b;color:#e3f2d9;border:1px solid #597b57;border-radius:6px;max-width:90px}
+.kf-gallery-count{white-space:nowrap;color:#c2d8be;font-size:10px}
+.kf-gallery-controls [hidden]{display:none!important}
+#shared-career-window[data-view="staff"] .kf-staff-directory.kf-staff-gallery[data-fit=percent]{
+ grid-row:2;display:grid;width:100%;height:100%;min-height:0;min-width:0;
+ grid-template-columns:repeat(var(--gallery-cols,1),minmax(0,1fr));
+ grid-template-rows:repeat(var(--gallery-rows,1),minmax(0,1fr));
+ gap:var(--gallery-gap,5px);overflow:clip;align-items:stretch;align-content:stretch
+}
+.kf-staff-gallery>.kf-staff-gallery-card.button{
+ display:grid;grid-template-columns: minmax(24px,27%) minmax(0,1fr);align-content:center;align-items:center;gap:5%;
+ box-sizing:border-box;margin:0;padding:4%;width:100%;height:100%;min-height:0;min-width:0;
+ white-space:normal;text-align:left;background:linear-gradient(145deg,#293f30,#172c24);
+ color:#e7f2e5;border:1px solid #48614e;border-left:3px solid var(--role-ink,#9ecf85);
+ border-radius:9px;overflow:clip;font-size:clamp(10px,1vw,14px)
+}
+.kf-staff-gallery>.kf-staff-gallery-card:focus-visible,.kf-staff-gallery>.kf-staff-gallery-card:hover{outline:2px solid #d5efcb;outline-offset:-2px;background:#294736}
+.kf-gallery-portrait{display:grid;place-items:center;min-height:0;min-width:0;position:relative;max-width:65px;aspect-ratio:1;background:#1b2b22;border:1px solid #466349;border-radius:9px;overflow:hidden}
+.kf-gallery-portrait canvas,.kf-gallery-portrait img{width:100%;height:100%;object-fit:cover}
+.kf-gallery-portrait .store-tile-icon{max-width:65%;max-height:65%;color:var(--role-ink,#b4e790)}
+.kf-gallery-initials{position:absolute;bottom:1px;left:2px;font-size:9px}
+.kf-gallery-info{display:grid;min-width:0;min-height:0;gap:3px;line-height:1.15}
+.kf-gallery-role,.kf-gallery-scope{font-size:clamp(9px,.8vw,11px);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b5caba}
+.kf-gallery-role{color:var(--role-ink,#bce99c)}
+.kf-gallery-name{display:flex;align-items:center;min-width:0;gap:4px}
+.kf-gallery-name>*{min-width:0}.kf-gallery-name strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kf-gallery-footer{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0}
+.kf-gallery-level{white-space:nowrap;color:#d4ecb8;font-size:clamp(9px,.77vw,12px)}
+.kf-gallery-empty{grid-column:1/-1;color:#c7dcc2;padding:1em;align-self:start}
+@media(max-height:460px){
+ .kf-gallery-header{padding:3px 1%;gap:3px}.kf-gallery-copy .kf-staff-kicker{display:none}
+ .kf-gallery-controls .button,.kf-gallery-controls select{height:22px}
+ .kf-gallery-controls .kf-gallery-count{display:none}
+ .kf-staff-gallery>.kf-staff-gallery-card.button{padding:2%;gap:3%;grid-template-columns:minmax(22px,22%) minmax(0,1fr)}
+ .kf-gallery-info{gap:2px}.kf-gallery-portrait{max-width:33px}
+}
+/* Personal specialization: one measured viewport, always visible navigation, no nested scroll. */
+#kf-specialty-dialog{width:78%;height:88%;max-width:none;max-height:none;overflow:hidden}
+#kf-specialty-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);animation:none}
+#kf-specialty-dialog .kf-specialty-dialog-head{padding:clamp(5px,1.3dvh,15px) 2.5%;gap:8px}
+#kf-specialty-dialog .kf-specialty-dialog-head>div{min-width:0}
+#kf-specialty-dialog .kf-specialty-dialog-head h2{margin:0;font-size:clamp(16px,2.7dvh,29px);line-height:1.08}
+#kf-specialty-dialog .kf-specialty-dialog-head .button{flex:none;padding:5px 9px;min-height:28px;background:#693038;border-color:#a95360;color:#ffe4e4}
+#kf-specialty-dialog .kf-specialty-quick-summary{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;color:#c5e0c3;font-size:clamp(10px,1.7dvh,13px);line-height:1.2;font-variant-numeric:tabular-nums}
+#kf-specialty-dialog .kf-specialty-dialog-body{min-width:0;min-height:0;padding:clamp(4px,1.2dvh,12px) 2.5%;display:grid;align-content:stretch;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(3px,.8dvh,8px);overflow:hidden}
+#kf-specialty-dialog .kf-specialty-dialog-tabs{padding:2px;gap:3px;min-width:0}
+#kf-specialty-dialog .kf-specialty-dialog-tabs>.button{min-height:clamp(26px,4.2dvh,36px);padding:3px;font-size:clamp(10px,1.8dvh,13px);line-height:1.15}
+#kf-specialty-dialog .kf-specialty-dialog-panel{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:clamp(4px,1dvh,9px);overflow:hidden;--specialty-scale:1}
+#kf-specialty-dialog .kf-specialty-dialog-panel>*{flex:none;min-width:0;zoom:var(--specialty-scale)}
+#kf-specialty-dialog [data-kf-offpage]{display:none!important}
+#kf-specialty-dialog .kf-specialty-dialog-panel>p{margin:0;line-height:1.35;overflow-wrap:anywhere}
+#kf-specialty-dialog .kf-specialty-dialog-identity{grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding:clamp(4px,1dvh,10px);gap:clamp(4px,1vw,10px)}
+#kf-specialty-dialog .kf-specialty-dialog-identity>.kf-staff-profile-card{margin:0;min-width:0}
+#kf-specialty-dialog .kf-specialty-dialog-grid,#kf-specialty-dialog .kf-specialty-dialog-skills{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.8dvh,8px)}
+#kf-specialty-dialog .kf-specialty-dialog-metric,#kf-specialty-dialog .kf-specialty-dialog-skill{min-width:0;min-height:0;padding:clamp(4px,1dvh,10px);gap:clamp(3px,.8dvh,8px);overflow-wrap:anywhere}
+#kf-specialty-dialog .kf-specialty-dialog-skill p{display:block;font-size:clamp(10px,1.8dvh,13px);line-height:1.2}
+#kf-specialty-dialog .kf-specialty-dialog-skill>div{display:grid;gap:3px;min-width:0}
+#kf-specialty-dialog .kf-specialty-dialog-skills .kf-xp-upgrade-actions>.button{min-height:clamp(23px,3.8dvh,32px);padding:3px;line-height:1.1}
+#kf-specialty-dialog .kf-specialty-dialog-pager{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center}
+#kf-specialty-dialog .kf-specialty-dialog-pager select,#kf-specialty-dialog .kf-specialty-dialog-pager .button{width:100%;min-height:clamp(25px,4dvh,35px);padding:3px 8px;line-height:1.15;font-size:clamp(11px,1.8dvh,13px)}
+#kf-specialty-dialog .kf-specialty-dialog-pager select{text-align:center;background:#183628;color:#e5f6e5;border:1px solid #536e51;border-radius:7px}
+body .kf-unified-career-header.kf-profile-hero,body.kf-free-career .kf-unified-career-header.kf-profile-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.kf-unified-career-header .kf-profile-identity{min-width:0;width:100%}.kf-unified-career-header .kf-profile-identity>.kf-staff-profile-card{width:100%;min-width:0;box-sizing:border-box}
+.kf-unified-career-header .kf-profile-role-buttons .kf-role-level small{white-space:nowrap}
+@media (max-width:850px){#kf-specialty-dialog{width:96%;height:94%}#kf-specialty-dialog .kf-specialty-dialog-grid,#kf-specialty-dialog .kf-specialty-dialog-skills{grid-template-columns:repeat(2,minmax(0,1fr))}body .kf-unified-career-header.kf-profile-hero,body.kf-free-career .kf-unified-career-header.kf-profile-hero{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:380px){#kf-specialty-dialog .kf-specialty-dialog-grid,#kf-specialty-dialog .kf-specialty-dialog-skills,#kf-specialty-dialog .kf-specialty-dialog-identity{grid-template-columns:1fr}#kf-specialty-dialog .kf-specialty-dialog-identity>.kf-specialty-dialog-metric{grid-column:auto}}
+@media(max-height:540px){#kf-specialty-dialog{width:98%;height:96%}#kf-specialty-dialog .kf-specialty-dialog-head .kf-profile-kicker{display:none}#kf-specialty-dialog .kf-specialty-dialog-skills .store-tile-icon{display:none}#kf-specialty-dialog .kf-specialty-dialog-skills .kf-specialty-dialog-skill{padding:4px}#kf-specialty-dialog .kf-specialty-dialog-metric strong{font-size:clamp(13px,3dvh,18px)}#kf-specialty-dialog .kf-specialty-dialog-metric small{font-size:10px}}
+
+html:has(#store-dialog.board-profile-dialog[open]){overflow:clip;scrollbar-gutter:auto}
+/* Leadership opens the same staff card in a form-backed dialog: no nested scrollbar,
+   including the request view. Its pager uses the space left by the existing controls. */
+body.restored-club-session #store-dialog.board-profile-dialog[open]{
+ position:fixed;inset:0;box-sizing:border-box;width:64%;height:82%;max-width:98%;max-height:min(98%,98dvh);min-width:0;min-height:0;
+ margin:auto;padding:1% 1.6%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:clip;scrollbar-gutter:auto
+}
+#store-dialog.board-profile-dialog[open] [hidden],#store-dialog.board-profile-dialog[open] [data-kf-offpage]{display:none!important}
+#store-dialog.board-profile-dialog .squad-popup-head{box-sizing:border-box;min-width:0;padding:0 0 1%;margin:0;gap:2%;overflow-wrap:anywhere}
+#store-dialog.board-profile-dialog .squad-popup-head>.button{min-height:2em;padding:.35em 2%;flex:none}
+#store-dialog.board-profile-dialog>.store-form{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:.45em;
+ box-sizing:border-box;min-width:0;min-height:0;align-content:stretch;overflow:clip;margin:0;padding:0
+}
+#store-dialog.board-profile-dialog .kf-board-profile-tabs{
+ grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1%;min-width:0;background:#10241b;border-radius:8px;padding:1%
+}
+#store-dialog.board-profile-dialog .kf-board-profile-tabs .button{min-height:2.1em;margin:0;white-space:normal;padding:.3em 2%;font-size:clamp(.75rem,1.9vmin,1rem);overflow-wrap:anywhere}
+#store-dialog.board-profile-dialog .kf-board-profile-tabs [aria-pressed=true]{color:#102419;background:#baf781;border-color:#baf781}
+#store-dialog.board-profile-dialog .kf-board-profile-page{
+ grid-row:2;display:flow-root;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;overflow:clip;overflow-wrap:anywhere
+}
+#store-dialog.board-profile-dialog .kf-board-profile-pager{
+ grid-row:3;display:flex;align-items:center;justify-content:space-between;gap:2%;min-width:0;line-height:1.15;font-variant-numeric:tabular-nums;border-top:1px solid #416450;padding:1% 0 0
+}
+#store-dialog.board-profile-dialog .kf-board-profile-pager .button{flex:none;min-height:2em;padding:.3em 3%;margin:0}
+#store-dialog.board-profile-dialog .kf-form-error{grid-row:4;margin:0;padding:0;max-width:100%;font-size:clamp(.72rem,1.8vmin,.9rem);overflow-wrap:anywhere}
+#store-dialog.board-profile-dialog .kf-form-error:empty{display:none}
+#store-dialog.board-profile-dialog .kf-action-buttons{grid-row:5;padding:.35em 0 0;gap:1%;flex-wrap:nowrap;min-width:0}
+#store-dialog.board-profile-dialog .kf-action-buttons .button{flex:1;min-width:0;min-height:2.1em;margin:0;padding:.3em 2%;font-size:clamp(.75rem,1.9vmin,1rem);white-space:normal;overflow-wrap:anywhere}
+#store-dialog.board-profile-dialog[data-board-view=profile] :is(.kf-form-error,.kf-action-buttons){display:none!important}
+#store-dialog.board-profile-dialog .kf-staff-development{padding:1.5% 2%;gap:.55em}
+#store-dialog.board-profile-dialog .kf-staff-development-record{gap:.55em;font-size:clamp(.8rem,1.8vmin,1rem)}
+#store-dialog.board-profile-dialog :is(.kf-staff-attributes,.kf-staff-effects){gap:.35em}
+#store-dialog.board-profile-dialog .kf-staff-attributes.is-expanded .kf-staff-attribute{grid-template-columns:minmax(0,1fr) 22% max-content;gap:2%;padding:.28em 1.5%}
+#store-dialog.board-profile-dialog .kf-staff-attributes.is-expanded .kf-staff-attribute>dd{grid-column:3;grid-row:1}
+#store-dialog.board-profile-dialog .kf-staff-attributes.is-expanded .kf-staff-meter{grid-column:2;grid-row:1}
+#store-dialog.board-profile-dialog :is(.kf-board-request-content,.kf-board-profile-content){display:grid;gap:.45em;min-width:0;align-content:start;margin:0}
+#store-dialog.board-profile-dialog .kf-board-request-content>p,#store-dialog.board-profile-dialog .kf-board-acting-note{font-size:clamp(.78rem,1.8vmin,.95rem);margin:0;line-height:1.3}
+#store-dialog.board-profile-dialog .board-request-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em;min-width:0}
+#store-dialog.board-profile-dialog .board-request-options .button{margin:0;min-width:0;min-height:2.5em;padding:.35em 3%;font-size:clamp(.72rem,1.8vmin,.95rem);gap:.35em;line-height:1.25;white-space:normal}
+#store-dialog.board-profile-dialog .board-request-options .store-tile-icon{width:clamp(16px,3vmin,24px);height:clamp(16px,3vmin,24px)}
+#store-dialog.board-profile-dialog .board-request-fields{gap:.3em;min-width:0}
+#store-dialog.board-profile-dialog .board-request-fields label{font-size:clamp(.75rem,1.8vmin,.95rem);line-height:1.2;gap:.25em;margin:0}
+#store-dialog.board-profile-dialog .board-request-fields :is(input,select){min-height:2.1em;padding:.3em 2%;font-size:.95em}
+@media(max-width:740px),(max-height:540px){body.restored-club-session #store-dialog.board-profile-dialog[open]{width:98%;height:96%;max-height:min(98%,98dvh)}}
+@media(max-width:370px){#store-dialog.board-profile-dialog .board-request-options .button{min-height:2.3em;padding:.25em 2%}}
+
+/* Current assignments on the contract screen: identity and role development,
+   not historical hiring grades or candidate skill snapshots. */
+.kf-employment-staff-summary{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.45em 2%;align-items:center;min-width:0;padding:2.5% 3%;background:#10241b;border:1px solid var(--role-line,#4d7054);border-radius:8px}
+.kf-employment-staff-identity{display:grid;gap:.3em;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.kf-employment-staff-identity>[data-profile-field=name]{font-size:clamp(.86rem,1.9vmin,1.05rem);font-weight:750}
+.kf-employment-staff-nationality{display:flex;align-items:center;gap:.35em;flex-wrap:wrap;font-size:clamp(.72rem,1.6vmin,.85rem);color:#c3d6c6;min-width:0}
+.kf-employment-staff-nationality .player-national-flag{flex:none}
+.kf-employment-staff-level{font-size:clamp(.72rem,1.75vmin,.91rem);font-weight:700;color:var(--role-ink,#c5f8a7);white-space:normal;text-align:end;max-width:100%}
+.kf-employment-profile-open.button{grid-column:1/-1;width:100%;margin:0;min-height:2.1em;font-size:clamp(.76rem,1.8vmin,.95rem);white-space:normal;padding:.4em 2%}
