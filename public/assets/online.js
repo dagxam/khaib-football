@@ -20,11 +20,42 @@ function goEntry(kind,mode='market',auth='register'){location.assign(entryUrl(ki
 function entryReturn(){location.assign('/');}
 function startEntryPage(){labels=world.store?.divisionNames||labels;clearFoundDraft();if(entryPage==='create'&&authenticated&&world.store?.canFound){openFoundClub();return;}if(world.mine){location.replace('/online.html?tab=home');return;}if(authenticated){location.replace('/online.html?tab=manager');return;}if(entryPage==='create'||entryPage==='catalog'){location.replace(entryUrl('manager','market'));return;}entryIntent=params.get('mode')==='login'?'':'market';openAuth(params.get('auth')!=='login'&&params.get('mode')!=='login');}
 if(!entryPage&&!embedded){const legacy=params.get('entry');if(legacy==='create'){location.replace(entryUrl('create'));return;}if(legacy==='market'||legacy==='register'){location.replace(entryUrl('manager','market'));return;}if(legacy==='login'){location.replace(entryUrl('manager','login','login'));return;}}
+// The shared season has public views, but a guest must never be shown a career inbox.
+const privateCareerTabs=new Set(['home','manager','inbox','inbox-history','staff','squad','youth','academy','academy-match','medical','scouts','leadership','finance','training','hotel','stadium','bank','matchday']);
+let leavingForHome=false,memberProbe=null;
+function needsCareerSession(view=tab){return !entryPage&&(authenticated||privateCareerTabs.has(view));}
+function leaveCareerForHome(){
+ if(leavingForHome)return;
+ leavingForHome=true;
+ // Do not put an expired private route back into the browser's Back stack.
+ if(embedded){try{if(parent!==window&&parent.location.origin===location.origin){parent.location.replace('/');return;}}catch{}}
+ location.replace('/');
+}
+function redirectSignedOut(data){
+ if(data?.authenticated!==false||!needsCareerSession())return false;
+ leaveCareerForHome();return true;
+}
+function recheckCareerSession(){
+ if(!authenticated||entryPage||leavingForHome)return Promise.resolve(false);
+ if(!memberProbe)memberProbe=onlineJson('/api/world.php?action=entry')
+  .then(({ok,data})=>ok&&data?.ok&&!redirectSignedOut(data)&&data.authenticated===true,()=>false)
+  .finally(()=>{memberProbe=null;});
+ return memberProbe;
+}
+async function resumeCareer(){
+ if(entryPage||leavingForHome)return;
+ if(authenticated&&!(await recheckCareerSession()))return;
+ await refresh(true);
+ if(authenticated&&!leavingForHome)acknowledgeOpenSection();
+}
 async function onlineJson(url,options={},wait=12000){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),wait);
  try{
   const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,signal:controller.signal});
-  return {ok:response.ok,data:await response.json()};
+  const data=await response.json();
+  // A 403 can also be an ordinary role or CSRF refusal. Only a confirmed guest exits.
+  if((response.status===401||response.status===403)&&authenticated&&!entryPage&&url!=='/api/world.php?action=entry')await recheckCareerSession();
+  return {ok:response.ok,data};
  }finally{clearTimeout(timeout);}
 }
 async function accountAction(action,data){
@@ -108,7 +139,7 @@ function syncCareerWindow(){
  workWindow.classList.toggle('market-work-window',tab==='transfers');
  workWindow.classList.toggle('staff-work-window',['medical','scouts','staff'].includes(tab));workWindow.classList.toggle('scout-work-window',tab==='scouts');workWindow.classList.toggle('training-work-window',tab==='training');workWindow.classList.toggle('medical-work-window',tab==='medical');
 }
-function navigateClub(next,youth=null){if(next!=='training'||youth!==null&&fixtureTraining?.youth!==youth)fixtureTraining=null;sectionReadVisit=null;if(boardSelection?.tab!==next)boardSelection=null;if(next==='players'){next='transfers';marketState.mode='world';}tab=next;if(youth!==null){dashboardYouth=youth;dashboardTableYouth=youth;dashboardResults=false;dashboardResultPage=0;}const url=new URL(location.href);url.searchParams.set('tab',next);if(next==='manager'&&!world?.mine){freeProfileOpen=true;url.searchParams.set('profile','1');}else{freeProfileOpen=false;url.searchParams.delete('profile');}if((['home','training','matchday'].includes(next)&&dashboardYouth)||(next==='league'&&leagueYouth))url.searchParams.set('team','youth');else url.searchParams.delete('team');for(const k of ['window','windowTeam','windowClub'])url.searchParams.delete(k);history.replaceState(null,'',url);render();if(workScroll)workScroll.scrollTop=0;else window.scrollTo(0,0);}
+function navigateClub(next,youth=null){if(!entryPage&&!authenticated&&privateCareerTabs.has(next)){leaveCareerForHome();return;}if(next!=='training'||youth!==null&&fixtureTraining?.youth!==youth)fixtureTraining=null;sectionReadVisit=null;if(boardSelection?.tab!==next)boardSelection=null;if(next==='players'){next='transfers';marketState.mode='world';}tab=next;if(youth!==null){dashboardYouth=youth;dashboardTableYouth=youth;dashboardResults=false;dashboardResultPage=0;}const url=new URL(location.href);url.searchParams.set('tab',next);if(next==='manager'&&!world?.mine){freeProfileOpen=true;url.searchParams.set('profile','1');}else{freeProfileOpen=false;url.searchParams.delete('profile');}if((['home','training','matchday'].includes(next)&&dashboardYouth)||(next==='league'&&leagueYouth))url.searchParams.set('team','youth');else url.searchParams.delete('team');for(const k of ['window','windowTeam','windowClub'])url.searchParams.delete(k);history.replaceState(null,'',url);render();if(workScroll)workScroll.scrollTop=0;else window.scrollTo(0,0);}
 function dashboardAction(label,next,youth=null){return button(label,()=>next==='tactics-window'||next==='tactics-youth-window'?openClubTactics(next==='tactics-youth-window'):navigateClub(next,youth),true);}
 const CLUB_FORMATIONS={'4-4-2':[4,4,2],'4-3-3':[4,3,3],'4-5-1':[4,5,1],'3-5-2':[3,5,2],'3-4-3':[3,4,3],'5-3-2':[5,3,2],'5-4-1':[5,4,1],'4-2-3-1':[4,5,1]};
 const DETAIL_ROLES={'ВРТ':['ВРТ','Вратарь'],'ЛЗ':['ЗАЩ','Левый защитник'],'ЦЗ':['ЗАЩ','Центральный защитник'],'ПЗ':['ЗАЩ','Правый защитник'],'ЛФЗ':['ЗАЩ','Левый фланговый защитник'],'ПФЗ':['ЗАЩ','Правый фланговый защитник'],'ЛП':['ПЗ','Левый полузащитник'],'ЦП':['ПЗ','Центральный полузащитник'],'ПП':['ПЗ','Правый полузащитник'],'ОПЗ':['ПЗ','Опорный полузащитник'],'АПЗ':['ПЗ','Атакующий полузащитник'],'ЛВ':['НАП','Левый вингер'],'ЦН':['НАП','Центральный нападающий'],'ПВ':['НАП','Правый вингер'],'ОФ':['НАП','Оттянутый форвард']};
@@ -1989,6 +2020,7 @@ function homePanel(){if(!authenticated){location.replace(guestHomeDestination(pa
 const fmt=t=>new Date(t*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 async function api(action,query={},data=null){
  const q=new URLSearchParams({action,...query});
+ if(action==='state'&&needsCareerSession())q.set('memberView','1');
  const options=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})}:{};
  const {ok,data:j}=await onlineJson('/api/world.php?'+q,options);
  if(!ok||!j.ok){const error=Error(j.error||'Ошибка сервера');error.counterOffer=j.counterOffer;error.code=j.code;error.state=j;throw error;}
@@ -4727,7 +4759,7 @@ function managerPanel(){
  for(const [key,label,icon] of tabs){const b=button('',()=>{selected=key;managerSection=key;draw();},true);b.dataset.section=key;b.append(tileIcon(icon),node('span','',label+(key==='messages'&&unread.length?' · '+unread.length:'')));nav.append(b);}selected=tabs.some(t=>t[0]===managerSection)?managerSection:'overview';root.append(nav,panel);content.append(root);draw();}
 let managerSection=['approvals','personal','season'].includes(params.get('section'))?params.get('section'):'overview';
 
-function render(){if(!world||entryPage)return;const free=authenticated&&!world.mine;document.body.classList.toggle('kf-free-career',free);const profileButton=$('online-profile');if(profileButton){const unread=(world.manager?.mail||[]).filter(m=>!m.read).length;profileButton.textContent=free?(tab==='manager'?'Сообщения'+(unread?' · '+unread:''):'← Профиль'):'Менеджер';profileButton.setAttribute('aria-label',profileButton.textContent);}if(free&&tab==='shop'){tab='manager';setFreeProfileSection('shop');}if(free&&tab==='manager'&&!freeProfileOpen){freeProfileSection='overview';tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}if(free&&!['manager','inbox','inbox-history'].includes(tab)){freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}for(const el of [$('online-tabs'),$('online-metrics'),$('online-event'),document.querySelector('.online-head'),document.querySelector('.public-nav'),document.querySelector('.online-mode-note')])if(el)el.style.display=free?'none':'';if(!world.mine&&world.store?.restart&&tab!=='manager'&&tab!=='home'&&!tab.startsWith('inbox'))tab='manager';labels=world.store?.divisionNames||labels;updateClubHeader();document.body.classList.toggle('online-shop-view',tab==='shop');document.body.classList.toggle('market-page-view',tab==='transfers'||tab==='players');document.body.classList.toggle('colorful-club-home',tab==='home'||tab==='academy');const metrics=$('online-metrics');metrics.replaceChildren();for(const [label,value] of [['Сезон',world.season],['Клубы',world.clubs.length],['Футболисты',world.store?.playerCount||world.clubs.length*23],['Менеджеры',world.clubs.filter(c=>c.managed&&!c.bankOwned).length]]){const d=node('div','panel online-metric');d.append(node('small','muted',label),node('strong','',value));metrics.append(d);}if(world.last){const last=world.last;const d=node('div','panel online-metric');d.append(node('small','muted','Чемпион прошлого сезона'),node('strong','',club(last.champion)?.name||'—'));metrics.append(d);}if(tab!=='matchday'&&tab!=='academy-match')renderEvent();content.replaceChildren();for(const b of $('online-tabs').children){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));}if(tab==='home'||tab==='academy')homePanel();else if(tab==='academy-match')academyMatchday();else if(tab==='league')table();else if(tab==='players'){tab='transfers';marketState.mode='world';transferPanel();}else if(tab==='matches')matches();else if(tab==='matchday')matchdayPanel();else if(tab==='shop')shop();else if(tab==='manager')managerPanel();else if(tab==='leadership')leadershipPanel();else if(tab==='inbox'||tab==='inbox-history')careerInbox(tab==='inbox-history');else if(tab==='training')careerTraining();else if(tab==='squad'||tab==='youth')developmentPanel(tab==='youth');else if(['medical','scouts','staff'].includes(tab))staffWorkspace();else if(tab==='stadium')stadiumPanel();else if(tab==='hotel')hotelPanel();else if(tab==='finance')financePanel();else if(tab==='bank')bankPanel();else if(tab==='transfers')transferPanel();else if(tab==='extra')extraPanel();else cups(tab);syncCareerWindow();acknowledgeOpenSection();graduateNotice();}
+function render(){if(!world||entryPage)return;if(leavingForHome)return;const free=authenticated&&!world.mine;document.body.classList.toggle('kf-free-career',free);const profileButton=$('online-profile');if(profileButton){const unread=(world.manager?.mail||[]).filter(m=>!m.read).length;profileButton.textContent=free?(tab==='manager'?'Сообщения'+(unread?' · '+unread:''):'← Профиль'):'Менеджер';profileButton.setAttribute('aria-label',profileButton.textContent);}if(free&&tab==='shop'){tab='manager';setFreeProfileSection('shop');}if(free&&tab==='manager'&&!freeProfileOpen){freeProfileSection='overview';tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}if(free&&!['manager','inbox','inbox-history'].includes(tab)){freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}for(const el of [$('online-tabs'),$('online-metrics'),$('online-event'),document.querySelector('.online-head'),document.querySelector('.public-nav'),document.querySelector('.online-mode-note')])if(el)el.style.display=free?'none':'';if(!world.mine&&world.store?.restart&&tab!=='manager'&&tab!=='home'&&!tab.startsWith('inbox'))tab='manager';labels=world.store?.divisionNames||labels;updateClubHeader();document.body.classList.toggle('online-shop-view',tab==='shop');document.body.classList.toggle('market-page-view',tab==='transfers'||tab==='players');document.body.classList.toggle('colorful-club-home',tab==='home'||tab==='academy');const metrics=$('online-metrics');metrics.replaceChildren();for(const [label,value] of [['Сезон',world.season],['Клубы',world.clubs.length],['Футболисты',world.store?.playerCount||world.clubs.length*23],['Менеджеры',world.clubs.filter(c=>c.managed&&!c.bankOwned).length]]){const d=node('div','panel online-metric');d.append(node('small','muted',label),node('strong','',value));metrics.append(d);}if(world.last){const last=world.last;const d=node('div','panel online-metric');d.append(node('small','muted','Чемпион прошлого сезона'),node('strong','',club(last.champion)?.name||'—'));metrics.append(d);}if(tab!=='matchday'&&tab!=='academy-match')renderEvent();content.replaceChildren();for(const b of $('online-tabs').children){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));}if(tab==='home'||tab==='academy')homePanel();else if(tab==='academy-match')academyMatchday();else if(tab==='league')table();else if(tab==='players'){tab='transfers';marketState.mode='world';transferPanel();}else if(tab==='matches')matches();else if(tab==='matchday')matchdayPanel();else if(tab==='shop')shop();else if(tab==='manager')managerPanel();else if(tab==='leadership')leadershipPanel();else if(tab==='inbox'||tab==='inbox-history')careerInbox(tab==='inbox-history');else if(tab==='training')careerTraining();else if(tab==='squad'||tab==='youth')developmentPanel(tab==='youth');else if(['medical','scouts','staff'].includes(tab))staffWorkspace();else if(tab==='stadium')stadiumPanel();else if(tab==='hotel')hotelPanel();else if(tab==='finance')financePanel();else if(tab==='bank')bankPanel();else if(tab==='transfers')transferPanel();else if(tab==='extra')extraPanel();else cups(tab);syncCareerWindow();acknowledgeOpenSection();graduateNotice();}
 let worldSyncDone=null, finishWorldSync=null;
 let nextWorldSync=0,lastWorldRead=0;
 let pauseNotice=null,calendarNoticeVersion=null,checkingCalendarNotice=false,lastCalendarNoticeCheck=0;
@@ -4766,12 +4798,14 @@ function observeCalendarPause(calendar,revision){
  dialog.showModal();
 }
 async function checkCalendarPause(){
- if(entryPage||!world||calendarNoticeVersion===null||checkingCalendarNotice)return;
+ if(entryPage||!world||leavingForHome||checkingCalendarNotice)return;
  const at=world.calendar?.nextAt,due=at!=null&&at<=Date.now()/1000+serverOffset;
  if(Date.now()-lastCalendarNoticeCheck<(due?1000:4200))return;
  checkingCalendarNotice=true;lastCalendarNoticeCheck=Date.now();
  try{
+  if(calendarNoticeVersion===null){if(authenticated)await recheckCareerSession();return;}
   const x=await api('state',{version:calendarNoticeVersion,session,...(due?{}:{peek:1}),notice:'calendar'});
+  if(redirectSignedOut(x))return;
   const calendar=x.calendar??x.world?.calendar;
   if(calendar&&x.version>=version){
    readWorldSync(x);world.calendar=calendar;updateCalendarCountdown();
@@ -4803,7 +4837,7 @@ function endWorldSync(){
  resolve();
 }
 async function refresh(force=false){
- if(busy||(entryPage&&entryHandled))return;
+ if(leavingForHome||busy||(entryPage&&entryHandled))return;
  if($('kf-specialty-dialog')?.open||document.querySelector('.kf-job-detail[open],.kf-academy-player-menu[open]')||Date.now()<matchDraggingUntil||$('youth-graduate-dialog')?.open||(document.activeElement?.classList.contains('scout-country-search')||document.activeElement?.classList.contains('kf-squad-search'))||$('market-player-profile')?.open||document.querySelector('.market-filter-choice[open]')||document.activeElement?.id==='market-live-search'||(!force&&document.activeElement?.closest('.kc-picker'))||$('store-dialog')?.open||document.querySelector('.restored-header-nav details[open],.restored-profile[open]')){
   await checkCalendarPause();
   return;
@@ -4811,7 +4845,7 @@ async function refresh(force=false){
  beginWorldSync();lastWorldRead=Date.now();try{
  const query=!force&&version!==null?{version,session}:{};
  if(!force&&version!==null&&Date.now()/1000+serverOffset<nextWorldSync)query.peek=1;
- const x=await api('state',query);readWorldSync(x);version=x.version;if(!x.unchanged){const previousClub=world?.mine;roster=null;world=x.world;if(previousClub&&!world.mine&&!entryPage){freeProfileSection='overview';freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}authenticated=x.authenticated;csrf=x.csrf;if(!loaded&&world.mine){level=club(world.mine).level;selected=world.mine;}if(world.development?.tactics?.style)style=world.development.tactics.style;$('online-login').hidden=authenticated;$('online-profile').hidden=!authenticated;if(entryPage){entryHandled=true;startEntryPage();loaded=true;finishCareerBoot();$('online-status').textContent='Сервер подключён';return;}if(!authenticated&&tab==='home'){homePanel();return;}render();loaded=true;finishCareerBoot();if(!entryHandled){entryHandled=true;restoreCareerModal();const entry=params.get('entry');if(!world.mine&&entry==='create'){entryIntent='create';openFoundClub();}else if(!authenticated&&['login','register','market'].includes(entry)){entryIntent=entry==='login'?'':'market';openAuth(entry!=='login');}else if(authenticated&&!world.mine&&entry==='market'){tab='manager';render();}const returnUrl=new URL(location.href);
+ const x=await api('state',query);if(redirectSignedOut(x))return;readWorldSync(x);version=x.version;if(!x.unchanged){const previousClub=world?.mine;roster=null;world=x.world;if(x.authenticated===true&&previousClub&&!world.mine&&!entryPage){freeProfileSection='overview';freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}authenticated=x.authenticated;csrf=x.csrf;if(!loaded&&world.mine){level=club(world.mine).level;selected=world.mine;}if(world.development?.tactics?.style)style=world.development.tactics.style;$('online-login').hidden=authenticated;$('online-profile').hidden=!authenticated;if(entryPage){entryHandled=true;startEntryPage();loaded=true;finishCareerBoot();$('online-status').textContent='Сервер подключён';return;}if(!authenticated&&tab==='home'){homePanel();return;}render();loaded=true;finishCareerBoot();if(!entryHandled){entryHandled=true;restoreCareerModal();const entry=params.get('entry');if(!world.mine&&entry==='create'){entryIntent='create';openFoundClub();}else if(!authenticated&&['login','register','market'].includes(entry)){entryIntent=entry==='login'?'':'market';openAuth(entry!=='login');}else if(authenticated&&!world.mine&&entry==='market'){tab='manager';render();}const returnUrl=new URL(location.href);
  if(authenticated&&returnOrder&&(['bank','shop'].includes(tab)||tab==='manager'&&['personal','shop'].includes(returnUrl.searchParams.get('section')))){
  const order=returnOrder;returnOrder=null;
  returnUrl.searchParams.delete('order');history.replaceState(null,'',returnUrl);
@@ -4836,10 +4870,11 @@ async function act(action,data,options={}){
    gameError(message);return false;
   }
  }
- if(busy)return;beginWorldSync();try{const x=await api(action,{},data);roster=null;if(x.world.mine!==world?.mine)marketCache=null;world=x.world;version=x.version;csrf=x.csrf;authenticated=x.authenticated;readWorldSync(x);if(world.development?.tactics?.style)style=world.development.tactics.style;if(!world.mine&&world.manager?.hadClub&&['leave','bankruptcy'].includes(action)){freeProfileSection='overview';freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}else if(world.mine&&['job','employment-reply'].includes(action)){freeProfileOpen=false;tab='home';history.replaceState(null,'','/online.html?tab=home');}render();observeCalendarPause(x.world.calendar,x.version);if(action==='service'&&data.type==='kit'&&world.mine){const c=club(world.mine);refreshPitchKits(c,selectedClubKit(c));}$('online-status').textContent=(world.store?.contracts||[]).some(q=>q.status==='waiting'&&q.day===world.development?.clock)?(transferContracts().length?'Переговоры начаты · Трансферы → Контракты':'Переговоры начаты · контракты в профиле'):'Изменение синхронизировано';return true;}catch(e){$('online-status').textContent=e.message;if(e.code==='job_offer_changed'&&e.state?.world){
+ if(busy)return;beginWorldSync();try{const x=await api(action,{},data);roster=null;if(x.world.mine!==world?.mine)marketCache=null;world=x.world;version=x.version;csrf=x.csrf;authenticated=x.authenticated;readWorldSync(x);if(world.development?.tactics?.style)style=world.development.tactics.style;if(authenticated&&!world.mine&&world.manager?.hadClub&&['leave','bankruptcy'].includes(action)){freeProfileSection='overview';freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}else if(world.mine&&['job','employment-reply'].includes(action)){freeProfileOpen=false;tab='home';history.replaceState(null,'','/online.html?tab=home');}render();observeCalendarPause(x.world.calendar,x.version);if(action==='service'&&data.type==='kit'&&world.mine){const c=club(world.mine);refreshPitchKits(c,selectedClubKit(c));}$('online-status').textContent=(world.store?.contracts||[]).some(q=>q.status==='waiting'&&q.day===world.development?.clock)?(transferContracts().length?'Переговоры начаты · Трансферы → Контракты':'Переговоры начаты · контракты в профиле'):'Изменение синхронизировано';return true;}catch(e){$('online-status').textContent=e.message;if(e.code==='job_offer_changed'&&e.state?.world){
   world=e.state.world;version=e.state.version;csrf=e.state.csrf;authenticated=e.state.authenticated;readWorldSync(e.state);render();observeCalendarPause(e.state.world.calendar,e.state.version);
  }if(options.throwError)throw e;if(document.querySelector('dialog[open] .store-form[data-submitting=true]'))throw e;gameError(e.message);return false;}finally{endWorldSync();}}
 const onlineProfileButton=$('online-profile');
-onlineProfileButton.onclick=()=>{if(authenticated&&!world.mine&&tab==='manager'){freeMailFilter='all';navigateClub('inbox');}else navigateClub('manager');};$('online-login').onclick=e=>{e.preventDefault();entryIntent='';openAuth(false);};for(const b of $('online-tabs').children)b.onclick=()=>navigateClub(b.dataset.tab);refresh(true);setInterval(pollWorld,1000);setInterval(updateInviteCountdown,1000);setInterval(scoutCountdown,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){acknowledgeOpenSection();refresh(true);}});
+onlineProfileButton.onclick=()=>{if(authenticated&&!world.mine&&tab==='manager'){freeMailFilter='all';navigateClub('inbox');}else navigateClub('manager');};$('online-login').onclick=e=>{e.preventDefault();entryIntent='';openAuth(false);};for(const b of $('online-tabs').children)b.onclick=()=>navigateClub(b.dataset.tab);refresh(true);setInterval(pollWorld,1000);setInterval(updateInviteCountdown,1000);setInterval(scoutCountdown,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeCareer();});
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeCareer();});
 })();
 

@@ -3024,7 +3024,8 @@ try {
  if($action!=='tick'){ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');session_name('__Host-kf_session');session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);if(!session_start())kf_reply(503,['ok'=>false,'error'=>'Не удалось открыть сессию.']);$valid=kf_device_session($db);$uid=$valid?(string)$_SESSION['uid']:null;$csrf=$valid?$_SESSION['csrf']:null;session_write_close();if($uid!==null){$q=$db->prepare('SELECT id FROM kf_accounts WHERE id=?');$q->execute([$uid]);if(!$q->fetchColumn()){$uid=null;$csrf=null;}}}
  if($method==='POST'&&(!$uid||!is_string($csrf)||!is_string($input['csrf']??null)||!hash_equals($csrf,$input['csrf'])))kf_reply(403,['ok'=>false,'error'=>'Войди в игру или обнови сессию.']);
  $scope=$action==='tick'?'tick':($method==='POST'?'world-write':(in_array($action,['market-catalog','prospects','club-overview','roster','player-offers','friendly-slots'],true)?'world-heavy':'world-read'));$limit=['tick'=>60,'world-write'=>90,'world-heavy'=>60,'world-read'=>180][$scope];if(!kf_rate_allow($db,$scope.'-ip',kf_client_ip(),($scope==='world-read'&&$uid!==null?$limit*10:$limit*3))||($uid!==null&&!kf_rate_allow($db,$scope.'-uid',$uid,$limit))){header('Retry-After: 60');kf_reply(429,['ok'=>false,'error'=>'Слишком много запросов. Повтори через минуту.']);}
- if($action==='entry'&&$uid===null)kf_reply(200,['ok'=>true,'authenticated'=>false,'world'=>['mine'=>null]]);
+ // A guest on a private game screen only needs the routing answer, even for an open dialog's lightweight poll.
+ if($uid===null&&($action==='entry'||($action==='state'&&($_GET['memberView']??null)==='1')))kf_reply(200,['ok'=>true,'authenticated'=>false,'world'=>['mine'=>null]]);
  kf_world_schema($db);
  if($action==='entry'){
   $row=kf_world_snapshot($db);$snapshot=$row?json_decode($row['world_json'],true,512,JSON_THROW_ON_ERROR):[];

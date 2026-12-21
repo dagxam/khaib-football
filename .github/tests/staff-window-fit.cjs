@@ -19,14 +19,15 @@ const world={mine:own.id,clubs:[own],season:1,managerLevel:1,tables:{5:[]},youth
  scoutNetwork:{tiers:[{id:'basic',name:'Скаут'}],slots:{staff:100},hiredCounts:{basic:100}},
  academy:{prices:{green:500,scout:500},canHire:true,staff:{green:true,scout:true},pace:{growth:3,search:3},rounds:[]}};
 const state={ok:true,version:1,viewSession:'test',authenticated:true,csrf:'test-only',world};
+const {makeSessionFixture,verifySessionRoutes}=require('./helpers/career-session-scenarios.js');
+const sessions=makeSessionFixture(state);
 let badPosts=0;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');const json=x=>{res.setHeader('content-type','application/json; charset=utf-8');res.end(JSON.stringify(x));};
+ if(sessions.serve(req,res,url,json))return;
  if(req.method!=='GET'){badPosts++;res.statusCode=405;return json({ok:false});}
- if(url.pathname==='/api/world.php')return json(url.searchParams.has('version')?{ok:true,unchanged:true,version:1}:state);
- if(url.pathname==='/api/account.php')return json({ok:true,user:{career:{manager:{name:'Пётр',surname:'Тест',country:'RU'}}}});
  if(url.pathname==='/version.json')return json({version:'development'});
- const p=path.resolve(root,'.'+url.pathname);if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.statusCode=404;return res.end();}
+ const p=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.statusCode=404;return res.end();}
  res.setHeader('content-type',({'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'})[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res);
 });
 async function main(){
@@ -37,8 +38,8 @@ async function main(){
   const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<150&&!fs.existsSync(portFile);i++)await pause(100);
   const port=Number(fs.readFileSync(portFile,'utf8').split(/\r?\n/)[0]);const tabs=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
   ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no;});
-  let id=0;const errors=[];const ops=new Map();const send=(method,params={})=>new Promise((ok,no)=>{const n=++id;ops.set(n,[ok,no]);ws.send(JSON.stringify({id:n,method,params}));});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(ops.has(m.id)){const [ok,no]=ops.get(m.id);ops.delete(m.id);m.error?no(Error(m.error.message)):ok(m.result);}};
+  let id=0;const errors=[],sameDocumentUrls=[];const ops=new Map();const send=(method,params={})=>new Promise((ok,no)=>{const n=++id;ops.set(n,[ok,no]);ws.send(JSON.stringify({id:n,method,params}));});
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Page.navigatedWithinDocument')sameDocumentUrls.push(m.params.url);if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(ops.has(m.id)){const [ok,no]=ops.get(m.id);ops.delete(m.id);m.error?no(Error(m.error.message)):ok(m.result);}};
   const js=async(expression)=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   await send('Page.enable');await send('Runtime.enable');
   async function ready(expr){for(let i=0;i<70;i++){if(await js(expr))return;await pause(60);}throw Error('Missing '+expr+' / '+await js("document.querySelector('#career-boot-message')?.textContent+' / '+document.querySelector('#online-status')?.textContent+' / '+location.href")+' / '+errors.join('; '));}
@@ -51,7 +52,7 @@ async function main(){
    return problem;
   };
   const measure=sel=>js('('+fit.toString()+')('+JSON.stringify(sel)+')');
-  for(const [w,h] of [[480,300],[320,360],[1440,900],[1280,600],[390,844],[320,568],[568,320],[320,440]]){
+  for(const [w,h] of process.argv.includes('--session-only')?[]:[[480,300],[320,360],[1440,900],[1280,600],[390,844],[320,568],[568,320],[320,440]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
    await send('Page.navigate',{url:origin+'/online.html?tab=home'});await ready("!!document.querySelector('.kf-dashboard-staff-panel button[aria-label]')");
    await ready("!!document.querySelector('.kf-dashboard-staff-panel [data-staff-role=surgeon]')");
@@ -92,7 +93,8 @@ async function main(){
    const restored=await js("document.activeElement?.dataset.staffRole");assert.equal(restored,'scout');
    console.log('PASS '+w+'x'+h+' catalog, skills, effects, work, actions, 100 scouts and rotation');
   }
-  assert.equal(badPosts,0,'No state mutations, even on fixture server');
+  await verifySessionRoutes({sessions,send,origin,js,ready,pause,sameDocumentUrls});
+  assert.equal(badPosts,0,'No unplanned mutations, even on the fixture server');
  }finally{
   ws?.close();if(browser){const stopped=new Promise(r=>browser.once('exit',r));browser.kill();await Promise.race([stopped,pause(2000)]);}
   // Only this test's freshly allocated browser profile, never a user's profile.
