@@ -439,9 +439,9 @@ function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?
 // unusual rosters use a single range selector, never nested arrows or a growing page.
 const homeStaffOffset=new Map();
 function homeStaffLayout(w,h,n,touch=false){
- const cols=w>=460&&n>4?2:1,lines=Math.max(1,Math.ceil(n/cols));
  const comfortable=touch?42:36,minimum=touch?32:25;
- const floor=n<=8&&h/lines>=minimum?minimum:comfortable;
+ const cols=w>=460&&(n>4||(n>1&&h<2*comfortable))?2:1,lines=Math.max(1,Math.ceil(n/cols));
+ const floor=n<=8?minimum:comfortable;
  const rows=Math.max(1,Math.min(lines,Math.floor((h+.01)/floor)));
  return {cols,capacity:rows*cols,share:Math.min(100/rows,100*Math.min(62,Math.max(46,h*.13))/Math.max(h,1))};
 }

@@ -78,7 +78,7 @@ async function verifyHomeDashboard(ctx){
   return [...out];
  };
  const team=async index=>{await clickVisible(ctx,'.restored-team-tabs .button:nth-child('+(index+1)+')');await ready(`document.querySelector('.kf-dashboard-staff-list')?.dataset.staffTeam===${JSON.stringify(['main','youth','academy'][index])}`);await settle();};
- const start=async (w,h)=>{await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:origin+'/online.html?tab=home'});await ready("document.querySelector('.kf-dashboard-staff-list')?.dataset.staffTeam==='main'");await settle();};
+ const start=async (w,h)=>{const mobile=w<=740;await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});await send('Emulation.setTouchEmulationEnabled',{enabled:mobile,maxTouchPoints:mobile?5:1});await send('Page.navigate',{url:origin+'/online.html?tab=home'});await ready("document.querySelector('.kf-dashboard-staff-list')?.dataset.staffTeam==='main'");await settle();};
  try{
   fixture.setCount(5);
   for(const [w,h] of sizes){
@@ -89,7 +89,7 @@ async function verifyHomeDashboard(ctx){
     await check(label+' initial');await selectPanel(ctx,'Персонал');const g=await check(label+' personnel');
     if(baseline)continue;
     assert.ok(g.rows.length>0&&g.rows.length<=total,label+' staff count '+g.rows.length);
-    if(w>=1101&&h>=850)assert.equal(g.rows.length,total,label+' all routine staff should fit without paging on large desktop');
+    if(w>=1101&&h>=600||w===320&&h>=568)assert.equal(g.rows.length,total,label+' the ordinary five/six staff fit without paging');
     assert.deepEqual(await staffKeys(label),expected,label+' all routine staff in correct order');
     await openVisibleStaff(ctx,last);assert.ok(await js("!!document.querySelector('.kf-job-detail[open] .kf-staff-attribute')"),label+' accessible characteristics');
     await clickVisible(ctx,'.kf-job-detail .kf-job-heading button');await check(label+' after details');
@@ -101,8 +101,8 @@ async function verifyHomeDashboard(ctx){
   const all=await staffKeys('100 scouts');
   assert.deepEqual(all,['coach-youth',...Array.from({length:100},(_,i)=>'scout:'+i)],'Coach and every individual scout reachable in order');
   await openVisibleStaff(ctx,'scout:99');await clickVisible(ctx,'.kf-job-detail .kf-job-heading button');
-  await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:false});await settle();await check('100 scouts rotate mobile');await openVisibleStaff(ctx,'scout:99');await clickVisible(ctx,'.kf-job-detail .kf-job-heading button');await check('100 scouts mobile after close');
+  await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});await settle();await check('100 scouts rotate mobile');await openVisibleStaff(ctx,'scout:99');await clickVisible(ctx,'.kf-job-detail .kf-job-heading button');await check('100 scouts mobile after close');
   console.log('PASS page and panel fit across '+sizes.length+' viewports × 3 compositions, all 100 scouts accessible after resize');
- }finally{fixture.restore();}
+ }finally{fixture.restore();await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
 }
 module.exports={prepareDashboardStaff,openVisibleStaff,verifyHomeDashboard};
