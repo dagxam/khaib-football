@@ -5222,3 +5222,7 @@ body.restored-dashboard>.online-main>#online-content{
  .restored-dashboard #online-content>.kf-dash-pages{grid-area:1/2;align-self:stretch}
  .restored-dashboard #online-content>.restored-dash-grid{grid-area:2/1/3/3;height:100%}
 }
+/* Independent youth and academy results highlight their podium, without falsely showing senior movement zones. */
+.kf-league-place[data-zone=podium-1]{box-shadow:inset 3px 0 #d9b45f;color:#f1d38e}
+.kf-league-place[data-zone=podium-2]{box-shadow:inset 3px 0 #a6b1bf;color:#e0e6ee}
+.kf-league-place[data-zone=podium-3]{box-shadow:inset 3px 0 #c18b60;color:#ecc098}
