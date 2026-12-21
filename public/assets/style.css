@@ -5046,3 +5046,105 @@ dialog.kf-job-detail{width:min(94%,650px);max-height:90dvh;box-sizing:border-box
 @media(min-width:1101px){
  .restored-dashboard .restored-dash-grid.dashboard-staff-page-flow:not(.kf-paged){grid-template-rows:minmax(270px,auto) auto}
 }
+
+/* Personnel only: the dialog, its tracks and its rows use the space actually available.
+   Other shared workspaces and the club dashboard retain their own scrolling rules. */
+body.restored-club-session #shared-career-window.staff-work-window[data-view="staff"][open]{
+ width:92%;height:92%;max-width:98%;max-height:min(98%,98dvh);min-width:0;min-height:0;
+ grid-template-rows:minmax(min-content,8%) minmax(0,1fr);margin:auto;overflow:clip
+}
+#shared-career-window[data-view="staff"][open]>.shared-work-head{padding:0 1.8%;gap:1%}
+#shared-career-window[data-view="staff"][open]>.shared-work-head>.kf-club-crest{height:70%;width:auto;aspect-ratio:1;max-width:10%}
+#shared-career-window[data-view="staff"][open]>.shared-work-body{
+ box-sizing:border-box;width:100%;height:100%;min-height:0;min-width:0;padding:0 1.5% 1%;overflow:clip;scrollbar-gutter:auto
+}
+#shared-career-window[data-view="staff"].staff-work-window[open] #online-content{
+ width:100%;height:100%;min-width:0;min-height:0;padding:0;
+ grid-template-rows:minmax(min-content,7%) minmax(0,1fr);gap:1%;overflow:clip
+}
+#shared-career-window[data-view="staff"] #online-content>.club-staff-tabs{margin:0;padding:0 .5%;align-items:center;gap:1%}
+#shared-career-window[data-view="staff"] .club-staff-tabs>.button{
+ height:88%;min-height:1.75em;min-width:0;padding:0 1%;line-height:1.1
+}
+#shared-career-window[data-view="staff"].staff-work-window #online-content>.staff-workspace-personnel:nth-child(2){
+ width:100%;height:100%;min-height:0;min-width:0;box-sizing:border-box;overflow:clip;scrollbar-gutter:auto;
+ display:grid;grid-template-rows:minmax(min-content,9%) minmax(min-content,6%) minmax(min-content,7%) minmax(0,1fr);align-content:stretch;gap:1%;padding:0
+}
+#shared-career-window[data-view="staff"] .kf-staff-heading{grid-row:1;gap:2%;margin:0}
+#shared-career-window[data-view="staff"] .kf-staff-summary{grid-row:2;display:flex}
+#shared-career-window[data-view="staff"] .kf-staff-filters{grid-row:3}
+#shared-career-window[data-view="staff"] .kf-staff-directory{grid-row:4}
+#shared-career-window[data-view="staff"] .kf-staff-summary{padding:0 1.5%;gap:1%}
+#shared-career-window[data-view="staff"] .kf-staff-filters{gap:1%;align-items:center;flex-wrap:nowrap}
+#shared-career-window[data-view="staff"] :is(.kf-staff-filters,.kf-staff-heading) .button{
+ height:90%;min-height:1.75em;min-width:0;max-width:52%;padding:0 2%;line-height:1.1
+}
+#shared-career-window[data-view="staff"] .kf-staff-directory[data-fit="percent"]{
+ grid-auto-rows:minmax(0,1fr);width:100%;height:100%;min-height:0;gap:var(--kf-section-gap) 1%;overflow:clip
+}
+#shared-career-window[data-view="staff"] .kf-team-staff-group{
+ grid-template-rows:var(--kf-head-share) minmax(0,1fr);row-gap:var(--kf-list-gap);height:100%;min-height:0
+}
+#shared-career-window[data-view="staff"] .kf-team-staff-heading{padding:0 .7%;gap:1%}
+#shared-career-window[data-view="staff"] .kf-team-staff-list{
+ display:flex;flex-direction:column;align-items:stretch;width:100%;height:100%;min-height:0;gap:0
+}
+#shared-career-window[data-view="staff"] .kf-team-staff-list>:is(.kf-staff-line,.kf-team-staff-empty){
+ flex:0 0 var(--kf-row-share);height:var(--kf-row-share);min-height:0;padding:0 1%;gap:2%;box-sizing:border-box
+}
+#shared-career-window[data-view="staff"] .kf-team-staff-common{flex:none;height:var(--kf-common-share);padding:0 1%}
+#shared-career-window[data-view="staff"] .kf-staff-line .kf-staff-line-badge{
+ height:72%;width:auto;max-width:17%;aspect-ratio:1/1
+}
+#shared-career-window[data-view="staff"] .kf-team-staff-pager{height:100%;min-width:6.5em;width:26%;justify-content:flex-end;gap:3%}
+#shared-career-window[data-view="staff"] .kf-team-staff-pager>.button{height:95%;padding:0 .3em}
+#shared-career-window[data-view="staff"] .kf-team-staff-end{max-width:28%}
+#shared-career-window[data-view="staff"] .kf-team-staff-copy{gap:.15em}
+
+dialog.kf-job-detail[open]{
+ position:fixed;inset:0;box-sizing:border-box;margin:auto;width:64%;height:82%;min-width:0;min-height:0;
+ max-width:98%;max-height:min(98%,98dvh);padding:1% 1.6%;display:grid;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;overflow:clip;scrollbar-gutter:auto
+}
+.kf-job-detail [hidden],.kf-job-detail [data-kf-offpage]{display:none!important}
+.kf-job-detail .kf-job-heading{grid-row:1;margin:0;padding:0 0 1%;gap:2%;min-width:0}
+.kf-job-detail .kf-job-heading>strong{min-width:0;overflow-wrap:anywhere}
+.kf-job-detail .kf-job-heading>.button{flex:none;min-height:2em;padding:.35em 2%}
+.kf-job-detail .kf-job-member-nav,.kf-job-detail .kf-job-pager{
+ display:flex;align-items:center;justify-content:space-between;gap:2%;min-width:0;
+ font-variant-numeric:tabular-nums;line-height:1.15
+}
+.kf-job-detail .kf-job-member-nav{grid-row:2;padding:0 0 1%;color:var(--text,#e8f3e8)}
+.kf-job-detail .kf-job-member-nav>span{text-align:center;min-width:0;font-weight:650;overflow-wrap:anywhere}
+.kf-job-detail .kf-job-pager{grid-row:4;border-top:1px solid #416450;padding:1% 0 0}
+.kf-job-detail :is(.kf-job-pager,.kf-job-member-nav) .button{flex:none;min-height:2em;padding:.3em 3%}
+.kf-job-detail .kf-job-page{
+ grid-row:3;display:flow-root;box-sizing:border-box;min-width:0;min-height:0;width:100%;height:100%;overflow:clip;overflow-wrap:anywhere
+}
+.kf-job-page .kf-staff-development{padding:1.5% 2%;gap:.55em}
+.kf-job-page .kf-staff-development:not(:last-child){margin-bottom:1%}
+.kf-job-page .kf-staff-development-record{gap:.55em;font-size:clamp(.8rem,1.8vmin,1rem)}
+.kf-job-page :is(.kf-staff-attributes,.kf-staff-effects){gap:.35em}
+.kf-job-page .kf-staff-attributes.is-expanded .kf-staff-attribute{grid-template-columns:minmax(0,1fr) 22% max-content;gap:2%;padding:.28em 1.5%}
+.kf-job-page .kf-staff-attributes.is-expanded .kf-staff-attribute>dd{grid-column:3;grid-row:1}
+.kf-job-page .kf-staff-attributes.is-expanded .kf-staff-meter{grid-column:2;grid-row:1}
+.kf-job-page :is(.manager-card,.president-card,.kf-staff-detail-copy){display:grid;align-content:start;min-width:0;max-width:100%;height:auto;max-height:none;gap:.45em;overflow:visible}
+.kf-job-page :is(.manager-card,.president-card){padding:1.5% 2%;margin:0}
+.kf-job-page :is(.manager-card,.president-card) :is(p,h3){margin:0}
+.kf-job-page .staff-candidate-profile{min-width:0;max-width:100%;height:auto;max-height:none;overflow:visible}
+.kf-job-page .kf-job-actions{display:flex;flex-wrap:wrap;gap:1%}
+.kf-job-page .kf-detail-text-piece{overflow-wrap:anywhere}
+html:has(#shared-career-window[data-view="staff"][open],dialog.kf-job-detail[open]){overflow:clip;scrollbar-gutter:auto}
+@media(max-width:740px),(max-height:540px){
+ body.restored-club-session #shared-career-window.staff-work-window[data-view="staff"][open],dialog.kf-job-detail[open]{
+  width:98%;height:96%;max-height:min(98%,98dvh)
+ }
+}
+@media(max-height:540px){
+ #shared-career-window[data-view="staff"].staff-work-window #online-content>.staff-workspace-personnel:nth-child(2){
+  grid-template-rows:minmax(min-content,12%) minmax(min-content,10%) minmax(0,1fr)
+ }
+ #shared-career-window[data-view="staff"] .kf-staff-summary{display:none}
+ #shared-career-window[data-view="staff"] .kf-staff-filters{grid-row:2}
+ #shared-career-window[data-view="staff"] .kf-staff-directory{grid-row:3}
+}
