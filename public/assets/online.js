@@ -2617,9 +2617,10 @@ let leagueYouth=params.get('team')==='youth';
 function leaguePlaceZone(rank,division){const r=world.officialLeagues?.[division]||{teams:16,up:division>1?2:0,playoffs:division>1?2:0,down:division<founderLevel()?2:0,downPlayoffs:division<founderLevel()?2:0,retire:0};return rank<=r.up?'up':rank<=r.up+r.playoffs?'playoff-up':rank>r.teams-(r.retire||0)?'retire':rank>r.teams-r.down?'down':rank>r.teams-r.down-r.downPlayoffs?'playoff-down':'';}
 function leaguePlaceMark(rank,division,team='main'){
  const cell=node('td','kf-league-place',rank);
- // Youth and academy follow their senior club's division; their own places do not cause promotion or relegation.
- const zone=team==='main'?leaguePlaceZone(rank,division):rank<=3?'podium-'+rank:'';
- if(zone){cell.dataset.zone=zone;cell.title=({up:'Прямое повышение',down:'Прямой вылет','playoff-up':'Стыки за повышение','playoff-down':'Стыки за сохранение места',retire:'Исключение из чемпионата'})[zone]||(team==='youth'?'Призовое место U19 · ':'Место в тройке академий · ')+rank;}
+ // The dependent teams use the same visual bands as their senior division, not independent promotion or relegation rules.
+ const zone=leaguePlaceZone(rank,division),seniorLabels={up:'Прямое повышение',down:'Прямой вылет','playoff-up':'Стыки за повышение','playoff-down':'Стыки за сохранение места',retire:'Исключение из чемпионата'},groupLabels={up:'Верхняя группа таблицы','playoff-up':'Верхняя группа таблицы','playoff-down':'Нижняя группа таблицы',down:'Нижняя группа таблицы',retire:'Нижняя группа таблицы'};
+ const title=team==='main'?seniorLabels[zone]:groupLabels[zone],prize=team==='youth'&&rank<=3?'Призовое место U19 · '+rank:'';
+ if(zone)cell.dataset.zone=zone;if(title||prize)cell.title=[title,prize].filter(Boolean).join(' · ');
  return cell;
 }
 function divisionSummary(){

@@ -1,10 +1,10 @@
 'use strict';
 // A real browser against the shipped entry point and an isolated, read-only synthetic career.
-// Run from the repository root with: node .github/tests/staff-window-fit.cjs
+// Run from the repository root with: node .github/tests/team-standings-cards.cjs
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process');
 const root=path.resolve('public'),pause=ms=>new Promise(r=>setTimeout(r,ms));
 const binary=process.env.CHROME_BIN||[process.env['ProgramFiles(x86)']&&path.join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),'/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&fs.existsSync(p));
-if(!binary){if(process.env.CI)throw Error('Set CHROME_BIN to a Chromium or Edge executable.');console.log('SKIP staff browser fit: set CHROME_BIN to run locally');process.exit(0);}
+if(!binary){if(process.env.CI)throw Error('Set CHROME_BIN to a Chromium or Edge executable.');console.log('SKIP team championship browser checks: set CHROME_BIN to run locally');process.exit(0);}
 const roles=['club-manager','coach-main','coach-keeper','coach-reserve','coach-youth','academy-coach','academy-scout','scout','psychologist','surgeon','president'];
 const names=['Индивидуальные тренировки','Тактическое обучение','Физическое развитие','Раскрытие потенциала','Подготовка резерва'];
 const make=(i=0)=>({hired:true,active:true,identity:{name:'Александр',surname:'Проверочный',country:'RU'},level:3,xp:7,xpNext:40,maxLevel:10,
@@ -51,17 +51,30 @@ async function main(){
   await send('Page.enable');await send('Runtime.enable');
   async function ready(expr){for(let i=0;i<70;i++){if(await js(expr))return;await pause(60);}throw Error('Missing '+expr+' / '+await js("document.querySelector('#career-boot-message')?.textContent+' / '+document.querySelector('#online-status')?.textContent+' / '+location.href")+' / '+errors.join('; '));}
 
+  async function standingsVisible(){
+   await ready("!!document.querySelector('.restored-stand-table tbody tr')");
+   await js(`(()=>{const s=document.querySelector('.kf-dash-pages select');if(!s)return;const option=[...s.options].find(o=>o.textContent==='Турнирная таблица');if(!option)throw Error('Missing standings choice');s.value=option.value;s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+   await ready("document.querySelector('.restored-stand-table')?.getClientRects().length>0");
+  }
+  async function clickVisible(selector){
+   const point=await js(`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b)throw Error('Missing button');b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,hit:b.contains(document.elementFromPoint(x,y))};})()`);
+   assert.ok(point.hit,'Visible button hit-test '+selector);
+   await send('Input.dispatchMouseEvent',{type:'mousePressed',x:point.x,y:point.y,button:'left',clickCount:1});
+   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x,y:point.y,button:'left',clickCount:1});
+  }
   for(const [w,h] of [[1440,900],[390,844],[320,568]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
    await send('Page.navigate',{url:origin+'/online.html?tab=home'});
+   let mainColors=null;
    for(const [i,team] of ['main','youth','academy'].entries()){
     await ready("!!document.querySelector('.restored-team-tabs')");
     if(i>0)await js(`document.querySelectorAll('.restored-team-tabs button')[${i}].click()`);
-    await ready("!!document.querySelector('.restored-stand-table tbody tr')");
-    const data=await js(`(()=>{const t=document.querySelector('.restored-stand-table');return [...t.tBodies[0].rows].map(r=>({zone:r.cells[0].dataset.zone||'',own:r.classList.contains('own'),label:r.querySelector('button').getAttribute('aria-label'),badge:!!r.querySelector('.kf-club-crest'),color:getComputedStyle(r.cells[0]).boxShadow,button:!!r.querySelector('button')}))})()`);
-    assert.equal(data.length,16);assert.equal(data.filter(r=>r.own).length,1);assert.ok(data.every(r=>r.button&&r.badge));assert.equal(data[0].zone,i===0?'up':'podium-1');assert.notEqual(data[0].color,'none');
-    if(i>0){assert.equal(data[15].zone,'');assert.ok(data[0].label.includes(i===1?'U19':'Академия'));}
-    await js("document.querySelector('.restored-stand-table tbody tr:first-child button').click()");
+    await standingsVisible();
+    const data=await js(`(()=>{const t=document.querySelector('.restored-stand-table');return [...t.tBodies[0].rows].map(r=>({zone:r.cells[0].dataset.zone||'',own:r.classList.contains('own'),label:r.querySelector('button').getAttribute('aria-label'),badge:!!r.querySelector('.kf-club-crest'),shadow:getComputedStyle(r.cells[0]).boxShadow,color:getComputedStyle(r.cells[0]).color,title:r.cells[0].title,button:!!r.querySelector('button')}))})()`);
+    assert.equal(data.length,16);assert.equal(data.filter(r=>r.own).length,1);assert.ok(data.every(r=>r.button&&r.badge));assert.equal(data[0].zone,'up');assert.notEqual(data[0].shadow,'none');assert.equal(data.at(-1).zone,'down');assert.notEqual(data.at(-1).shadow,'none');
+    const palette=data.map(({zone,shadow,color})=>({zone,shadow,color}));
+    if(i===0)mainColors=palette;else {assert.deepEqual(palette,mainColors,team+' must share all senior bands and colors');assert.ok(data[0].label.includes(i===1?'U19':'Академия'));assert.ok(data.at(-1).title.includes('Нижняя группа'));assert.ok(data[0].title.includes('Верхняя группа'));if(i===1)assert.ok(data[0].title.includes('Призовое место U19'));}
+    await clickVisible('.restored-stand-table tbody tr:first-child button');
     await ready("!!document.querySelector('.shared-club-overview[open] .shared-overview-attributes')");
     assert.ok(profileRequests.at(-1)[1]===team,team+' requested');
     const card=await js(`(()=>{const d=document.querySelector('.shared-club-overview');const t=d.querySelectorAll('.restored-stand-tabs button');return {rating:d.querySelectorAll('.club-overview-metric strong')[1].textContent,heading:d.querySelector('h2').textContent,tabs:t.length,active:t[${i}].classList.contains('active'),players:d.querySelector('.shared-overview-squad').textContent,overflow:d.getBoundingClientRect().right>innerWidth+1}})()`);
@@ -73,7 +86,7 @@ async function main(){
     }
     await js("document.querySelector('.shared-club-overview .club-overview-head button[aria-label=Закрыть]').click()");
    }
-   await js("document.querySelectorAll('.restored-stand-tabs button')[1].click()");await ready("!!document.querySelector('.round-results button')");await js("document.querySelector('.round-results button').click()");await ready("!!document.querySelector('.shared-club-overview .shared-overview-attributes')");assert.equal(profileRequests.at(-1)[1],'academy');
+   await standingsVisible();await clickVisible('.restored-stand-two button:last-child');await ready("!!document.querySelector('.round-results button')");await clickVisible('.round-results button');await ready("!!document.querySelector('.shared-club-overview .shared-overview-attributes')");assert.equal(profileRequests.at(-1)[1],'academy');
    console.log('PASS '+w+'x'+h+' three team tables, own row, colored places, academy results and profiles, refresh and team switching');
   }
   assert.equal(badPosts,0);
