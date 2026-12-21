@@ -324,22 +324,24 @@ console.log('PASS responsive personnel window and content sizing');
  a.match(css,/\.restored-player-avatar\{[^}]+border-radius:50%/s);
  a.match(widget,/body\.append\(staffRosterRow\(entry\)\)/);
  a.ok(j.includes("dashboardStaff(grid,d,dashboardYouth?'youth':'main')")&&j.includes("dashboardStaff(grid,world.development,'academy')"));
- console.log('PASS full directory pagination and unpaged academy-style dashboard roster');
+ console.log('PASS full directory pagination and academy-style dashboard identities');
 }
 
 {
- const source=j.slice(j.indexOf('function fitDashboardGrid('),j.indexOf('function setupDashboardFit('));
- for(const [wide,innerHeight,minPanelHeight,willFlow] of [[true,80,110,false],[true,260,110,true],[false,260,370,false],[false,780,370,true]]){
-  const added=[];
-  const panel={matches:()=>true,clientHeight:minPanelHeight,firstElementChild:{getBoundingClientRect:()=>({height:innerHeight})},classList:{add(){},remove(){}}};
-  const grid={isConnected:true,style:{removeProperty(){}},querySelectorAll:()=>[panel],closest:()=>null,getBoundingClientRect:()=>({top:150}),classList:{remove(){},add:key=>added.push(key)}};
-  const fit=Function('CSS','document','window','matchMedia','resetDashboardPanel','fitDashboardPanel','dashboardPages','dashboardPage','getComputedStyle',source+';return fitDashboardGrid')(
-   {supports:()=>true},{querySelector:()=>null},{scrollY:0},()=>({matches:wide}),()=>{},()=>true,()=>{},0,()=>({paddingTop:'7px',paddingBottom:'7px'}));
-  fit(grid);
-  a.equal(added.includes('dashboard-staff-page-flow'),willFlow);
+ const fn=Function(j.slice(j.indexOf('function homeStaffLayout('),j.indexOf('function fitHomeStaff('))+';return homeStaffLayout')();
+ const cases=[[240,180,5,false],[235,165,6,false],[235,118,101,false],[290,322,6,true],[530,115,6,true],[275,290,2,true],[290,122,0,true]];
+ for(const [w,h,n,touch] of cases){
+  const p=fn(w,h,n,touch),lines=Math.max(1,Math.min(Math.ceil(n/p.cols),p.capacity/p.cols));
+  a.ok(p.capacity>=1&&p.cols>=1&&p.share>0&&lines*p.share<=100.001);
+  const served=[];
+  for(let start=0;start<n;start+=p.capacity)for(let i=start;i<Math.min(n,start+p.capacity);i++)served.push(i);
+  a.deepEqual(served,Array.from({length:n},(_,i)=>i));
  }
- a.match(css,/dashboard-staff-page-flow\{height:auto!important\}/);
- console.log('PASS long staff roster extends the page instead of adding an internal scroll');
+ a.equal(fn(235,165,6).capacity,6);a.equal(fn(290,322,6,true).capacity,6);
+ a.ok(fn(235,118,101).capacity<101);a.equal(fn(530,115,6,true).cols,2);
+ a.doesNotMatch(j+css,/dashboard-staff-page-flow/);
+ a.match(css,/grid-auto-rows:minmax\(0,var\(--home-staff-row,20%\)\)/);
+ console.log('PASS percentage rows fit the available panel; long rosters have no missing or duplicated entries');
 }
 
 {

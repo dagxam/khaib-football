@@ -21,6 +21,7 @@ const world={mine:own.id,clubs:[own],season:1,managerLevel:1,tables:{5:[]},youth
 const state={ok:true,version:1,viewSession:'test',authenticated:true,csrf:'test-only',world};
 const {makeSessionFixture,verifySessionRoutes}=require('./helpers/career-session-scenarios.js');
 const sessions=makeSessionFixture(state);
+const {verifyHomeDashboard,openVisibleStaff}=require('./helpers/home-dashboard-fit.js');
 let badPosts=0;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');const json=x=>{res.setHeader('content-type','application/json; charset=utf-8');res.end(JSON.stringify(x));};
@@ -52,16 +53,20 @@ async function main(){
    return problem;
   };
   const measure=sel=>js('('+fit.toString()+')('+JSON.stringify(sel)+')');
-  for(const [w,h] of process.argv.includes('--session-only')?[]:[[480,300],[320,360],[1440,900],[1280,600],[390,844],[320,568],[568,320],[320,440]]){
+  if(!process.argv.includes('--session-only')&&!process.argv.includes('--small-staff-only')){
+   await verifyHomeDashboard({world,dev,send,origin,js,ready,settle,baseline:process.argv.includes('--home-baseline')});
+   assert.deepEqual(errors,[],'No uncaught exceptions while switching or resizing the dashboard');
+  }
+  if(process.argv.includes('--home-only')||process.argv.includes('--home-baseline')){assert.equal(badPosts,0,'Dashboard viewing must not mutate even the fixture world');return;}
+  for(const [w,h] of process.argv.includes('--session-only')?[]:process.argv.includes('--small-staff-only')?[[480,300],[320,360]]:[[480,300],[320,360],[1440,900],[1280,600],[390,844],[320,568],[568,320],[320,440]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
    await send('Page.navigate',{url:origin+'/online.html?tab=home'});await ready("!!document.querySelector('.kf-dashboard-staff-panel button[aria-label]')");
-   await ready("!!document.querySelector('.kf-dashboard-staff-panel [data-staff-role=surgeon]')");
-   await js("document.querySelector('.kf-dashboard-staff-panel [data-staff-role=surgeon]').click()");await settle();
+   await openVisibleStaff({js,ready,settle},'surgeon');await settle();
    assert.deepEqual(await measure('.kf-job-detail[open]'),[],'dashboard specialist '+w+'x'+h);
    const compact=w<=740||h<=540;const detailSize=await js("(()=>{const r=document.querySelector('.kf-job-detail').getBoundingClientRect();return [r.width/innerWidth,r.height/innerHeight]})()");
    assert.ok(Math.abs(detailSize[0]-(compact?0.98:.64))<.015);assert.ok(Math.abs(detailSize[1]-(compact?0.96:.82))<.015);
    await js("document.querySelector('.kf-job-detail .kf-job-heading button').click()");await settle();
-   await js("document.querySelector('.kf-dashboard-staff-panel button[aria-label]').click()");await ready("!!document.querySelector('#shared-career-window[open][data-view=staff] .kf-staff-directory[data-fit=percent]')");await settle();
+   await js("document.querySelector('.kf-dashboard-staff-panel .restored-panel-head button[aria-label]').click()");await ready("!!document.querySelector('#shared-career-window[open][data-view=staff] .kf-staff-directory[data-fit=percent]')");await settle();
    const directory='#shared-career-window[open]';const problems=await measure(directory);if(problems.length){console.log(await js(`['#shared-career-window','.shared-work-head','.shared-work-body','#online-content','.club-staff-tabs','.staff-workspace-personnel','.kf-staff-directory','.kf-team-staff-group','.kf-team-staff-heading','.kf-team-staff-heading h4','.kf-team-staff-pager','.kf-team-staff-pager button:last-child'].map(k=>{const x=document.querySelector(k),r=x.getBoundingClientRect(),s=getComputedStyle(x);return [k,...[r.left,r.right,r.top,r.bottom].map(Math.round),s.gridTemplateRows,s.height,x.style.cssText]})`));}assert.deepEqual(problems,[],w+'x'+h+' directory');const outer=await js("(()=>{const r=document.querySelector('#shared-career-window').getBoundingClientRect();return [r.width/innerWidth,r.height/innerHeight]})()");assert.ok(Math.abs(outer[0]-(compact?0.98:.92))<.015);assert.ok(Math.abs(outer[1]-(compact?0.96:.92))<.015);
    let doctor=false;for(let n=0;n<12&&!doctor;n++){doctor=await js("!!document.querySelector('.kf-staff-directory [data-staff-role=surgeon]')");if(!doctor)await js("document.querySelector('.kf-team-staff-group[data-staff-team=main] .kf-team-staff-pager button:last-child').click()");}
    assert.ok(doctor,'doctor reachable');
@@ -93,6 +98,8 @@ async function main(){
    const restored=await js("document.activeElement?.dataset.staffRole");assert.equal(restored,'scout');
    console.log('PASS '+w+'x'+h+' catalog, skills, effects, work, actions, 100 scouts and rotation');
   }
+  if(process.argv.includes('--small-staff-only')){assert.equal(badPosts,0);return;}
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await verifySessionRoutes({sessions,send,origin,js,ready,pause,sameDocumentUrls});
   assert.equal(badPosts,0,'No unplanned mutations, even on the fixture server');
  }finally{

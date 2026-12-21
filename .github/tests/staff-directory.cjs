@@ -293,7 +293,7 @@ assert.ok(rosterRows(academyView).every(r=>r.dataset.employment==='vacant'));
 assert.match(rosterRows(academyView)[0].attributes['aria-label'],/555 КС · Открыть магазин персонала/);
 rosterRows(academyView)[0].click();assert.equal(opened.at(-1),'shop');
 assert.ok(!cardKeys(overviewView()).includes('academy-coach'));
-console.log('PASS selected squad only, all 100 individual scouts, academy offers, unchanged full staff management; no dashboard paging');
+console.log('PASS selected squad only, all 100 individual scouts, academy offers, unchanged full staff management; no discarded employees or per-team arrow controls');
 
 const rosterInitials={
  president:'П','club-manager':'М','coach-main':'ГТ','coach-reserve':'ТМ','coach-keeper':'ТВ','coach-youth':'ТМ',

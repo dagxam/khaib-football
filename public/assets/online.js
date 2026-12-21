@@ -409,7 +409,7 @@ function dashboardScorers(root,own,academy=false){
 function dashboardFitScale(fits,min=.58){if(fits(1))return 1;if(!fits(min))return min;let low=min,high=1;for(let i=0;i<10;i++){const mid=(low+high)/2;if(fits(mid))low=mid;else high=mid;}return Math.floor(low*1000)/1000;}
 const dashboardFitPanels=new Set();
 function resetDashboardPanel(panel){const inner=panel.firstElementChild;panel.classList.remove('dashboard-fit-active','dashboard-fit-overflow');inner?.style.removeProperty('zoom');inner?.style.removeProperty('width');panel.querySelectorAll('.restored-scorer-preview .restored-scorer').forEach((row,i)=>{row.hidden=i>=5;});}
-function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('restored-tactics')||inner.querySelector('.dashboard-staff-body'))return true;
+function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('kf-dashboard-staff-panel'))return fitHomeStaff(panel);if(panel.classList.contains('restored-tactics'))return true;
  function apply(scale){inner.style.zoom=String(scale);inner.style.width=(w/scale)+'px';return inner.getBoundingClientRect().height<=h-1&&inner.scrollWidth*scale<=w+1;}
  const scores=inner.querySelectorAll('.restored-scorer-preview .restored-scorer');
  if(scores.length){
@@ -419,55 +419,114 @@ function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?
  }
  const scale=dashboardFitScale(apply);return apply(scale);
 }
+// Home alone is one viewport. Divide the real staff area into readable percentage rows;
+// unusual rosters use a single range selector, never nested arrows or a growing page.
+const homeStaffOffset=new Map();
+function homeStaffLayout(w,h,n,touch=false){
+ const cols=w>=460&&n>4?2:1,lines=Math.max(1,Math.ceil(n/cols));
+ const comfortable=touch?42:36,minimum=touch?32:25;
+ const floor=n<=8&&h/lines>=minimum?minimum:comfortable;
+ const rows=Math.max(1,Math.min(lines,Math.floor((h+.01)/floor)));
+ return {cols,capacity:rows*cols,share:Math.min(100/rows,100*Math.min(62,Math.max(46,h*.13))/Math.max(h,1))};
+}
+function fitHomeStaff(panel){
+ const list=panel.querySelector('.kf-dashboard-staff-list');
+ if(!list||!list.clientHeight||!list.clientWidth)return true;
+ const cards=[...list.querySelectorAll(':scope > [data-staff-entry]')];
+ if(!cards.length)return true;
+ const head=panel.querySelector('.restored-panel-head');
+ let select=head.querySelector('.kf-home-staff-range');
+ if(!select){
+  select=node('select','kf-home-staff-range');select.hidden=true;select.setAttribute('aria-label','Страница персонала');
+  head.querySelector('button')?.before(select);
+ }
+ const key=world.mine+'|'+list.dataset.staffTeam,coarse=matchMedia('(pointer:coarse)').matches;
+ const layout=()=>homeStaffLayout(list.clientWidth,list.clientHeight,cards.length,coarse);
+ // The extra control may itself wrap the heading; measure again before choosing rows.
+ let plan=layout();select.hidden=plan.capacity>=cards.length;
+ plan=layout();
+ const pages=Math.ceil(cards.length/plan.capacity);
+ const focused=document.activeElement?.closest('[data-staff-entry]');
+ const opener=panel.contains(focused)?focused.dataset.staffEntry:document.querySelector('.kf-job-detail[open]')?.dataset.opener;
+ const ix=opener?cards.findIndex(e=>e.dataset.staffEntry===opener):-1;
+ const offset=ix>=0?ix:homeStaffOffset.get(key)||0;
+ const page=Math.min(pages-1,Math.max(0,Math.floor(offset/plan.capacity)));
+ select.hidden=pages<=1;
+ list.style.setProperty('--home-staff-cols',String(plan.cols));
+ list.style.setProperty('--home-staff-row',plan.share+'%');
+ list.dataset.compact=String(list.clientHeight*plan.share/100<34);
+ // Keep a stable native select (and keyboard focus) across a refit or new snapshot.
+ if(pages>1&&select.dataset.range!==cards.length+':'+plan.capacity){
+  const options=[];
+  for(let i=0;i<pages;i++){
+   const first=i*plan.capacity+1,last=Math.min(cards.length,first+plan.capacity-1);
+   const opt=node('option','',first+(last>first?'–'+last:'')+' / '+cards.length);opt.value=String(i);options.push(opt);
+  }
+  select.replaceChildren(...options);select.dataset.range=cards.length+':'+plan.capacity;
+ }
+ function show(i){
+  const start=i*plan.capacity;homeStaffOffset.set(key,start);
+  cards.forEach((card,j)=>{card.hidden=j<start||j>=start+plan.capacity;});
+  select.value=String(i);
+ }
+ select.onchange=()=>show(Number(select.value));show(page);return true;
+}
 let dashboardPage=2;
 function dashboardPages(grid,panels){
- const bar=node('div','kf-dash-pages'),select=node('select');
- select.setAttribute('aria-label','Раздел главного экрана');
- for(const [i,p] of panels.entries()){
-  const opt=node('option','',p.querySelector('h3')?.textContent||String(i+1));opt.value=String(i);select.append(opt);
+ let bar=grid.previousElementSibling;
+ if(!bar?.matches('.kf-dash-pages')){
+  bar=node('div','kf-dash-pages');const select=node('select');select.setAttribute('aria-label','Раздел главного экрана');
+  for(const [i,p] of panels.entries()){
+   const opt=node('option','',p.querySelector('h3')?.textContent||String(i+1));opt.value=String(i);select.append(opt);
+  }
+  const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);select.focus({preventScroll:true});};
+  const prev=button('‹',()=>move(dashboardPage-1),true),next=button('›',()=>move(dashboardPage+1),true);
+  prev.setAttribute('aria-label','Предыдущий раздел');next.setAttribute('aria-label','Следующий раздел');
+  select.onchange=()=>move(Number(select.value));bar.append(prev,select,next);grid.before(bar);
  }
- const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);grid.previousElementSibling?.querySelector('select')?.focus({preventScroll:true});};
- const prev=button('‹',()=>move(dashboardPage-1),true),next=button('›',()=>move(dashboardPage+1),true);
- prev.setAttribute('aria-label','Предыдущий раздел');next.setAttribute('aria-label','Следующий раздел');
- select.onchange=()=>move(Number(select.value));select.value=String(dashboardPage);
- bar.append(prev,select,next);grid.before(bar);grid.classList.add('kf-paged');
+ grid.classList.add('kf-paged');dashboardPage=Math.min(dashboardPage,panels.length-1);
+ bar.querySelector('select').value=String(dashboardPage);
  panels.forEach((p,i)=>p.classList.toggle('kf-off-page',i!==dashboardPage));
 }
 function fitDashboardGrid(grid){
  if(!grid.isConnected)return;
  const panels=[...grid.querySelectorAll(':scope > .restored-panel')];
- if(grid.previousElementSibling?.matches('.kf-dash-pages'))grid.previousElementSibling.remove();
- grid.classList.remove('dashboard-flow-layout','dashboard-staff-page-flow','kf-paged');grid.style.removeProperty('height');
- for(const panel of panels){panel.classList.remove('kf-off-page');resetDashboardPanel(panel);}
- if(!CSS.supports('zoom','1')){grid.classList.add('dashboard-flow-layout');return;}
- const main=grid.closest('.online-main'),footer=document.querySelector('.online-footer');
- const bottom=(footer?.getBoundingClientRect().height||0)+(main?parseFloat(getComputedStyle(main).paddingBottom)||0:0)+8;
- const size=()=>{const offset=Math.ceil(grid.getBoundingClientRect().top+window.scrollY+bottom);grid.style.height='calc(100dvh - '+offset+'px)';};
- const fitStaffPage=panel=>{
-  if(!panel?.matches?.('.kf-dashboard-staff-panel')||panel.clientHeight<=0)return;
-  const inner=panel.firstElementChild,css=getComputedStyle(panel);
-  const height=inner.getBoundingClientRect().height+(parseFloat(css.paddingTop)||0)+(parseFloat(css.paddingBottom)||0);
-  // Long staffed rosters grow the page, not a nested scrollbar or another set of controls.
-  if(height>panel.clientHeight+1)grid.classList.add('dashboard-staff-page-flow');
- };
- size();
- if(matchMedia('(min-width:1101px)').matches){
-  fitStaffPage(panels.find(p=>p.matches?.('.kf-dashboard-staff-panel')));
-  // A single oversized card must never replace the desktop dashboard.
-  for(const panel of panels){
-   if(!fitDashboardPanel(panel))panel.classList.add('dashboard-fit-overflow');
-  }
-  return;
+ const desktop=matchMedia('(min-width:1101px)').matches,backdrop=grid.closest('.career-work-backdrop');
+ if(desktop||backdrop){
+  if(grid.previousElementSibling?.matches('.kf-dash-pages'))grid.previousElementSibling.remove();
  }
- if(grid.closest('.career-work-backdrop')){grid.classList.add('dashboard-flow-layout');return;}
- for(const p of panels)resetDashboardPanel(p);
- dashboardPages(grid,panels);size();
- const p=panels[dashboardPage];
- fitStaffPage(p);
- if(!fitDashboardPanel(p))p.classList.add('dashboard-fit-overflow');
+ grid.classList.remove('dashboard-flow-layout','kf-paged');
+ for(const panel of panels){panel.classList.remove('kf-off-page');resetDashboardPanel(panel);}
+ if(!desktop&&backdrop){grid.classList.add('dashboard-flow-layout');return;}
+ if(!desktop)dashboardPages(grid,panels);
+ // Header and footer are auto tracks. The grid already owns exactly what is left,
+ // including on rotation, with a wrapped club notice or a change of browser chrome.
+ const available=desktop?panels:[panels[dashboardPage]];
+ for(const panel of available){
+  if(!fitDashboardPanel(panel))panel.classList.add('dashboard-fit-overflow');
+ }
 }
-function setupDashboardFit(grid){for(const old of dashboardFitPanels)if(!old.isConnected)dashboardFitPanels.delete(old);for(const panel of grid.querySelectorAll(':scope > .restored-panel')){if(panel.firstElementChild?.classList.contains('restored-panel-content'))continue;const inner=node('div','restored-panel-content');inner.append(...panel.childNodes);panel.append(inner);}dashboardFitPanels.add(grid);fitDashboardGrid(grid);if(document.fonts?.ready)document.fonts.ready.then(()=>{if(grid.isConnected)fitDashboardGrid(grid);});}
-let dashboardResizeFrame=0;window.addEventListener('resize',()=>{cancelAnimationFrame(dashboardResizeFrame);dashboardResizeFrame=requestAnimationFrame(()=>{for(const grid of dashboardFitPanels)if(grid.isConnected)fitDashboardGrid(grid);else dashboardFitPanels.delete(grid);});});
+let dashboardResizeFrame=0;
+function scheduleDashboardFit(){
+ cancelAnimationFrame(dashboardResizeFrame);
+ dashboardResizeFrame=requestAnimationFrame(()=>{
+  for(const grid of dashboardFitPanels){
+   if(grid.isConnected)fitDashboardGrid(grid);
+   else{dashboardFitObserver?.unobserve(grid);dashboardFitPanels.delete(grid);}
+  }
+ });
+}
+const dashboardFitObserver=typeof ResizeObserver==='function'?new ResizeObserver(scheduleDashboardFit):null;
+function setupDashboardFit(grid){
+ for(const old of dashboardFitPanels)if(!old.isConnected){dashboardFitObserver?.unobserve(old);dashboardFitPanels.delete(old);}
+ for(const panel of grid.querySelectorAll(':scope > .restored-panel')){
+  if(panel.firstElementChild?.classList.contains('restored-panel-content'))continue;
+  const inner=node('div','restored-panel-content');inner.append(...panel.childNodes);panel.append(inner);
+ }
+ dashboardFitPanels.add(grid);fitDashboardGrid(grid);dashboardFitObserver?.observe(grid);
+ if(document.fonts?.ready)document.fonts.ready.then(()=>{if(grid.isConnected)scheduleDashboardFit();});
+}
+window.addEventListener('resize',scheduleDashboardFit);
 
 let graduateNoticeKey='';
 function graduateList(){return world?.development?.graduates||[];}
