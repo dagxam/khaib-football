@@ -7,9 +7,9 @@ const entryPage=({'/create-club.html':'create','/manager-register.html':'manager
 if(!entryPage&&!embedded){const header=document.querySelector('.shell-header');if(header){const extra=document.createElement('div');extra.className='restored-club-header';extra.id='restored-club-header';extra.hidden=true;header.append(extra);}}
 function finishCareerBoot(){document.body.classList.remove('career-booting','career-boot-error');const boot=$('career-boot');if(boot)boot.hidden=true;}
 function failCareerBoot(error){const title=$('career-boot-title'),message=$('career-boot-message'),retry=$('career-boot-retry');if(title)title.textContent='Не удалось подключиться';if(message)message.textContent=error?.message||'Проверь подключение к интернету.';if(retry){retry.hidden=false;retry.onclick=e=>{e.preventDefault();retry.hidden=true;document.body.classList.remove('career-boot-error');title.textContent='Загрузка клуба…';message.textContent='Повторное подключение к серверу.';refresh(true);};}document.body.classList.add('career-boot-error');}
-function careerModalUrl(value,team=null,id=null){if(entryPage||embedded||!authenticated||!world?.mine)return;const u=new URL(location.href);if(value){u.searchParams.set('window',value);u.searchParams.set('windowTeam',team?'youth':'main');if(id)u.searchParams.set('windowClub',id);else u.searchParams.delete('windowClub');}else for(const k of ['window','windowTeam','windowClub'])u.searchParams.delete(k);history.replaceState(null,'',u);}
+function careerModalUrl(value,team=null,id=null){if(entryPage||embedded||!authenticated||!world?.mine)return;const u=new URL(location.href);if(value){u.searchParams.set('window',value);u.searchParams.set('windowTeam',overviewTeam(team));if(id)u.searchParams.set('windowClub',id);else u.searchParams.delete('windowClub');}else for(const k of ['window','windowTeam','windowClub'])u.searchParams.delete(k);history.replaceState(null,'',u);}
 function rememberCareerModal(d,value,youth,id=null){careerModalUrl(value,youth,id);d.addEventListener('close',()=>{const u=new URL(location.href);if(u.searchParams.get('window')===value&&(!id||u.searchParams.get('windowClub')===id))careerModalUrl(null);});}
-function restoreCareerModal(){if(!authenticated||!world?.mine||entryPage||embedded)return;const u=new URL(location.href),view=u.searchParams.get('window'),y=u.searchParams.get('windowTeam')==='youth';if(view==='tactics')openClubTactics(y);else if(view==='club'&&club(u.searchParams.get('windowClub')))openClubOverview(u.searchParams.get('windowClub'),y);else if(view)careerModalUrl(null);}
+function restoreCareerModal(){if(!authenticated||!world?.mine||entryPage||embedded)return;const u=new URL(location.href),view=u.searchParams.get('window'),y=u.searchParams.get('windowTeam')==='youth';if(view==='tactics')openClubTactics(y);else if(view==='club'&&club(u.searchParams.get('windowClub')))openClubOverview(u.searchParams.get('windowClub'),u.searchParams.get('windowTeam'));else if(view)careerModalUrl(null);}
 const draftKey='kf-founder-draft-v3';
 const entryUrl=(kind,mode='market',auth='register')=>kind==='catalog'?'/online.html?tab=manager':'/manager-register.html?mode='+encodeURIComponent(mode==='create'?'market':mode)+'&auth='+encodeURIComponent(auth);
 function loadFoundDraft(){try{const d=JSON.parse(sessionStorage.getItem(draftKey)||'null');return d&&typeof d.name==='string'&&typeof d.city==='string'&&typeof d.club==='string'&&d.crest&&typeof d.crest==='object'?d:null;}catch{return null;}}
@@ -243,19 +243,21 @@ function dashboardRating(youth=false,line=dashboardLineup(youth)){return line.le
 function dashboardPitch(root,ps,own,click=null,formation=null){const kit=clubKit(own,selectedClubKit(own)),pitch=node('div','restored-pitch'),center=node('div','restored-pitch-center');pitch.append(center);const positions=formation?clubTacticPositions(formation):null;for(const [role,y] of [['НАП',15],['ПЗ',38],['ЗАЩ',65],['ВРТ',87]]){const players=ps.filter(p=>p.position===role);players.forEach((p,i)=>{const pos=positions?.filter(q=>q.role===role)[i];const b=node(click?'button':'div','restored-pitch-player');if(click){b.type='button';b.onclick=()=>click(p);}b.title=p.name+' · '+playerRole(p)+' · '+p.rating;b.style.left=(pos?.x??((i+1)/(players.length+1)*100))+'%';b.style.top=(pos?.y??y)+'%';const shirt=node('span','restored-shirt',p.number);paintKit(shirt,kit);const mark=tacticRatingBadge(p,shirt);const flag=playerFlag(p);if(flag){mark.classList.add('player-pitch-national');mark.append(flag);}b.append(mark,node('small','restored-player-rate',pos?.detail||playerRole(p)));const injury=playerInjuryBadge(p);if(injury)b.append(injury);const marks=playerCardMarks(p);if(marks)b.append(marks);pitch.append(b);});}root.append(pitch);return pitch;}
 function dashboardPanel(parent,title,icon,cls,route=null){const box=node('article','panel restored-panel '+cls),head=node('div','restored-panel-head');head.append(tileIcon(icon),node('h3','',title));if(route)head.append(button('↗',route,true));box.append(head);parent.append(box);return box;}
 function dashboardSelect(root,label,value,onchange,all=false){const field=node('label','restored-filter',label),s=node('select');if(all){const o=node('option','','Все лиги');o.value='0';s.append(o);}for(const l of Object.keys(labels).map(Number).sort((a,b)=>b-a)){const o=node('option','',labels[l]);o.value=l;s.append(o);}s.value=value;s.onchange=()=>onchange(Number(s.value));field.append(s);root.append(field);return s;}
-function overviewLink(c,youth=false){const b=button('',()=>openClubOverview(c.id,youth),true);b.className='online-club-link restored-overview-link';b.setAttribute('aria-label','Профиль клуба '+c.name+(youth?' U19':''));b.append(badge(c));return b;}
-function openClubOverview(id,youth=false){const c=club(id);if(!c||$('store-dialog')?.open)return;const d=node('dialog','club-overview-dialog shared-club-overview');d.id='store-dialog';d.setAttribute('aria-label','Профиль клуба '+c.name);const header=node('div','club-overview-head'),identity=node('div'),close=button('×',()=>d.close(),true);close.setAttribute('aria-label','Закрыть');identity.append(node('p','eyebrow','ПРОФИЛЬ КЛУБА'),node('h2','',c.name+(youth?' U19':'')),node('p','muted',[c.city,labels[c.level],c.bankOwned?'Под управлением банка':c.managed?'Под управлением менеджера':'Свободный клуб'].filter(Boolean).join(' · ')));header.append(clubCrest(c),identity);if(world.mine&&id!==world.mine)header.append(button('Товарищеский матч',()=>{d.close();setTimeout(()=>friendlyDialog(c),0);},true));header.append(close);const teamTabs=node('div','restored-stand-tabs'),root=node('div','club-overview-body');d.append(header,teamTabs,root);let active=youth,request=0;
- function drawTabs(){teamTabs.replaceChildren();for(const [label,v] of [['Основной состав',false],['Молодёжный U19',true]]){const b=button(label,()=>{active=v;careerModalUrl('club',active,id);load();},active!==v);b.classList.toggle('active',active===v);teamTabs.append(b);}}
- async function load(){const token=++request;drawTabs();root.replaceChildren(node('p','muted','Загрузка характеристик клуба…'));try{const x=await api('club-overview',{club:id,team:active?'youth':'main'});if(!d.open||token!==request)return;const p=x.profile;root.replaceChildren();const stats=node('div','club-overview-stats');for(const [label,value] of [['Место',p.rank+' / '+p.total],['Общий рейтинг',p.rating],['Футболисты',p.players]]){const tile=node('div','club-overview-metric');tile.append(node('small','',label),label==='Общий рейтинг'?quality('strong','',value):node('strong','',value));stats.append(tile);}root.append(stats);
+function overviewTeam(team){return team==='academy'?'academy':team===true||team==='youth'?'youth':'main';}
+function overviewSuffix(team){return ({main:'',youth:' U19',academy:' · Академия'})[overviewTeam(team)];}
+function overviewLink(c,youth=false){const b=button('',()=>openClubOverview(c.id,youth),true);b.className='online-club-link restored-overview-link';b.setAttribute('aria-label','Профиль клуба '+c.name+overviewSuffix(youth));b.append(badge(c));return b;}
+function openClubOverview(id,youth=false){const c=club(id);if(!c||$('store-dialog')?.open)return;const d=node('dialog','club-overview-dialog shared-club-overview');d.id='store-dialog';d.setAttribute('aria-label','Профиль клуба '+c.name);const header=node('div','club-overview-head'),identity=node('div'),close=button('×',()=>d.close(),true);close.setAttribute('aria-label','Закрыть');identity.append(node('p','eyebrow','ПРОФИЛЬ КЛУБА'),node('h2','',c.name+overviewSuffix(youth)),node('p','muted',[c.city,labels[c.level],c.bankOwned?'Под управлением банка':c.managed?'Под управлением менеджера':'Свободный клуб'].filter(Boolean).join(' · ')));header.append(clubCrest(c),identity);let friendly;if(world.mine&&id!==world.mine){friendly=button('Товарищеский матч',()=>{d.close();setTimeout(()=>friendlyDialog(c),0);},true);header.append(friendly);}header.append(close);const teamTabs=node('div','restored-stand-tabs'),root=node('div','club-overview-body');d.append(header,teamTabs,root);let active=overviewTeam(youth),request=0;
+ function drawTabs(){if(friendly)friendly.textContent=active==='main'?'Товарищеский матч':'Товарищеский матч основы';teamTabs.replaceChildren();for(const [label,v] of [['Основной состав','main'],['Молодёжный U19','youth'],['Академия','academy']]){const b=button(label,()=>{active=v;identity.querySelector('h2').textContent=c.name+overviewSuffix(active);careerModalUrl('club',active,id);load();},active!==v);b.classList.toggle('active',active===v);b.setAttribute('aria-pressed',String(active===v));teamTabs.append(b);}}
+ async function load(){const token=++request;drawTabs();root.replaceChildren(node('p','muted','Загрузка характеристик клуба…'));try{const x=await api('club-overview',{club:id,team:active});if(!d.open||token!==request)return;const p=x.profile;root.replaceChildren();const stats=node('div','club-overview-stats');for(const [label,value] of [['Место',p.rank+' / '+p.total],['Общий рейтинг',p.rating],['Футболисты',p.players]]){const tile=node('div','club-overview-metric');tile.append(node('small','',label),label==='Общий рейтинг'?quality('strong','',value):node('strong','',value));stats.append(tile);}root.append(stats);
  if(p.automation){
   const a=p.automation,block=node('section','kf-auto-progress');
   block.append(node('h3','','Развитие клуба · ИИ · сезон '+a.season));
   const grid=node('div','club-overview-stats');
-  const metrics=active?[['Тренировки U19',a.youth],['Тренировки основы',a.main],['Личные в клубе',a.individual]]:[['Тренировки основы',a.main],['Покупки',a.signed],['Отказы игроков',a.refusals]];
+  const metrics=active==='youth'?[['Тренировки U19',a.youth],['Тренировки основы',a.main],['Личные в клубе',a.individual]]:[['Тренировки основы',a.main],['Покупки',a.signed],['Отказы игроков',a.refusals]];
   for(const [label,value] of metrics){const tile=node('div','club-overview-metric');tile.append(node('small','',label),node('strong','',value));grid.append(tile);}
   block.append(grid,node('small','muted','Предложения клуба · '+a.bids+'   /   Продажи · '+a.sold));root.append(block);
  }
- root.append(node('h3','','Характеристики команды'));const attributes=node('div','shared-overview-attributes');for(const [key,label] of [['attack','Атака'],['defense','Защита'],['control','Контроль мяча'],['keeping','Вратарская игра'],['overall','Рейтинг стартовых 11']]){const row=node('div','shared-overview-attribute'),info=node('div'),track=node('div','shared-overview-track'),fill=node('span');const val=p.attributes[key];info.append(node('span','',label),quality('strong','',val));fill.style.width=Math.max(0,Math.min(100,val))+'%';fill.dataset.tier=ratingTier(val);track.append(fill);row.append(info,track);attributes.append(row);}root.append(attributes);const record=node('div','shared-overview-record');for(const [label,val] of [['Игры',p.record.p],['Победы',p.record.w],['Ничьи',p.record.d],['Поражения',p.record.l],['Мячи',p.record.gf+':'+p.record.ga],['Очки',p.record.pts]]){const tile=node('div');tile.append(node('small','',label),node('strong','',val));record.append(tile);}root.append(node('h3','','Чемпионат'),record);const squad=node('details','shared-overview-squad');squad.append(node('summary','','Состав клуба · '+p.players+' футболистов'));const list=node('div','shared-overview-player-list');for(const player of p.roster){const row=node('div','shared-overview-player');row.append(node('span','',player.number),playerName(player),node('small','',playerRole(player)+' · '+player.age+' лет'),quality('b','',player.rating));list.append(row);}squad.append(list);root.append(squad);if(!active)root.append(button('Открыть состав клуба →',()=>{d.close();prospectMode=false;level=c.level;selected=id;navigateClub('players');}));}catch(e){if(d.open&&token===request)root.replaceChildren(node('p','muted',e.message),button('Повторить',load,true));}}
+ root.append(node('h3','','Характеристики команды'));const attributes=node('div','shared-overview-attributes');for(const [key,label] of [['attack','Атака'],['defense','Защита'],['control','Контроль мяча'],['keeping','Вратарская игра'],['overall','Рейтинг стартовых 11']]){const row=node('div','shared-overview-attribute'),info=node('div'),track=node('div','shared-overview-track'),fill=node('span');const val=p.attributes[key];info.append(node('span','',label),quality('strong','',val));fill.style.width=Math.max(0,Math.min(100,val))+'%';fill.dataset.tier=ratingTier(val);track.append(fill);row.append(info,track);attributes.append(row);}root.append(attributes);const record=node('div','shared-overview-record');for(const [label,val] of [['Игры',p.record.p],['Победы',p.record.w],['Ничьи',p.record.d],['Поражения',p.record.l],['Мячи',p.record.gf+':'+p.record.ga],['Очки',p.record.pts]]){const tile=node('div');tile.append(node('small','',label),node('strong','',val));record.append(tile);}root.append(node('h3','','Чемпионат'),record);const squad=node('details','shared-overview-squad');squad.append(node('summary','','Состав клуба · '+p.players+' футболистов'));const list=node('div','shared-overview-player-list');for(const player of p.roster){const row=node('div','shared-overview-player');row.append(node('span','',player.number),playerName(player),node('small','',playerRole(player)+' · '+player.age+' лет'),quality('b','',player.rating));list.append(row);}squad.append(list);root.append(squad);if(active==='main')root.append(button('Открыть состав клуба →',()=>{d.close();prospectMode=false;level=c.level;selected=id;navigateClub('players');}));}catch(e){if(d.open&&token===request)root.replaceChildren(node('p','muted',e.message),button('Повторить',load,true));}}
  d.addEventListener('close',()=>{request++;d.remove();});document.body.append(d);d.showModal();rememberCareerModal(d,'club',youth,id);load();}
 function roundResult(m,youth){
  const row=node('div','round-result'),mine=m.home===world.mine||m.away===world.mine;
@@ -276,6 +278,20 @@ function openDashboardLeague(league){
  selectedTournament=league.id;
  navigateClub('extra');
 }
+function championshipRows(t,rows,team,division,own,custom=false,extraCell=false){
+ const tbody=node('tbody');team=overviewTeam(team);
+ for(const [i,r] of (rows||[]).entries()){
+  const c=club(r.id);if(!c)continue;
+  const row=node('tr',r.id===own?'own online-own':'');const cell=node('td');cell.append(overviewLink(c,team));
+  row.append(custom?node('td','',i+1):leaguePlaceMark(i+1,division,team),cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(v=>node('td','',v)));
+  if(extraCell)row.append(node('td'));tbody.append(row);
+ }
+ t.append(tbody);return t;
+}
+function dashboardChampionshipTable(rows,own,team,division,custom=false){
+ const t=node('table','restored-stand-table'),thead=node('thead'),tr=node('tr');for(const h of ['№','Клуб','И','В','Н','П','М','О'])tr.append(node('th','',h));thead.append(tr);t.append(thead);
+ return championshipRows(t,rows,team,division,own.id,custom);
+}
 function dashboardStandings(root,own){
  const league=clubLeague(own);
  if(league&&dashboardYouth){
@@ -287,7 +303,7 @@ function dashboardStandings(root,own){
  const played=league?league.stages.length:Math.max(0,...((youth?world.youthTables[l]:world.tables[l])||[]).map(r=>r.p));
  filter.append(node('small','muted','Тур '+played+' / '+(league?2*(league.limit-1):world.officialLeagues?.[l]?.rounds||30)));root.append(filter);if(dashboardResults){const events=youth?(world.youthRounds||[]).map((matches,i)=>({label:'Тур '+(i+1),matches})):world.results.filter(e=>e.type==='league'&&!e.extra);
  const withinDivision=m=>club(m.home)?.level===l&&club(m.away)?.level===l;
- const rounds=(league?league.stages:events.filter(e=>e.matches.some(withinDivision))).slice().reverse();dashboardResultPage=Math.max(0,Math.min(dashboardResultPage,rounds.length-1));const e=rounds[dashboardResultPage];if(e){const pager=node('div','dashboard-round-nav'),prev=button('‹',()=>{dashboardResultPage++;render();},true),next=button('›',()=>{dashboardResultPage--;render();},true);prev.disabled=dashboardResultPage>=rounds.length-1;next.disabled=dashboardResultPage===0;prev.setAttribute('aria-label','Предыдущий тур');next.setAttribute('aria-label','Следующий тур');pager.append(prev,node('strong','',e.label),next);root.append(pager);const results=node('div','round-results');for(const m of (league?e.matches:e.matches.filter(withinDivision)))results.append(roundResult(m,youth));root.append(results);}else root.append(node('p','muted small','Матчи ещё не сыграны.'));}else{const t=node('table','restored-stand-table'),thead=node('thead'),tr=node('tr');for(const h of ['№','Клуб','И','В','Н','П','М','О'])tr.append(node('th','',h));thead.append(tr);t.append(thead);const tbody=node('tbody');for(const [i,r] of (league?league.table:youth?world.youthTables[l]:world.tables[l]).entries()){const row=node('tr',r.id===own.id?'own':''),cell=node('td');cell.append(overviewLink(club(r.id),youth));row.append(!youth&&!league?leaguePlaceMark(i+1,l):node('td','',i+1),cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(v=>node('td','',v)));tbody.append(row);}t.append(tbody);root.append(t);}root.append(button('Полная таблица →',()=>{if(league)openDashboardLeague(league);else{level=l;leagueYouth=youth;navigateClub('league');}},true));}
+ const rounds=(league?league.stages:events.filter(e=>e.matches.some(withinDivision))).slice().reverse();dashboardResultPage=Math.max(0,Math.min(dashboardResultPage,rounds.length-1));const e=rounds[dashboardResultPage];if(e){const pager=node('div','dashboard-round-nav'),prev=button('‹',()=>{dashboardResultPage++;render();},true),next=button('›',()=>{dashboardResultPage--;render();},true);prev.disabled=dashboardResultPage>=rounds.length-1;next.disabled=dashboardResultPage===0;prev.setAttribute('aria-label','Предыдущий тур');next.setAttribute('aria-label','Следующий тур');pager.append(prev,node('strong','',e.label),next);root.append(pager);const results=node('div','round-results');for(const m of (league?e.matches:e.matches.filter(withinDivision)))results.append(roundResult(m,youth));root.append(results);}else root.append(node('p','muted small','Матчи ещё не сыграны.'));}else root.append(dashboardChampionshipTable(league?league.table:youth?world.youthTables[l]:world.tables[l],own,youth,l,!!league));root.append(button('Полная таблица →',()=>{if(league)openDashboardLeague(league);else{level=l;leagueYouth=youth;navigateClub('league');}},true));}
 function fixtureAction(label,icon,run,secondary=false){
  const b=button('',run,secondary);
  b.append(tileIcon(icon),node('span','',label));
@@ -409,7 +425,7 @@ function dashboardScorers(root,own,academy=false){
 function dashboardFitScale(fits,min=.58){if(fits(1))return 1;if(!fits(min))return min;let low=min,high=1;for(let i=0;i<10;i++){const mid=(low+high)/2;if(fits(mid))low=mid;else high=mid;}return Math.floor(low*1000)/1000;}
 const dashboardFitPanels=new Set();
 function resetDashboardPanel(panel){const inner=panel.firstElementChild;panel.classList.remove('dashboard-fit-active','dashboard-fit-overflow');inner?.style.removeProperty('zoom');inner?.style.removeProperty('width');panel.querySelectorAll('.restored-scorer-preview .restored-scorer').forEach((row,i)=>{row.hidden=i>=5;});}
-function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('restored-tactics')||inner.querySelector('.dashboard-staff-body'))return true;
+function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?.classList.contains('restored-panel-content')||!panel.isConnected)return true;panel.classList.add('dashboard-fit-active');const cs=getComputedStyle(panel),w=panel.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=panel.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(w<=0||h<=0)return false;if(panel.classList.contains('kf-dashboard-staff-panel'))return fitHomeStaff(panel);if(panel.classList.contains('restored-tactics'))return true;
  function apply(scale){inner.style.zoom=String(scale);inner.style.width=(w/scale)+'px';return inner.getBoundingClientRect().height<=h-1&&inner.scrollWidth*scale<=w+1;}
  const scores=inner.querySelectorAll('.restored-scorer-preview .restored-scorer');
  if(scores.length){
@@ -419,55 +435,114 @@ function fitDashboardPanel(panel){const inner=panel.firstElementChild;if(!inner?
  }
  const scale=dashboardFitScale(apply);return apply(scale);
 }
+// Home alone is one viewport. Divide the real staff area into readable percentage rows;
+// unusual rosters use a single range selector, never nested arrows or a growing page.
+const homeStaffOffset=new Map();
+function homeStaffLayout(w,h,n,touch=false){
+ const comfortable=touch?42:36,minimum=touch?32:25;
+ const cols=w>=460&&(n>4||(n>1&&h<2*comfortable))?2:1,lines=Math.max(1,Math.ceil(n/cols));
+ const floor=n<=8?minimum:comfortable;
+ const rows=Math.max(1,Math.min(lines,Math.floor((h+.01)/floor)));
+ return {cols,capacity:rows*cols,share:Math.min(100/rows,100*Math.min(62,Math.max(46,h*.13))/Math.max(h,1))};
+}
+function fitHomeStaff(panel){
+ const list=panel.querySelector('.kf-dashboard-staff-list');
+ if(!list||!list.clientHeight||!list.clientWidth)return true;
+ const cards=[...list.querySelectorAll(':scope > [data-staff-entry]')];
+ if(!cards.length)return true;
+ const head=panel.querySelector('.restored-panel-head');
+ let select=head.querySelector('.kf-home-staff-range');
+ if(!select){
+  select=node('select','kf-home-staff-range');select.hidden=true;select.setAttribute('aria-label','Страница персонала');
+  head.querySelector('button')?.before(select);
+ }
+ const key=world.mine+'|'+list.dataset.staffTeam,coarse=matchMedia('(pointer:coarse)').matches;
+ const layout=()=>homeStaffLayout(list.clientWidth,list.clientHeight,cards.length,coarse);
+ // The extra control may itself wrap the heading; measure again before choosing rows.
+ let plan=layout();select.hidden=plan.capacity>=cards.length;
+ plan=layout();
+ const pages=Math.ceil(cards.length/plan.capacity);
+ const focused=document.activeElement?.closest('[data-staff-entry]');
+ const opener=panel.contains(focused)?focused.dataset.staffEntry:document.querySelector('.kf-job-detail[open]')?.dataset.opener;
+ const ix=opener?cards.findIndex(e=>e.dataset.staffEntry===opener):-1;
+ const offset=ix>=0?ix:homeStaffOffset.get(key)||0;
+ const page=Math.min(pages-1,Math.max(0,Math.floor(offset/plan.capacity)));
+ select.hidden=pages<=1;
+ list.style.setProperty('--home-staff-cols',String(plan.cols));
+ list.style.setProperty('--home-staff-row',plan.share+'%');
+ list.dataset.compact=String(list.clientHeight*plan.share/100<34);
+ // Keep a stable native select (and keyboard focus) across a refit or new snapshot.
+ if(pages>1&&select.dataset.range!==cards.length+':'+plan.capacity){
+  const options=[];
+  for(let i=0;i<pages;i++){
+   const first=i*plan.capacity+1,last=Math.min(cards.length,first+plan.capacity-1);
+   const opt=node('option','',first+(last>first?'–'+last:'')+' / '+cards.length);opt.value=String(i);options.push(opt);
+  }
+  select.replaceChildren(...options);select.dataset.range=cards.length+':'+plan.capacity;
+ }
+ function show(i){
+  const start=i*plan.capacity;homeStaffOffset.set(key,start);
+  cards.forEach((card,j)=>{card.hidden=j<start||j>=start+plan.capacity;});
+  select.value=String(i);
+ }
+ select.onchange=()=>show(Number(select.value));show(page);return true;
+}
 let dashboardPage=2;
 function dashboardPages(grid,panels){
- const bar=node('div','kf-dash-pages'),select=node('select');
- select.setAttribute('aria-label','Раздел главного экрана');
- for(const [i,p] of panels.entries()){
-  const opt=node('option','',p.querySelector('h3')?.textContent||String(i+1));opt.value=String(i);select.append(opt);
+ let bar=grid.previousElementSibling;
+ if(!bar?.matches('.kf-dash-pages')){
+  bar=node('div','kf-dash-pages');const select=node('select');select.setAttribute('aria-label','Раздел главного экрана');
+  for(const [i,p] of panels.entries()){
+   const opt=node('option','',p.querySelector('h3')?.textContent||String(i+1));opt.value=String(i);select.append(opt);
+  }
+  const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);select.focus({preventScroll:true});};
+  const prev=button('‹',()=>move(dashboardPage-1),true),next=button('›',()=>move(dashboardPage+1),true);
+  prev.setAttribute('aria-label','Предыдущий раздел');next.setAttribute('aria-label','Следующий раздел');
+  select.onchange=()=>move(Number(select.value));bar.append(prev,select,next);grid.before(bar);
  }
- const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);grid.previousElementSibling?.querySelector('select')?.focus({preventScroll:true});};
- const prev=button('‹',()=>move(dashboardPage-1),true),next=button('›',()=>move(dashboardPage+1),true);
- prev.setAttribute('aria-label','Предыдущий раздел');next.setAttribute('aria-label','Следующий раздел');
- select.onchange=()=>move(Number(select.value));select.value=String(dashboardPage);
- bar.append(prev,select,next);grid.before(bar);grid.classList.add('kf-paged');
+ grid.classList.add('kf-paged');dashboardPage=Math.min(dashboardPage,panels.length-1);
+ bar.querySelector('select').value=String(dashboardPage);
  panels.forEach((p,i)=>p.classList.toggle('kf-off-page',i!==dashboardPage));
 }
 function fitDashboardGrid(grid){
  if(!grid.isConnected)return;
  const panels=[...grid.querySelectorAll(':scope > .restored-panel')];
- if(grid.previousElementSibling?.matches('.kf-dash-pages'))grid.previousElementSibling.remove();
- grid.classList.remove('dashboard-flow-layout','dashboard-staff-page-flow','kf-paged');grid.style.removeProperty('height');
- for(const panel of panels){panel.classList.remove('kf-off-page');resetDashboardPanel(panel);}
- if(!CSS.supports('zoom','1')){grid.classList.add('dashboard-flow-layout');return;}
- const main=grid.closest('.online-main'),footer=document.querySelector('.online-footer');
- const bottom=(footer?.getBoundingClientRect().height||0)+(main?parseFloat(getComputedStyle(main).paddingBottom)||0:0)+8;
- const size=()=>{const offset=Math.ceil(grid.getBoundingClientRect().top+window.scrollY+bottom);grid.style.height='calc(100dvh - '+offset+'px)';};
- const fitStaffPage=panel=>{
-  if(!panel?.matches?.('.kf-dashboard-staff-panel')||panel.clientHeight<=0)return;
-  const inner=panel.firstElementChild,css=getComputedStyle(panel);
-  const height=inner.getBoundingClientRect().height+(parseFloat(css.paddingTop)||0)+(parseFloat(css.paddingBottom)||0);
-  // Long staffed rosters grow the page, not a nested scrollbar or another set of controls.
-  if(height>panel.clientHeight+1)grid.classList.add('dashboard-staff-page-flow');
- };
- size();
- if(matchMedia('(min-width:1101px)').matches){
-  fitStaffPage(panels.find(p=>p.matches?.('.kf-dashboard-staff-panel')));
-  // A single oversized card must never replace the desktop dashboard.
-  for(const panel of panels){
-   if(!fitDashboardPanel(panel))panel.classList.add('dashboard-fit-overflow');
-  }
-  return;
+ const desktop=matchMedia('(min-width:1101px)').matches,backdrop=grid.closest('.career-work-backdrop');
+ if(desktop||backdrop){
+  if(grid.previousElementSibling?.matches('.kf-dash-pages'))grid.previousElementSibling.remove();
  }
- if(grid.closest('.career-work-backdrop')){grid.classList.add('dashboard-flow-layout');return;}
- for(const p of panels)resetDashboardPanel(p);
- dashboardPages(grid,panels);size();
- const p=panels[dashboardPage];
- fitStaffPage(p);
- if(!fitDashboardPanel(p))p.classList.add('dashboard-fit-overflow');
+ grid.classList.remove('dashboard-flow-layout','kf-paged');
+ for(const panel of panels){panel.classList.remove('kf-off-page');resetDashboardPanel(panel);}
+ if(!desktop&&backdrop){grid.classList.add('dashboard-flow-layout');return;}
+ if(!desktop)dashboardPages(grid,panels);
+ // Header and footer are auto tracks. The grid already owns exactly what is left,
+ // including on rotation, with a wrapped club notice or a change of browser chrome.
+ const available=desktop?panels:[panels[dashboardPage]];
+ for(const panel of available){
+  if(!fitDashboardPanel(panel))panel.classList.add('dashboard-fit-overflow');
+ }
 }
-function setupDashboardFit(grid){for(const old of dashboardFitPanels)if(!old.isConnected)dashboardFitPanels.delete(old);for(const panel of grid.querySelectorAll(':scope > .restored-panel')){if(panel.firstElementChild?.classList.contains('restored-panel-content'))continue;const inner=node('div','restored-panel-content');inner.append(...panel.childNodes);panel.append(inner);}dashboardFitPanels.add(grid);fitDashboardGrid(grid);if(document.fonts?.ready)document.fonts.ready.then(()=>{if(grid.isConnected)fitDashboardGrid(grid);});}
-let dashboardResizeFrame=0;window.addEventListener('resize',()=>{cancelAnimationFrame(dashboardResizeFrame);dashboardResizeFrame=requestAnimationFrame(()=>{for(const grid of dashboardFitPanels)if(grid.isConnected)fitDashboardGrid(grid);else dashboardFitPanels.delete(grid);});});
+let dashboardResizeFrame=0;
+function scheduleDashboardFit(){
+ cancelAnimationFrame(dashboardResizeFrame);
+ dashboardResizeFrame=requestAnimationFrame(()=>{
+  for(const grid of dashboardFitPanels){
+   if(grid.isConnected)fitDashboardGrid(grid);
+   else{dashboardFitObserver?.unobserve(grid);dashboardFitPanels.delete(grid);}
+  }
+ });
+}
+const dashboardFitObserver=typeof ResizeObserver==='function'?new ResizeObserver(scheduleDashboardFit):null;
+function setupDashboardFit(grid){
+ for(const old of dashboardFitPanels)if(!old.isConnected){dashboardFitObserver?.unobserve(old);dashboardFitPanels.delete(old);}
+ for(const panel of grid.querySelectorAll(':scope > .restored-panel')){
+  if(panel.firstElementChild?.classList.contains('restored-panel-content'))continue;
+  const inner=node('div','restored-panel-content');inner.append(...panel.childNodes);panel.append(inner);
+ }
+ dashboardFitPanels.add(grid);fitDashboardGrid(grid);dashboardFitObserver?.observe(grid);
+ if(document.fonts?.ready)document.fonts.ready.then(()=>{if(grid.isConnected)scheduleDashboardFit();});
+}
+window.addEventListener('resize',scheduleDashboardFit);
 
 let graduateNoticeKey='';
 function graduateList(){return world?.development?.graduates||[];}
@@ -1536,10 +1611,11 @@ function academyStanding(root,own,a){
   const b=button(title,()=>{dashboardResults=r;dashboardResultPage=0;render();},r!==dashboardResults);
   b.classList.toggle('active',r===dashboardResults);tabs.append(b);
  }
- root.append(tabs,node('p','muted small',clubLeagueName(own)+' · Академия'));
- const league=null,youth=false,l=own.level;
+ const l=own.level,filter=node('div','restored-stand-filter');
+ filter.append(node('strong','restored-stand-league',clubLeagueName(own)),node('small','muted','Тур '+Math.max(0,...(a.rows||[]).map(r=>r.p))+' / '+(world.officialLeagues?.[l]?.rounds||2*Math.max(0,(a.rows||[]).length-1))));
+ root.append(tabs,filter);
  if(dashboardResults){
- const rounds=a.rounds.filter(e=>e.matches.length).reverse();dashboardResultPage=Math.max(0,Math.min(dashboardResultPage,rounds.length-1));const e=rounds[dashboardResultPage];if(e){const pager=node('div','dashboard-round-nav'),prev=button('‹',()=>{dashboardResultPage++;render();},true),next=button('›',()=>{dashboardResultPage--;render();},true);prev.disabled=dashboardResultPage>=rounds.length-1;next.disabled=dashboardResultPage===0;prev.setAttribute('aria-label','Предыдущий тур');next.setAttribute('aria-label','Следующий тур');pager.append(prev,node('strong','',e.label),next);root.append(pager);const results=node('div','round-results');for(const m of (league?e.matches:e.matches))results.append(roundResult(m,youth));root.append(results);}else root.append(node('p','muted small','Матчи ещё не сыграны.'));}else{const t=node('table','restored-stand-table'),thead=node('thead'),tr=node('tr');for(const h of ['№','Клуб','И','В','Н','П','М','О'])tr.append(node('th','',h));thead.append(tr);t.append(thead);const tbody=node('tbody');for(const [i,r] of a.rows.entries()){const row=node('tr',r.id===own.id?'own':''),cell=node('td');cell.append(node('span','',club(r.id).name));row.append(node('td','',i+1),cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(v=>node('td','',v)));tbody.append(row);}t.append(tbody);root.append(t);}
+ const rounds=a.rounds.filter(e=>e.matches.length).reverse();dashboardResultPage=Math.max(0,Math.min(dashboardResultPage,rounds.length-1));const e=rounds[dashboardResultPage];if(e){const pager=node('div','dashboard-round-nav'),prev=button('‹',()=>{dashboardResultPage++;render();},true),next=button('›',()=>{dashboardResultPage--;render();},true);prev.disabled=dashboardResultPage>=rounds.length-1;next.disabled=dashboardResultPage===0;prev.setAttribute('aria-label','Предыдущий тур');next.setAttribute('aria-label','Следующий тур');pager.append(prev,node('strong','',e.label),next);root.append(pager);const results=node('div','round-results');for(const m of e.matches)results.append(roundResult(m,'academy'));root.append(results);}else root.append(node('p','muted small','Матчи ещё не сыграны.'));}else root.append(dashboardChampionshipTable(a.rows,own,'academy',l));
 }
 function academyStaffOffers(a){
  const request=coachBudgetHidden()||!!boardSelection;
@@ -2539,7 +2615,14 @@ let lastInvitation='';function showInvitation(){if(document.hidden||!world?.mine
 function updateInviteCountdown(){for(const n of document.querySelectorAll('[data-deadline].shared-invite-clock')){const remain=Math.max(0,Math.ceil(Number(n.dataset.deadline)-Date.now()/1000-serverOffset));n.textContent=remain+' сек.';if(remain===0){const d=n.closest('dialog');if(d?.open)d.close();}}}
 let leagueYouth=params.get('team')==='youth';
 function leaguePlaceZone(rank,division){const r=world.officialLeagues?.[division]||{teams:16,up:division>1?2:0,playoffs:division>1?2:0,down:division<founderLevel()?2:0,downPlayoffs:division<founderLevel()?2:0,retire:0};return rank<=r.up?'up':rank<=r.up+r.playoffs?'playoff-up':rank>r.teams-(r.retire||0)?'retire':rank>r.teams-r.down?'down':rank>r.teams-r.down-r.downPlayoffs?'playoff-down':'';}
-function leaguePlaceMark(rank,division){const cell=node('td','kf-league-place',rank),zone=leaguePlaceZone(rank,division);if(zone){cell.dataset.zone=zone;cell.title=({up:'Прямое повышение',down:'Прямой вылет','playoff-up':'Стыки за повышение','playoff-down':'Стыки за сохранение места',retire:'Исключение из чемпионата'})[zone];}return cell;}
+function leaguePlaceMark(rank,division,team='main'){
+ const cell=node('td','kf-league-place',rank);
+ // The dependent teams use the same visual bands as their senior division, not independent promotion or relegation rules.
+ const zone=leaguePlaceZone(rank,division),seniorLabels={up:'Прямое повышение',down:'Прямой вылет','playoff-up':'Стыки за повышение','playoff-down':'Стыки за сохранение места',retire:'Исключение из чемпионата'},groupLabels={up:'Верхняя группа таблицы','playoff-up':'Верхняя группа таблицы','playoff-down':'Нижняя группа таблицы',down:'Нижняя группа таблицы',retire:'Нижняя группа таблицы'};
+ const title=team==='main'?seniorLabels[zone]:groupLabels[zone],prize=team==='youth'&&rank<=3?'Призовое место U19 · '+rank:'';
+ if(zone)cell.dataset.zone=zone;if(title||prize)cell.title=[title,prize].filter(Boolean).join(' · ');
+ return cell;
+}
 function divisionSummary(){
  const rate=world.divisionRates?.[level];if(!rate)return;
  const info=node('section','division-summary'),prizes=leagueYouth?rate.youth:rate.league;
@@ -2547,6 +2630,7 @@ function divisionSummary(){
  if(!leagueYouth)lines.push(['Победа дома / в гостях',[rate.homeWin??rate.matchWin,rate.awayWin??rate.matchWin].join(' / ')+' KC'],['Ничья / поражение',[rate.matchDraw,rate.matchLoss].join(' / ')+' KC']);
  for(const [label,value] of lines){const d=node('div');d.append(node('small','muted',label),node('strong','',value));info.append(d);}
  if(!leagueYouth){const rules=world.officialLeagues?.[level];if(rules){const zones=[];for(const [key,title] of [['up','Повышение'],['playoff-up','Стыки вверх'],['playoff-down','Стыки вниз'],['down','Вылет'],['retire','Исключение']]){const ranks=Array.from({length:rules.teams},(_,i)=>i+1).filter(i=>leaguePlaceZone(i,level)===key);if(ranks.length)zones.push(title+': '+ranks.join(', '));}info.append(node('p','',zones.join(' · ')));}else info.append(node('p','',[(+level===1?'1–4 · Суперкубок':'1–2 · повышение · 3–4 · стыки'),(+level<founderLevel()?'13–14 · стыки · 15–16 · вылет':'')].filter(Boolean).join('     /     ')));}
+ else info.append(node('p','','1–3 · Призовые места U19. Дивизион зависит от основной команды клуба.'));
  content.append(info);
 }
 function playoffHistory(root=content){
@@ -2558,7 +2642,7 @@ function playoffHistory(root=content){
  }
  root.append(box);
 }
-function table(){const modes=node('div','restored-stand-tabs');for(const [label,y] of [['Основной чемпионат',false],['Чемпионат U19',true]]){const b=button(label,()=>{leagueYouth=y;render();},leagueYouth!==y);b.classList.toggle('active',leagueYouth===y);modes.append(b);}content.append(modes);selectLevel(content);divisionSummary();const scroll=node('div','scroll'),t=node('table','online-table'),head=node('thead'),tr=node('tr');for(const x of ['#','Клуб','И','В','Н','П','М','О',''])tr.append(node('th','',x));head.append(tr);t.append(head);const body=node('tbody');for(const [i,r] of (leagueYouth?world.youthTables[level]:world.tables[level]).entries()){const c=club(r.id),row=node('tr',c.id===world.mine?'online-own':'');row.append(leagueYouth?node('td','',i+1):leaguePlaceMark(i+1,level));const cell=node('td');const link=overviewLink(c,leagueYouth);cell.append(link);row.append(cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(x=>node('td','',x)));const action=node('td');row.append(action);body.append(row);}t.append(body);scroll.append(t);content.append(scroll);}
+function table(){const modes=node('div','restored-stand-tabs');for(const [label,y] of [['Основной чемпионат',false],['Чемпионат U19',true]]){const b=button(label,()=>{leagueYouth=y;render();},leagueYouth!==y);b.classList.toggle('active',leagueYouth===y);modes.append(b);}content.append(modes);selectLevel(content);divisionSummary();const scroll=node('div','scroll'),t=node('table','online-table'),head=node('thead'),tr=node('tr');for(const x of ['#','Клуб','И','В','Н','П','М','О',''])tr.append(node('th','',x));head.append(tr);t.append(head);championshipRows(t,leagueYouth?world.youthTables[level]:world.tables[level],leagueYouth,level,world.mine,false,true);scroll.append(t);content.append(scroll);}
 
 let khCupView='groups',selectedTournament='';
 function tournamentTable(rows,qualify=0){const scroll=node('div','tournament-table-scroll'),table=node('table','online-table tournament-table'),h=node('tr');for(const label of ['#','Клуб','И','В','Н','П','М','О'])h.append(node('th','',label));const thead=node('thead');thead.append(h);table.append(thead);const body=node('tbody');for(const [i,r] of rows.entries()){const tr=node('tr',r.id===world.mine?'online-own':'');if(i<qualify)tr.classList.add('tournament-qualified');const cell=node('td');cell.append(badge(club(r.id)));tr.append(node('td','',i+1),cell,...[r.p,r.w,r.d,r.l,r.gf+':'+r.ga,r.pts].map(v=>node('td','',v)));body.append(tr);}table.append(body);scroll.append(table);return scroll;}
