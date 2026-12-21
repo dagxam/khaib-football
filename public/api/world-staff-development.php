@@ -241,18 +241,18 @@ function kf_staff_scout_report(array &$w,array $mission): void {
  $r=$w['staffScoutDevelopment'][$club][$tier]['members'][$key];
  if(kf_staff_dev_credit($r,kf_clock($w),'mission:'.$mission['id'],8))$w['staffScoutDevelopment'][$club][$tier]['members'][$key]=$r;
 }
-function kf_staff_dev_human_public(array $w,string $id,string $role): array {
+function kf_staff_dev_human_public(array $w,string $id,string $role,?array $canonical=null): array {
  $specialty=match($role){'president'=>'president','club-manager'=>'manager',default=>'coach'};
  $president=$specialty==='president';
- $owner=$w['clubs'][$id]['owner'];
- $uid=$president?$owner:($w['employees'][$id][$specialty]['uid']??$owner);
- $profile=$w['managers'][$uid]??[];kf_specialty_migrate($profile);kf_xp_init($profile);
- $total=max(0,(int)($profile['specialties'][$specialty]['xp']??0));$attributes=[];
+ // The legacy flat fields also come from the same person and XP snapshot.
+ // Preserve their former order/labels for older clients.
+ $canonical??=kf_staff_read_model($w,$id,$role,[]);
+ $values=array_column($canonical['attributes'],'value','key');$attributes=[];
  $labels=$president?KF_STAFF_DEV_PRESIDENT_LABELS:['negotiation'=>'Переговоры','transfers'=>'Трансферы','budget'=>'Бюджет','scouting'=>'Селекция','personnel'=>'Работа с персоналом','reputation'=>'Репутация',
   'tactics'=>'Тактика','preparation'=>'Подготовка','motivation'=>'Мотивация','youth'=>'Работа с молодёжью','discipline'=>'Дисциплина','analysis'=>'Анализ соперника'];
  $keys=$president?array_keys($labels):kf_xp_keys($specialty);
- foreach($keys as $key)$attributes[]=['key'=>$key,'label'=>$labels[$key],'value'=>max(0,min(100,(int)($profile['skillAttributes'][$specialty][$key]??0))),'max'=>100];
- return ['level'=>1+intdiv($total,100),'maxLevel'=>null,'xp'=>$total%100,'xpNext'=>100,'attributes'=>$attributes,'effects'=>[],
+ foreach($keys as $key)$attributes[]=['key'=>$key,'label'=>$labels[$key],'value'=>$values[$key]??0,'max'=>100];
+ return ['level'=>$canonical['level'],'maxLevel'=>$canonical['maxLevel'],'xp'=>$canonical['xp'],'xpNext'=>$canonical['xpNext'],'attributes'=>$attributes,'effects'=>[],
   'work'=>$president?'Навыки повышаются за карьерный опыт в профиле президента.':'Развивается в своей карьерной специализации. Это характеристики живого сотрудника.'];
 }
 // Read-only identity for an occupied simulated appointment. Freeze the v1 country
@@ -267,7 +267,68 @@ function kf_staff_npc_identity(array $w,string $club,string $role,array $profile
  if($name==='')$name=kf_scout_name($country,kf_scout_region($country),$seed.'|name');
  return ['name'=>$name,'country'=>$country];
 }
-function kf_staff_dev_public(array $w,?string $id): array {
+// One allowlisted read model for staff details and leadership. Never persist these derived fields.
+function kf_staff_profile_labels(string $role): array {
+ return match($role){
+  'manager'=>['negotiation'=>'Переговоры','transfers'=>'Трансферы','budget'=>'Бюджет','scouting'=>'Селекция','personnel'=>'Персонал','reputation'=>'Репутация'],
+  'coach'=>['tactics'=>'Тактика','preparation'=>'Подготовка','motivation'=>'Мотивация','youth'=>'Работа с молодёжью','discipline'=>'Дисциплина','analysis'=>'Анализ соперника'],
+  'president'=>KF_STAFF_DEV_PRESIDENT_LABELS+['strategy'=>'Стратегия'],
+ };
+}
+function kf_staff_profile_attributes(string $role,array $skills): array {
+ $out=[];foreach(kf_staff_profile_labels($role) as $key=>$label)$out[]=['key'=>$key,'label'=>$label,'value'=>max(0,min(100,(int)($skills[$key]??0))),'max'=>100];return $out;
+}
+function kf_staff_profile_text($value): ?string {return is_string($value)&&trim($value)!==''?trim($value):null;}
+function kf_staff_profile_avatar($value): ?string {return is_string($value)&&preg_match('/^manager-(?:[1-9]|1[0-6])$/D',$value)?$value:null;}
+function kf_staff_profile_age($value): ?int {return is_int($value)&&$value>=18&&$value<=100?$value:null;}
+function kf_staff_profile_uid(array $w,string $id,string $role): ?string {
+ $job=match($role){'club-manager'=>'manager','coach-main'=>'coach','president'=>'president',default=>null};if(!$job||!kf_staff_dev_slot($w,$id,$role)['human'])return null;
+ $owner=$w['clubs'][$id]['owner']??null;$uid=kf_profession($w,$id)===$job?$owner:($w['employees'][$id][$job]['uid']??null);return $uid===null?null:(string)$uid;
+}
+// Read each selected account once; only its own registration attributes may
+// initialise a legacy career copy. Raw registration fields never join the DTO.
+function kf_staff_account_manager(?PDO $db,string $uid): array {
+ if($db===null)return [];
+ $q=$db->prepare('SELECT career_json FROM kf_accounts WHERE id=?');$q->execute([$uid]);$raw=$q->fetchColumn();
+ $p=is_string($raw)?(json_decode($raw,true)['manager']??[]):[];return is_array($p)?$p:[];
+}
+function kf_staff_career_snapshot(array $p,?string $specialty,array $account=[]): array {
+ kf_specialty_migrate($p,$specialty);kf_xp_init($p,$account['coachAttributes']??null);return $p;
+}
+function kf_staff_human_identity(array $p,bool $self): array {
+ $country=$p['country']??null;if(!is_string($country)||kf_scout_region($country)===null)$country=null;
+ return ['name'=>kf_staff_profile_text($p['name']??null),'surname'=>kf_staff_profile_text($p['surname']??null),'country'=>$country,'age'=>kf_staff_profile_age($p['age']??null),'avatar'=>kf_staff_profile_avatar($p['avatar']??null),'birthplace'=>$self?kf_staff_profile_text($p['birthplace']??null):null];
+}
+function kf_staff_profile_npc_bio(array $w,string $id,string $role,array $saved=[],string $member=''): array {
+ $legacy=kf_staff_npc_identity($w,$id,$role,$saved,$member);$seed=implode('|',['staff-person-v1',$w['seed'],$id,$role,$member,$saved['id']??'']);$country=$legacy['country'];
+ $cities=['RU'=>'Москва','GE'=>'Тбилиси','AZ'=>'Баку','AM'=>'Ереван','KZ'=>'Алматы','TR'=>'Стамбул','DE'=>'Берлин','FR'=>'Париж','ES'=>'Мадрид','IT'=>'Рим','PT'=>'Лиссабон','GB'=>'Лондон','NL'=>'Амстердам','BE'=>'Брюссель','SE'=>'Стокгольм','NO'=>'Осло','FI'=>'Хельсинки','PL'=>'Варшава','CZ'=>'Прага','HR'=>'Загреб','RS'=>'Белград','GR'=>'Афины','BR'=>'Рио-де-Жанейро','AR'=>'Буэнос-Айрес','UY'=>'Монтевидео','CO'=>'Богота','MX'=>'Мехико','US'=>'Нью-Йорк','NG'=>'Лагос','SN'=>'Дакар','MA'=>'Рабат','JP'=>'Токио','KR'=>'Сеул','AU'=>'Сидней'];
+ $name=kf_staff_profile_text($saved['name']??null)??$legacy['name'];$surname=kf_staff_profile_text($saved['surname']??null);
+ return ['name'=>$name,'surname'=>$surname,'country'=>$country,'age'=>kf_staff_profile_age($saved['age']??null)??(30+kf_rand($seed.'|age',31)),'avatar'=>kf_staff_profile_avatar($saved['avatar']??null)??('manager-'.(1+kf_rand($seed.'|avatar',16))),'birthplace'=>kf_staff_profile_text($saved['birthplace']??$saved['birthCity']??$saved['city']??null)??($cities[$country]??null)];
+}
+function kf_staff_read_model(array $w,string $id,string $role,array $stats,?string $viewer=null,?PDO $db=null,array $saved=[],string $member='',int $workTotal=0,?string $tier=null,?array $viewerAccount=null): array {
+ $human=kf_staff_profile_uid($w,$id,$role);$specialty=match($role){'club-manager'=>'manager','coach-main'=>'coach','president'=>'president',default=>null};
+ if($human!==null){
+  $self=$viewer!==null&&$viewer===$human;$account=$self&&$viewerAccount!==null?$viewerAccount:kf_staff_account_manager($db,$human);
+  $p=kf_staff_career_snapshot($w['managers'][$human]??[],$specialty,$account);$total=max(0,(int)($p['specialties'][$specialty]['xp']??0));
+  return ['identity'=>kf_staff_human_identity($account,$self),'human'=>true,'self'=>$self,'level'=>1+intdiv($total,100),'xp'=>$total%100,'xpNext'=>100,'maxLevel'=>null,'totalXP'=>$total+($specialty==='coach'?100:0),'attributes'=>kf_staff_profile_attributes($specialty,$p['skillAttributes'][$specialty]??[]),'source'=>'career'];
+ }
+ $total=max(0,min(max(KF_STAFF_DEV_LEVELS),$workTotal));$level=$stats['level'];$attributes=$stats['attributes'];$xp=$stats['xp'];$xpNext=$stats['xpNext'];
+ if(in_array($specialty,['manager','coach'],true)){
+  $catalog=$specialty==='manager'?kf_staff_catalog():kf_coach_catalog('main');$baseLevel=max(1,(int)($catalog[$tier??'red']['level']??1));
+  // Preserve the hire's tier and the XP of this exact occupied slot. Never credit another candidate's data.
+  $level=max($level,$baseLevel);
+  // A pre-qualified hire starts at the real legacy tier. The visible meter
+  // spans the whole interval toward the first level above it. Work thresholds,
+  // professional attribute growth and bonuses remain exactly as saved.
+  if($stats['level']<=$baseLevel&&isset(KF_STAFF_DEV_LEVELS[$baseLevel])){$xp=$total;$xpNext=KF_STAFF_DEV_LEVELS[$baseLevel];}
+  $seed=$saved['id']??($w['seed'].'|'.$id.'|'.$role);
+  $skills=kf_staff_characteristics($specialty,$baseLevel,$seed,$saved['skills']??[]);
+  $steps=kf_staff_dev_level($total)-1;foreach($skills as &$value)$value=min(100,(int)$value+2*$steps);unset($value);
+  $attributes=kf_staff_profile_attributes($specialty,$skills);
+ }
+ return ['identity'=>kf_staff_profile_npc_bio($w,$id,$role,$saved,$member),'human'=>false,'self'=>false,'level'=>$level,'xp'=>$xp,'xpNext'=>$xpNext,'maxLevel'=>$stats['maxLevel'],'totalXP'=>$total,'attributes'=>$attributes,'source'=>'staff'];
+}
+function kf_staff_dev_public(array $w,?string $id,?string $viewer=null,?PDO $db=null,?array $viewerAccount=null): array {
  $out=[];
  foreach(KF_STAFF_DEVELOPMENT as $role=>$spec){
   $slot=kf_staff_dev_slot($w,$id??'',$role);
@@ -279,29 +340,34 @@ function kf_staff_dev_public(array $w,?string $id): array {
    foreach(array_keys(kf_scout_tiers($w)) as $tier)foreach(kf_staff_scout_book($w,$id,$tier)['members'] as $key=>$r){
     $total=(int)($r['total']??0);
     $list[]=$slot+kf_staff_dev_stats($role,$total)+['label'=>'Скаут №'.++$ordinal,'total'=>$total,
-     'identity'=>kf_staff_npc_identity($w,$id,$role,$r['profile']??[],$tier.':'.$key)];
+     'identity'=>kf_staff_npc_identity($w,$id,$role,$r['profile']??[],$tier.':'.$key),
+     'profile'=>kf_staff_read_model($w,$id,$role,kf_staff_dev_stats($role,$total),$viewer,$db,$r['profile']??[],$tier.':'.$key,$total)];
    }
    if($list){
     $highest=max(array_column($list,'total'));
     $item=$slot+kf_staff_dev_stats($role,$highest)+['preview'=>$preview];
     foreach($list as &$entry)unset($entry['total']);unset($entry);$item['members']=$list;
     // A group of scouts is not a single person. A one-member directory row is.
-    if(count($list)===1)$item['identity']=$list[0]['identity'];
+    if(count($list)===1){$item['identity']=$list[0]['identity'];$item['profile']=$list[0]['profile'];}
    }
   }
   if($slot['legacyCount']>1)$item['effects'][]=['label'=>'Прежние назначения','text'=>$role==='surgeon'&&$slot['legacyCount']===3?'Сохранено мгновенное восстановление.':'Бонус прежнего состава сохранён.'];
-  if($slot['human'])$item=$slot+kf_staff_dev_human_public($w,$id,$role)+['preview'=>$preview];
+  if($slot['human']){$canonical=kf_staff_read_model($w,$id,$role,$item,$viewer,$db,viewerAccount:$viewerAccount);$item=$slot+kf_staff_dev_human_public($w,$id,$role,$canonical)+['preview'=>$preview,'profile'=>$canonical];}
   elseif($slot['hired']&&$role!=='scout'){
    $club=$w['clubs'][$id];
    $profile=$role==='club-manager'?($club['clubManager']['profile']??[]):
     (str_starts_with($role,'coach-')?($club['coaches'][substr($role,6)]['profile']??[]):[]);
-   $item['identity']=kf_staff_npc_identity($w,$id,$role,$profile);
+    $item['identity']=kf_staff_npc_identity($w,$id,$role,$profile);
+   $tier=$role==='club-manager'?($club['clubManager']['tier']??null):(str_starts_with($role,'coach-')?($club['coaches'][substr($role,6)]['tier']??null):null);
+   $item['profile']=kf_staff_read_model($w,$id,$role,$item,$viewer,$db,$profile,'',$xp,$tier);
   }
   $out[$role]=$item;
  }
  $slot=kf_staff_dev_slot($w,$id??'','president');
- $out['president']=$slot+($slot['human']?kf_staff_dev_human_public($w,$id,'president'):[
+ $canonical=$slot['human']?kf_staff_read_model($w,$id,'president',[],$viewer,$db,viewerAccount:$viewerAccount):null;
+ $out['president']=$slot+($canonical!==null?kf_staff_dev_human_public($w,$id,'president',$canonical):[
   'level'=>1,'maxLevel'=>null,'xp'=>0,'xpNext'=>100,'attributes'=>[],'effects'=>[],'work'=>''
  ]);
+ if($canonical!==null)$out['president']['profile']=$canonical;
  return $out;
 }

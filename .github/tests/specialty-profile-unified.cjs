@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('public/assets/online.js','utf8'),css=fs.readFileSync('public/assets/style.css','utf8');
+const block=source.slice(source.indexOf('const KF_PROFILE_SPECIALTIES='),source.indexOf('function openSpecialtyProfile('));
+const coach={identity:{name:'Сам тренер',country:'RU'},human:true,self:true,level:4,xp:45,xpNext:100,totalXP:445,attributes:[{key:'tactics',label:'Тактика',value:87,max:100}]};
+const colleague={identity:{name:'Другой менеджер',avatar:'manager-16'},human:true,self:false,level:9,xp:99,xpNext:100,totalXP:899,attributes:[{key:'budget',label:'Бюджет',value:99,max:100}]};
+const own={xp:620,totalXP:720,availableXP:111,profileAvatar:'OWN_AVATAR',specialties:{coach:{xp:345,matches:7,wins:4},manager:{xp:28}},skillAttributes:{coach:{tactics:87},manager:{budget:8},president:{strategy:92}}};
+const ctx={world:{profileSpecialty:'coach',store:{staffDevelopment:{'coach-main':{profile:coach},'club-manager':{profile:colleague}}}},headerProfile:{name:'Сам тренер',country:'RU'},KF_COACH_ATTRIBUTE_KEYS:['tactics','preparation','motivation','youth','discipline','analysis'],staffDisplayProfile:(role,data)=>data.profile,staffCareerSkillRows:(p,role)=>Object.entries(p.skillAttributes?.[role]||{}).map(([key,value])=>({key,label:key,value,max:100}))};
+vm.runInNewContext(block+'\nthis.data=specialtyProfileData;this.own=specialtySelfProfile;this.rows=specialtySkillRows;',ctx);
+assert.equal(ctx.own(own,'coach'),coach);const metrics=ctx.data(own,'coach',ctx.own(own,'coach'));assert.equal(metrics.level,4);assert.equal(metrics.progress,45);assert.equal(metrics.next,100);assert.equal(metrics.xp,445);assert.equal(metrics.total,720);assert.equal(metrics.available,111);assert.equal(metrics.matches,7);
+const inactive=ctx.own(own,'manager');assert.equal(inactive.identity.name,'Сам тренер');assert.equal(inactive.level,1);assert.equal(inactive.totalXP,28);assert.equal(inactive.attributes[0].value,8);assert.equal(inactive.viewerAvatar,'OWN_AVATAR');
+ctx.world.profileSpecialty='manager';assert.equal(ctx.own(own,'manager').identity.name,'Сам тренер','never use another appointment even when source row claims current role');
+assert.equal(ctx.rows(own,'president',ctx.own(own,'president')).find(x=>x.key==='strategy').value,92);
+assert.ok(source.includes('staffProfileIdentityCard(profile,specialtyStaffRole(role))'));assert.ok(source.includes('data-kf-offpage'));assert.ok(source.includes("select.setAttribute('aria-label','Страница специализации')"));assert.ok(css.includes('#kf-specialty-dialog .kf-specialty-dialog-panel>*{flex:none'));assert.ok(css.includes('#kf-specialty-dialog [data-kf-offpage]{display:none!important}'));
+console.log('PASS personal specialty and canonical self projection, distinct career total/progress, other employee isolation, strategy and paged controls');

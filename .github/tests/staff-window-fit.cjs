@@ -15,7 +15,7 @@ const dev=Object.fromEntries(roles.map(r=>[r,make()]));dev.scout.members=Array.f
 const own={id:'fixture',name:'Тестовый клуб',city:'Тест',level:5,rating:50,managed:true};
 const world={mine:own.id,clubs:[own],season:1,managerLevel:1,tables:{5:[]},youthTables:{5:[]},schedule:[],results:[],youthRounds:[],extras:[],officialLeagues:{},
  manager:{mail:[]},store:{wallet:2000,profession:'president',president:true,coaches:{main:{tier:'standard',report:{players:Array.from({length:30},(_,i)=>'ФамилияДлинная'+i),day:1,growth:1}}},staffDevelopment:dev},
- development:{main:[],youth:[],staff:['surgeon'],tactics:{},youthTactics:{},scorers:[]},
+ development:{main:[],youth:[],staff:['surgeon'],injuries:{},tactics:{},youthTactics:{},scorers:[]},
  scoutNetwork:{tiers:[{id:'basic',name:'Скаут'}],slots:{staff:100},hiredCounts:{basic:100}},
  academy:{prices:{green:500,scout:500},canHire:true,staff:{green:true,scout:true},pace:{growth:3,search:3},rounds:[]}};
 const state={ok:true,version:1,viewSession:'test',authenticated:true,csrf:'test-only',world};
@@ -67,10 +67,22 @@ async function main(){
    assert.ok(Math.abs(detailSize[0]-(compact?0.98:.64))<.015);assert.ok(Math.abs(detailSize[1]-(compact?0.96:.82))<.015);
    await js("document.querySelector('.kf-job-detail .kf-job-heading button').click()");await settle();
    await js("document.querySelector('.kf-dashboard-staff-panel .restored-panel-head button[aria-label]').click()");await ready("!!document.querySelector('#shared-career-window[open][data-view=staff] .kf-staff-directory[data-fit=percent]')");await settle();
-   const directory='#shared-career-window[open]';const problems=await measure(directory);if(problems.length){console.log(await js(`['#shared-career-window','.shared-work-head','.shared-work-body','#online-content','.club-staff-tabs','.staff-workspace-personnel','.kf-staff-directory','.kf-team-staff-group','.kf-team-staff-heading','.kf-team-staff-heading h4','.kf-team-staff-pager','.kf-team-staff-pager button:last-child'].map(k=>{const x=document.querySelector(k),r=x.getBoundingClientRect(),s=getComputedStyle(x);return [k,...[r.left,r.right,r.top,r.bottom].map(Math.round),s.gridTemplateRows,s.height,x.style.cssText]})`));}assert.deepEqual(problems,[],w+'x'+h+' directory');const outer=await js("(()=>{const r=document.querySelector('#shared-career-window').getBoundingClientRect();return [r.width/innerWidth,r.height/innerHeight]})()");assert.ok(Math.abs(outer[0]-(compact?0.98:.92))<.015);assert.ok(Math.abs(outer[1]-(compact?0.96:.92))<.015);
-   let doctor=false;for(let n=0;n<12&&!doctor;n++){doctor=await js("!!document.querySelector('.kf-staff-directory [data-staff-role=surgeon]')");if(!doctor)await js("document.querySelector('.kf-team-staff-group[data-staff-team=main] .kf-team-staff-pager button:last-child').click()");}
-   assert.ok(doctor,'doctor reachable');
-   const open=async role=>{const row=".kf-staff-directory [data-staff-role="+role+"]";await js('(()=>{const b=document.querySelector('+JSON.stringify(row)+');b.focus();b.click()})()');await ready("!!document.querySelector('.kf-job-detail[open]')");await settle();};
+   const directory='#shared-career-window[open]';const problems=await measure(directory);if(problems.length){console.log(await js(`['#shared-career-window','.shared-work-head','.shared-work-body','#online-content','.kf-gallery-header','.staff-workspace-personnel','.kf-staff-directory','.kf-staff-gallery-card'].map(k=>{const x=document.querySelector(k),r=x.getBoundingClientRect(),s=getComputedStyle(x);return [k,...[r.left,r.right,r.top,r.bottom].map(Math.round),s.gridTemplateRows,s.height,x.style.cssText]})`));}assert.deepEqual(problems,[],w+'x'+h+' directory');const outer=await js("(()=>{const r=document.querySelector('#shared-career-window').getBoundingClientRect();return [r.width/innerWidth,r.height/innerHeight]})()");assert.ok(Math.abs(outer[0]-(compact?0.98:.92))<.015);assert.ok(Math.abs(outer[1]-(compact?0.96:.92))<.015);
+   assert.equal(await js("document.querySelectorAll('#shared-career-window .club-staff-tabs,#shared-career-window .kf-staff-filters').length"),0);
+   const keys=await js("(()=>{const s=document.querySelector('.kf-staff-directory-page'),out=[];for(let i=0;i<s.options.length;i++){s.selectedIndex=i;s.dispatchEvent(new Event('change'));out.push(...Array.from(document.querySelectorAll('.kf-staff-directory [data-staff-entry]'),x=>x.dataset.staffEntry));}s.selectedIndex=0;s.dispatchEvent(new Event('change'));return out})()");
+   assert.equal(keys.length,110,'exactly ten non-scout appointments plus one hundred members');
+   assert.equal(new Set(keys).size,keys.length,'no repeated shared role on a later page');
+   for(let n=0;n<100;n++)assert.ok(keys.includes('scout:'+n));
+   assert.ok(keys.includes('president')&&keys.includes('coach-keeper')&&keys.includes('coach-reserve'));
+
+   const reveal=async key=>{
+    const row='.kf-staff-directory [data-staff-entry="'+key+'"]';
+    for(let i=0;i<120&&!await js('!!document.querySelector('+JSON.stringify(row)+')');i++){
+     await js("(()=>{const s=document.querySelector('.kf-staff-directory-page');if(!s||s.options.length<2)throw Error('Missing personnel page');s.selectedIndex=(s.selectedIndex+1)%s.options.length;s.dispatchEvent(new Event('change'))})()");
+    }
+    await ready('!!document.querySelector('+JSON.stringify(row)+')');return row;
+   };
+   const open=async key=>{const row=await reveal(key);await js('(()=>{const b=document.querySelector('+JSON.stringify(row)+');b.focus();b.click()})()');await ready("!!document.querySelector('.kf-job-detail[open]')");await settle();};
    const details='.kf-job-detail[open]';
    const readPages=async()=>{const found=new Set();let done=false;for(let i=0;i<35&&!done;i++){
     assert.deepEqual(await measure(details),[],w+'x'+h+' detail page '+i);
@@ -78,9 +90,7 @@ async function main(){
    }assert.ok(done);return found;};
    await open('surgeon');const have=await readPages();for(const n of [...names,...names.map((_,j)=>'Эффект '+j),make().work,'В медцентр'])assert.ok(have.has(n),'missing '+n);await js("document.querySelector('.kf-job-detail .kf-job-heading button').click()");await settle();
    // Exercise a generated coach report longer than a short phone's full detail area.
-   await js("(()=>{const b=document.querySelector('.kf-team-staff-group[data-staff-team=main] .kf-team-staff-pager button:first-child');while(!b.disabled)b.click()})()");
-   let coach=false;for(let n=0;n<12&&!coach;n++){coach=await js("!!document.querySelector('.kf-staff-directory [data-staff-role=coach-main]')");if(!coach)await js("document.querySelector('.kf-team-staff-group[data-staff-team=main] .kf-team-staff-pager button:last-child').click()");}
-   assert.ok(coach);await open('coach-main');const coachBits=new Set();
+   await open('coach-main');const coachBits=new Set();
    for(let p=0;p<35;p++){assert.deepEqual(await measure(details),[],w+'x'+h+' coach '+p);
     const bits=await js("(()=>{const d=document.querySelector('.kf-job-detail'),a=[...d.querySelectorAll('.coach-staff-card *')].filter(e=>e.getClientRects().length&&!e.childElementCount).map(e=>e.textContent),b=d.querySelector('.kf-job-pager button:last-child'),done=b.disabled||!b.getClientRects().length;if(!done)b.click();return {a,done}})()");
     bits.a.forEach(t=>coachBits.add(t));if(bits.done)break;
@@ -88,16 +98,63 @@ async function main(){
    const report=[...coachBits].join('');for(let i=0;i<30;i++)assert.ok(report.includes('ФамилияДлинная'+i),'report omitted player '+i);
    assert.ok(report.includes('Включить')&&report.includes('Уволить'),'coach controls not reachable');
    await js("document.querySelector('.kf-job-detail .kf-job-heading button').click()");await settle();
-   let scout=false;for(let n=0;n<10&&!scout;n++){scout=await js("!!document.querySelector('.kf-staff-directory [data-staff-role=scout]')");if(!scout)await js("document.querySelector('.kf-team-staff-group[data-staff-team=youth] .kf-team-staff-pager button:last-child').click()");}
-   assert.ok(scout);await open('scout');
-   await js("(()=>{const b=document.querySelector('.kf-job-member-nav button:last-child');for(let i=1;i<100;i++)b.click()})()");await settle();
-   assert.match(await js("document.querySelector('.kf-job-member-nav span').textContent"),/Скаут100/);const scoutInfo=await readPages();assert.ok(scoutInfo.has(names[4]));assert.ok(scoutInfo.has('К экспедициям'));
+   await open('scout:99');const scoutInfo=await readPages();assert.ok(scoutInfo.has(names[4]));assert.ok(scoutInfo.has('К экспедициям'));
    // Closing restores focus to the roster. Resize while a record is open rather than only on opening.
    await send('Emulation.setDeviceMetricsOverride',{width:h,height:w,deviceScaleFactor:1,mobile:false});await settle();assert.deepEqual(await measure(details),[],'rotate');
    await js("document.querySelector('.kf-job-detail .kf-job-heading button').click()");await settle();
    const restored=await js("document.activeElement?.dataset.staffRole");assert.equal(restored,'scout');
    console.log('PASS '+w+'x'+h+' catalog, skills, effects, work, actions, 100 scouts and rotation');
   }
+  // A vacant medical post must not lock the actual treatment screen. An occupied
+  // legacy manager/leader still receives a detail record rather than a fake vacancy.
+  const physician=dev.surgeon,president=dev.president,previous=world.development.staff,manager=world.store.clubManager,psy=world.store.psychologists;
+  try{
+   dev.surgeon={...physician,hired:false};delete dev.president;world.development.staff=[];
+   world.store.clubManager={enabled:false,tier:'red'};world.store.psychologists={red:true};
+   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:600,deviceScaleFactor:1,mobile:false});
+   await send('Page.navigate',{url:origin+'/online.html?tab=staff'});await ready("!!document.querySelector('.kf-staff-directory[data-fit=percent]')");await settle();
+   await js("(()=>{const s=document.querySelector('.kf-staff-directory-page');s.selectedIndex=0;s.dispatchEvent(new Event('change'))})()");await settle();
+   assert.equal(await js("!!document.querySelector('.kf-staff-directory [data-staff-role=surgeon]')"),false);
+   const detailOpen=async key=>{
+    await js("(()=>{const s=document.querySelector('.kf-staff-directory-page'),sel="+JSON.stringify('.kf-staff-directory [data-staff-entry="'+key+'"]')+";for(let i=0;i<s.options.length&&!document.querySelector(sel);i++){s.selectedIndex=(s.selectedIndex+1)%s.options.length;s.dispatchEvent(new Event('change'));}const card=document.querySelector(sel);if(!card)throw Error('Missing employee '+sel);card.focus();card.click()})()");
+    await ready("!!document.querySelector('.kf-job-detail[open]')");await settle();
+   };
+   const close=async()=>{await js("document.querySelector('.kf-job-detail .kf-job-heading button').click()");await settle();};
+   for(let i=0;i<2;i++){
+    await detailOpen('coach-main');
+    assert.equal(await js("Array.from(document.querySelectorAll('.kf-job-detail button')).filter(x=>x.textContent==='Запросы и решения').length"),1,'no duplicated leader actions');
+    assert.equal(await js("Array.from(document.querySelectorAll('.kf-job-detail button')).filter(x=>x.textContent==='Включить').length"),1,'no duplicated old trainer action');
+    await close();
+    await detailOpen('club-manager');
+    assert.equal(await js("Array.from(document.querySelectorAll('.kf-job-detail button')).filter(x=>x.textContent==='Включить').length"),1,'no duplicated manager toggle');
+    assert.equal(await js("Array.from(document.querySelectorAll('.kf-job-detail button')).filter(x=>x.textContent==='Уволить').length"),1,'no duplicated manager dismiss');
+    await close();
+    await detailOpen('psychologist');
+    assert.equal(await js("Array.from(document.querySelectorAll('.kf-job-detail button')).filter(x=>x.textContent==='Уволить').length"),1,'no duplicated psychologist dismiss');
+    await close();
+   }
+   await detailOpen('president');assert.ok(await js("!!document.querySelector('.kf-job-detail .kf-staff-development')"),'legacy appointment still renders a profile container');
+   assert.ok(await js("document.querySelector('.kf-job-detail').textContent.includes('Сервер пока не передал характеристики сотрудника.')"));
+   assert.equal(await js("Array.from(document.querySelectorAll('.kf-job-detail button')).filter(x=>x.textContent==='Здоровье игроков').length"),1);
+   await js("(()=>{const d=document.querySelector('.kf-job-detail'),target=Array.from(d.querySelectorAll('button')).find(b=>b.textContent==='Здоровье игроков');for(let i=0;i<35&&!target.getClientRects().length;i++)d.querySelector('.kf-job-pager button:last-child').click();if(!target.getClientRects().length)throw Error('Health action is not visible');target.click()})()");
+   await ready("document.querySelector('#shared-career-window')?.dataset.view==='medical'&&!!document.querySelector('.kf-med-center')");
+   console.log('PASS health screen is reachable without an employed doctor, legacy profile is present, old trainer controls do not duplicate');
+  }finally{dev.surgeon=physician;dev.president=president;world.development.staff=previous;world.store.clubManager=manager;world.store.psychologists=psy;}
+  // Human coach card must never repeat an account login in the common profile.
+  const employment=world.store.employment,profession=world.store.profession,owns=world.store.president,main=world.store.coaches.main,coachData=dev['coach-main'],leadership=world.store.leadership;
+  try{
+   world.store.profession='manager';world.store.president=false;
+   world.store.employment={staff:{coach:{login:'PRIVATE_COLLEAGUE_LOGIN_COACH'}}};delete world.store.coaches.main;
+   world.store.leadership={role:'manager',people:[{role:'coach',human:true,profile:{name:'Али Тренеров',country:'RU'}}]};
+   dev['coach-main']={...coachData,human:true};
+   await send('Page.navigate',{url:origin+'/online.html?tab=staff'});await ready("!!document.querySelector('.kf-staff-directory[data-fit=percent]')");await settle();
+   await js("(()=>{const s=document.querySelector('.kf-staff-directory-page');for(let i=0;i<s.options.length&&!document.querySelector('.kf-staff-directory [data-staff-entry=coach-main]');i++){s.selectedIndex=(s.selectedIndex+1)%s.options.length;s.dispatchEvent(new Event('change'));}document.querySelector('.kf-staff-directory [data-staff-entry=coach-main]').click()})()");
+   await ready("!!document.querySelector('.kf-job-detail[open]')");await settle();
+   assert.ok(await js("document.querySelector('.kf-job-detail').textContent.includes('Действующий трудовой договор')"));
+   assert.ok(!await js("document.querySelector('.kf-job-detail').textContent.includes('PRIVATE_COLLEAGUE_LOGIN_COACH')"),'private login not repeated in legacy management');
+   assert.equal(await js("document.querySelectorAll('.kf-job-detail .staff-candidate-profile,.kf-job-detail .coach-staff-card .kf-role-heading').length"),0,'no duplicate legacy identity');
+   console.log('PASS human trainer detail retains contract without account login or old identity');
+  }finally{world.store.employment=employment;world.store.profession=profession;world.store.president=owns;world.store.coaches.main=main;dev['coach-main']=coachData;world.store.leadership=leadership;}
   if(process.argv.includes('--small-staff-only')){assert.equal(badPosts,0);return;}
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await verifySessionRoutes({sessions,send,origin,js,ready,pause,sameDocumentUrls});
