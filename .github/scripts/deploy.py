@@ -191,7 +191,7 @@ def main():
             sync_asset(ftp,path,data)
             verify(path,data)
         # Immutable assets first, then HTML. Never recursively delete hosting files.
-        for name in ('logo.svg','khaib-logo-2026.png','style.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
+        for name in ('logo.svg','khaib-logo-2026.png','style.css','admin-dashboard.css','app.js','update.js','online.js','admin.js','desktop-sync.js'):
             data = (ROOT/'assets'/name).read_bytes()
             if name=='style.css': data+=flag_css
             dest = 'assets/' + (name if name in ('logo.svg','khaib-logo-2026.png') else name.rsplit('.',1)[0]+'.'+BUILD[:12]+'.'+name.rsplit('.',1)[1])
@@ -274,7 +274,7 @@ def main():
             if world.get('protocol')!=1 or not sizes or any(not isinstance(n,int) or n<8 or n>20 or n%2 for n in sizes) or len(world.get('world',{}).get('clubs',[]))!=sum(sizes): raise RuntimeError('Shared world verification failed')
             print('PASS read-only shared MySQL world verification:', len(world['world']['clubs']), 'clubs')
         online=(ROOT/'online.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/online.js?v=development','assets/online.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
-        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
+        admin=(ROOT/'admin.html').read_text(encoding='utf-8').replace('content="development"',BUILD_META).replace('assets/style.css?v=development','assets/style.'+BUILD[:12]+'.css').replace('assets/admin-dashboard.css?v=development','assets/admin-dashboard.'+BUILD[:12]+'.css').replace('assets/admin.js?v=development','assets/admin.'+BUILD[:12]+'.js').replace('assets/update.js?v=development','assets/update.'+BUILD[:12]+'.js').encode()
         publish(ftp,'admin.html',admin)
         verify('admin.html',admin)
         try:
