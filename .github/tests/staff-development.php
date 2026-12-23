@@ -137,7 +137,9 @@ staff_check(!$vacant['hired']&&!$vacant['human']&&!$vacant['active']&&$vacant['x
 $team=$w;kf_manager_ensure($team,'team-coach');$team['employees'][$id]['coach']=['uid'=>'team-coach','role'=>'coach','salaryKC'=>75,'target'=>8];
 $teamStore=kf_store_public($team,'team-coach');
 $colleague=$teamStore['staffDevelopment']['president'];staff_check($president['profile']['self']&&!$colleague['profile']['self'],'viewer self is scoped to the current account');$colleague['profile']['self']=true;
-staff_check(!$teamStore['president']&&$colleague===$president,'own-club staff may see skills without gaining presidential privileges');
+staff_check(isset($president['profile']['editToken'])&&!isset($colleague['profile']['editToken']),'own identity can be edited; colleague cannot edit president');
+$readPresident=$president;unset($readPresident['profile']['editToken'],$readPresident['profile']['editMember']);
+staff_check(!$teamStore['president']&&$colleague===$readPresident,'own-club staff may see skills without gaining presidential privileges');
 $other=$w;kf_claim($other,'other-club',$rival,'manager');
 staff_check(kf_store_public($other,'other-club')['staffDevelopment']['president']===$vacant,'a viewer in another club cannot see this president');
 $pending=$w;unset($pending['clubs'][$id]['president']);
