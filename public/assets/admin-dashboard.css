@@ -1,0 +1,112 @@
+/* Admin workspace only. The game page keeps its own layout and theme. */
+.adm-v3 .adm-sidebar-top{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-width:0}
+.adm-v3 .adm-sidebar-brand{border:1px solid transparent;border-radius:.72rem;flex:1;padding:.35rem;line-height:1.15}
+.adm-v3 .adm-sidebar-brand[aria-current=page]{border-color:#73995065;background:#a6e26510}
+.adm-v3 .adm-sidebar-brand:focus-visible,.adm-v3 .adm-person-open:focus-visible,.adm-v3 .adm-choice:focus-within{outline:2px solid #c5f78c;outline-offset:2px}
+.adm-v3 #adm-menu-toggle{display:none}
+@media(min-width:761px){
+ .adm-v3 .adm-shell:has(#adm-work:not([hidden])){height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;gap:.38rem;padding-block:clamp(.3rem,1.3vh,.9rem)}
+ .adm-v3 #adm-work:not([hidden]){flex:1 1 0;min-height:0}
+ .adm-v3 .adm-layout{height:100%;min-height:0;align-items:stretch}
+ .adm-v3 .adm-sidebar{position:relative;top:0;box-sizing:border-box;min-height:0;max-height:100%;height:100%;gap:clamp(.15rem,1vh,.7rem);padding:clamp(.32rem,1.2vh,.85rem) .6rem;overflow:auto;overscroll-behavior:contain}
+ .adm-v3 .adm-nav-caption{margin:.15rem .4rem 0}
+ .adm-v3 .adm-sidebar .adm-nav{gap:clamp(.08rem,.38vh,.26rem);width:100%;flex-shrink:0}
+ .adm-v3 .adm-sidebar .adm-nav button{min-height:0;height:clamp(2rem,4.7vh,2.9rem);padding:.13rem .5rem;gap:.55rem;box-sizing:border-box}
+ .adm-v3 .adm-sidebar .adm-nav .adm-icon{width:clamp(1.3rem,3vh,1.82rem);height:clamp(1.3rem,3vh,1.82rem)}
+ .adm-v3 .adm-sidebar .adm-side-footer{gap:.35rem;padding-top:.45rem}
+ .adm-v3 .adm-sidebar .adm-side-footer .button{min-height:1.95rem;padding:.25rem .55rem}
+ .adm-v3 .adm-main-area{min-height:0;align-content:start;overflow-y:auto;overscroll-behavior-y:contain;padding:2px clamp(2px,.4vw,8px) 2px 2px;scrollbar-width:thin;scrollbar-color:#506351 transparent}
+ .adm-v3 #adm-work:not([hidden])~.adm-version-footer{margin:0;padding:0;min-height:1rem;flex:none}
+}
+@media(min-width:761px) and (max-height:680px){
+ .adm-v3 .adm-sidebar-brand img{width:1.9rem;height:1.9rem}
+ .adm-v3 .adm-sidebar .adm-admin-identity{display:none}
+ .adm-v3 .adm-nav-caption{margin:0 .4rem}
+}
+@media(max-width:760px){
+ .adm-v3 .adm-sidebar{position:sticky;top:.2rem;z-index:3;max-height:calc(100vh - .5rem);max-height:calc(100dvh - .5rem);overflow:auto;overscroll-behavior:contain}
+ .adm-v3 #adm-menu-toggle{display:inline-flex;min-height:2.75rem}
+ .adm-v3 .adm-sidebar:not(.is-open) :is(.adm-nav,.adm-side-footer){display:none}
+ .adm-v3 .adm-sidebar.is-open .adm-nav button{min-height:2.75rem}
+ .adm-v3 .adm-sidebar-brand{flex:0 1 auto;padding:.22rem}
+}
+.adm-v3 .adm-dashboard-intro{position:relative;isolation:isolate;overflow:hidden;padding:clamp(.85rem,2.4vw,1.55rem);background:linear-gradient(112deg,#244b33 0%,#193929 57%,#142b22);border-color:#799f6555}
+.adm-v3 .adm-dashboard-intro::before{content:'';position:absolute;z-index:-1;inset:0 0 0 44%;background:repeating-linear-gradient(124deg,transparent 0 1.65rem,#c9ffa009 1.7rem 2.9rem)}
+.adm-v3 .adm-command-title h2{color:#f1ffe7;letter-spacing:-.03em}
+.adm-v3 .adm-command-mark{flex:none;display:grid;place-items:center;aspect-ratio:1;width:clamp(2.6rem,5vw,4.25rem);border:1px solid #a9df8270;border-radius:32% 32% 44% 44%;background:#c9f39d10;color:#d4f4a8}
+.adm-v3 .adm-command-mark>.adm-icon{background:transparent;color:inherit;width:100%;height:100%}
+.adm-v3 .adm-command-mark svg{width:52%;height:52%}
+.adm-v3 #adm-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.adm-v3 #adm-metrics .online-metric{appearance:none;min-width:0;text-align:left;color:inherit;font:inherit;padding:clamp(.45rem,1.2vw,.9rem)}
+.adm-v3 .adm-dashboard-column{min-width:0}
+.adm-v3 .adm-calendar-card,.adm-v3 .adm-insight-card{background:linear-gradient(145deg,#1d342a,#172920);border-color:#405e4e}
+.adm-v3 .adm-calendar-card .adm-calendar-metric{padding:.5rem .65rem;background:#12271e;border-radius:.5rem}
+.adm-v3 .adm-calendar-card .adm-calendar-metric strong{font-variant-numeric:tabular-nums}
+.adm-v3 .adm-league-progress .adm-progress-track{height:.34rem}
+.adm-v3 .adm-overview-tile{min-height:3.85rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;align-items:center;gap:.55rem;padding:.65rem .7rem}
+.adm-v3 .adm-shortcut-copy{display:grid;gap:.15rem;text-align:left;overflow-wrap:anywhere}
+.adm-v3 .adm-shortcut-copy strong{font-size:.89rem;line-height:1.17}
+.adm-v3 .adm-shortcut-copy small{font-size:.73rem;line-height:1.25}
+.adm-v3 .adm-shortcut-link{margin:0;align-self:center}
+.adm-v3 .adm-shortcuts{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.adm-v3 .adm-directory-card,.adm-v3 .adm-team-card{min-width:0;min-height:0;display:grid;align-content:start;align-items:stretch;grid-template-columns:minmax(0,1fr);gap:.65rem;background:linear-gradient(151deg,rgba(var(--adm-rgb),.105),transparent 60%),#172c23}
+.adm-v3 .adm-person-open{display:grid;width:100%;min-width:0;gap:.65rem;color:inherit;font:inherit;text-align:left;min-height:2.75rem;padding:0;background:none;border:0;cursor:pointer}
+.adm-v3 .adm-identity-top,.adm-v3 .adm-member-meta,.adm-v3 .adm-member-club,.adm-v3 .adm-bio,.adm-v3 .adm-bio-chip{display:flex;align-items:center;gap:.46rem;min-width:0}
+.adm-v3 .adm-identity-top,.adm-v3 .adm-member-meta{justify-content:space-between}
+.adm-v3 .adm-role-tag{display:block;color:var(--adm-accent,#b6f66c);font-weight:750;font-size:.67rem;letter-spacing:.065em;text-transform:uppercase;overflow-wrap:anywhere}
+.adm-v3 .adm-profile-arrow{font-size:1.17rem;color:#c5e1bb}
+.adm-v3 .adm-monogram,.adm-v3 .adm-gift-monogram{display:inline-grid;place-items:center;flex:none;aspect-ratio:1;color:#e3ffd7;background:linear-gradient(145deg,rgba(var(--adm-rgb,155,205,136),.24),#193c31);border:1px solid rgba(var(--adm-rgb,155,205,136),.32);border-radius:29%;font-weight:800;letter-spacing:.025em}
+.adm-v3 .adm-career-text,.adm-v3 .adm-club-info,.adm-v3 .adm-choice-copy{display:grid;gap:.16rem;min-width:0;overflow-wrap:anywhere}
+.adm-v3 .adm-directory-card .adm-career-head{justify-content:flex-start;align-items:center;gap:.72rem}
+.adm-v3 .adm-member-meta{border-top:1px solid #3a5545;padding-top:.55rem;flex-wrap:wrap}
+.adm-v3 .adm-member-club>span:last-child{overflow-wrap:anywhere;font-size:.8rem}
+.adm-v3 .adm-level-chip,.adm-v3 .adm-choice-stat{color:#d4edbd;font-size:.72rem;font-weight:650}
+.adm-v3 .adm-bio{flex-wrap:wrap;font-size:.74rem;line-height:1.32}
+.adm-v3 .adm-bio:empty{display:none}
+.adm-v3 .adm-bio-chip .scout-flag{flex:none;width:1.1rem;height:.8rem;line-height:.8rem}
+.adm-v3 .adm-crest{display:inline-grid;place-items:center;flex:none;inline-size:3.15rem;block-size:3.15rem}
+.adm-v3 .adm-crest img,.adm-v3 .adm-crest .kf-generated-crest{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.adm-v3 .adm-member-club .adm-crest{inline-size:1.45rem;block-size:1.45rem}
+.adm-v3 .adm-team-card .adm-state{justify-self:start}
+.adm-v3 .adm-directory-card .adm-wallet-card,.adm-v3 .adm-team-card .adm-wallet-card{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.2rem .65rem;border:none;border-radius:.55rem;background:#10241a;padding:.52rem .65rem}
+.adm-v3 .adm-directory-card .adm-wallet-card strong,.adm-v3 .adm-team-card .adm-wallet-card strong{font-variant-numeric:tabular-nums;font-size:1.05rem}
+.adm-v3 .adm-team-card .adm-actions{display:flex;gap:.35rem;flex-wrap:wrap}
+.adm-v3 .adm-team-card .adm-actions .button{font-size:.75rem;min-height:2.45rem;padding:.32rem .54rem}
+.adm-v3 #adm-dialog:has(.adm-gift-picker){width:min(94vw,48rem);max-height:90vh;max-height:90dvh}
+.adm-v3 .adm-gift-picker{min-inline-size:0;display:grid;gap:.55rem;border:0;padding:0;margin:0}
+.adm-v3 .adm-gift-picker legend{font-weight:800;margin:0 0 .45rem}
+.adm-v3 .adm-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem}
+.adm-v3 #adm-form label.adm-choice{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center;min-height:3.65rem;margin:0;padding:.58rem;border:1px solid #3a5946;border-radius:.7rem;background:#15291f;cursor:pointer;color:inherit;text-align:left}
+.adm-v3 #adm-form label.adm-choice:hover{border-color:#809c73}
+.adm-v3 #adm-form label.adm-choice:has(input:checked){background:#243d29;border-color:#a5d978;box-shadow:inset .16rem 0 0 #b6f66c}
+.adm-v3 #adm-form .adm-choice input{appearance:auto;position:static;order:3;min-height:0;min-width:0;width:1rem;height:1rem;margin:0;accent-color:#b6f66c}
+.adm-v3 .adm-choice .adm-icon,.adm-v3 .adm-gift-monogram{width:2.2rem;height:2.2rem}
+.adm-v3 .adm-choice-tag,.adm-v3 .adm-picker-count{color:#acc5b4;font-size:.7rem}
+.adm-v3 .adm-choice-copy strong{font-size:.86rem}
+.adm-v3 .adm-choice-detail{font-size:.7rem;color:#b1c2b7;line-height:1.28}
+.adm-v3 .adm-picked-summary{margin:0;color:#d3edb9;font-size:.8rem}
+.adm-v3 .adm-gift-picker .button[hidden]{display:none}
+@media(max-width:760px){.adm-v3 #adm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-v3 .adm-team-card .adm-actions .button{min-height:2.75rem}}
+@media(max-width:440px){.adm-v3 .adm-shortcuts{grid-template-columns:1fr}.adm-v3 .adm-command-mark{width:2.5rem}.adm-v3 .adm-toolbar>*{max-width:100%;min-inline-size:0}.adm-v3 .adm-gift-picker .adm-choice-detail{font-size:.74rem}}
+.adm-v3 .adm-shortcut-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:start;gap:clamp(.65rem,1.1vw,1.1rem)}
+.adm-v3 .adm-shortcut-group{min-width:0}
+.adm-v3 .adm-shortcut-group .adm-shortcuts{grid-template-columns:minmax(0,1fr);gap:.4rem}
+.adm-v3 .adm-shortcut-group .adm-group-title{margin:0 0 .45rem;font-size:.73rem;letter-spacing:.07em;color:#aac0b2;text-transform:uppercase}
+.adm-v3 .adm-directory-card .adm-profile-arrow{width:1.55rem;height:1.55rem;transform:rotate(-35deg);border:0;background:transparent}
+.adm-v3 .adm-directory-card .adm-profile-arrow svg{width:1rem;height:1rem}
+@media(max-width:760px){
+ .adm-v3 #adm-work[data-directory=true] .adm-main-area{gap:.52rem}
+ .adm-v3 #adm-work[data-directory=true] .adm-top{display:grid;grid-template-columns:1fr;gap:.45rem;padding:.65rem .75rem}
+ .adm-v3 #adm-work[data-directory=true] .adm-header-actions{display:flex;flex-flow:row wrap;align-items:center;gap:.4rem}
+ .adm-v3 #adm-work[data-directory=true] .adm-header-actions .adm-sync-label{flex:1 1 auto;padding:0;font-size:.63rem}
+ .adm-v3 #adm-work[data-directory=true] .adm-header-actions .button{flex:0 1 auto;min-height:2.55rem;font-size:.75rem;padding:.4rem .55rem}
+ .adm-v3 #adm-work[data-directory=true] #adm-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+ .adm-v3 #adm-work[data-directory=true] #adm-metrics .online-metric{display:flex;align-items:center;justify-content:center;min-height:2.8rem;min-width:0;padding:.3rem}
+ .adm-v3 #adm-work[data-directory=true] #adm-metrics .adm-icon{display:none}
+ .adm-v3 #adm-work[data-directory=true] #adm-metrics .adm-metric-copy{display:grid;gap:.05rem;align-items:center;text-align:center;line-height:1.1}
+ .adm-v3 #adm-work[data-directory=true] #adm-metrics .adm-metric-copy small{font-size:.64rem}
+ .adm-v3 #adm-work[data-directory=true] #adm-metrics .adm-metric-copy strong{font-size:.91rem}
+ .adm-v3 #adm-work[data-directory=true] #adm-body>.adm-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.4rem}
+ .adm-v3 #adm-work[data-directory=true] #adm-body>.adm-toolbar input{grid-column:1/-1;width:100%}
+ .adm-v3 #adm-work[data-directory=true] #adm-body>.adm-toolbar select{width:100%;margin:0}
+}
