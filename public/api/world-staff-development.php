@@ -17,10 +17,9 @@ const KF_STAFF_DEVELOPMENT=[
  'psychologist'=>['work'=>'Помогает игрокам основы и U19 снизить агрессию перед матчем.', 'attributes'=>['calm'=>['Самообладание',53,3],'motivation'=>['Мотивация',51,2]]],
  'scout'=>['work'=>'Получает опыт после завершения своего вылета, даже если на этот раз никого не нашёл.', 'attributes'=>['network'=>['Связи',51,3],'assessment'=>['Оценка потенциала',54,2]]],
  'academy-scout'=>['work'=>'Находит новых воспитанников для академии.', 'attributes'=>['observation'=>['Наблюдательность',52,3],'talent'=>['Распознавание таланта',55,2]]],
- 'surgeon'=>['work'=>'Лечит новые травмы. Опыт не меняет срок уже начатого лечения.', 'attributes'=>['diagnosis'=>['Диагностика',54,3],'rehabilitation'=>['Реабилитация',53,2]]]
+ 'surgeon'=>['work'=>'Лечит новые травмы. Опыт не меняет срок уже начатого лечения.', 'attributes'=>['diagnosis'=>['Диагностика',54,3],'rehabilitation'=>['Реабилитация',53,2],'treatment'=>['Лечение',55,2]]]
 ];
-// Presentation only: an existing skill key reuses its exact starting value
-// and growth. New skills grow with the same level, without changing bonuses.
+// A reference to an existing skill reuses its starting value and growth.
 const KF_STAFF_DEV_CARD_ATTRIBUTES=[
  'club-manager'=>[
   'negotiation'=>['Переговоры','negotiation'],
@@ -45,7 +44,7 @@ const KF_STAFF_DEV_CARD_ATTRIBUTES=[
  ],
  'surgeon'=>[
   'diagnosis'=>['Диагностика','diagnosis'],
-  'treatment'=>['Лечение',55,2],
+  'treatment'=>['Лечение','treatment'],
   'rehabilitation'=>['Реабилитация','rehabilitation'],
   'prevention'=>['Профилактика',50,2],
   'recovery'=>['Восстановление',52,3]
@@ -152,7 +151,7 @@ function kf_staff_dev_mods(string $role,int $xp): array {
   'psychologist'=>['aggression'=>min(2,intdiv($g['calm']+$g['motivation'],15))],
   'scout'=>['findChance'=>min(12,intdiv($g['network'],2)),'potential'=>min(2,intdiv($g['assessment'],7))],
   'academy-scout'=>['potential'=>min(3,intdiv($g['observation']+$g['talent'],12))],
-  'surgeon'=>['recoveryChance'=>min(45,$g['diagnosis']+$g['rehabilitation'])],
+  'surgeon'=>['recoveryChance'=>min(45,$g['diagnosis']+intdiv($g['rehabilitation']+$g['treatment'],2))],
  };
 }
 function kf_staff_dev_effects(string $role,int $xp): array {
@@ -178,8 +177,29 @@ function kf_staff_dev_xp(array $w,string $id,string $role): int {
 function kf_staff_dev_bonuses(array $w,string $id,string $role): array {
  return kf_staff_dev_mods($role,kf_staff_dev_xp($w,$id,$role));
 }
+// Use the very same hire and developed skills in the profile and in decisions.
+function kf_hire_skills(array $w,string $id,string $role,array $saved,string $tier,int $total): array {
+ $manager=$role==='club-manager';
+ $catalog=$manager?kf_staff_catalog():kf_coach_catalog('main');
+ $base=$catalog[$tier]['level']??1;
+ $skills=kf_staff_characteristics($manager?'manager':'coach',$base,
+  $saved['id']??($w['seed'].'|'.$id.'|'.$role),$saved['skills']??[]);
+ $steps=kf_staff_dev_level($total)-1;
+ foreach($skills as &$value)$value=min(100,(int)$value+2*$steps);
+ return $skills;
+}
+function kf_delegated_manager(array $w,string $id): array {
+ if(!kf_staff_dev_slot($w,$id,'club-manager')['active'])return [];
+ $hire=$w['clubs'][$id]['clubManager'];$xp=kf_staff_dev_xp($w,$id,'club-manager');
+ return kf_hire_skills($w,$id,'club-manager',$hire['profile']??[],$hire['tier']??'red',$xp);
+}
 function kf_staff_dev_negotiation_days(array $w,string $id,string $ref,int $days): int {
  $chance=kf_staff_dev_bonuses($w,$id,'club-manager')['contractChance'];
+ $skills=kf_delegated_manager($w,$id);
+ if($skills){
+  $quality=.7*$skills['negotiation']+.3*$skills['transfers'];
+  $chance=min(45,$chance+(int)round(max(0,$quality-55)*.32));
+ }
  return $days>1&&kf_rand($w['seed'].'|manager|'.$ref,100)<$chance?$days-1:$days;
 }
 function kf_staff_dev_reset(array &$w,string $id,string $role): void {
@@ -321,9 +341,7 @@ function kf_staff_read_model(array $w,string $id,string $role,array $stats,?stri
   // spans the whole interval toward the first level above it. Work thresholds,
   // professional attribute growth and bonuses remain exactly as saved.
   if($stats['level']<=$baseLevel&&isset(KF_STAFF_DEV_LEVELS[$baseLevel])){$xp=$total;$xpNext=KF_STAFF_DEV_LEVELS[$baseLevel];}
-  $seed=$saved['id']??($w['seed'].'|'.$id.'|'.$role);
-  $skills=kf_staff_characteristics($specialty,$baseLevel,$seed,$saved['skills']??[]);
-  $steps=kf_staff_dev_level($total)-1;foreach($skills as &$value)$value=min(100,(int)$value+2*$steps);unset($value);
+  $skills=kf_hire_skills($w,$id,$role,$saved,$tier??'red',$total);
   $attributes=kf_staff_profile_attributes($specialty,$skills);
  }
  return ['identity'=>kf_staff_profile_npc_bio($w,$id,$role,$saved,$member),'human'=>false,'self'=>false,'level'=>$level,'xp'=>$xp,'xpNext'=>$xpNext,'maxLevel'=>$stats['maxLevel'],'totalXP'=>$total,'attributes'=>$attributes,'source'=>'staff'];

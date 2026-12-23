@@ -37,7 +37,7 @@ for(const before of [['masseur'],['therapist'],['surgeon'],['masseur','therapist
  world.development.staff=before;ctx.redrawShop();select('staff');
  const doctor=walk(content).find(n=>n.dataset.staffRole==='surgeon');assert.equal(action(doctor).disabled,true);
  assert.equal(action(doctor).textContent,'В штате');
- if(before.length===3)assert.match(byClass(doctor,'store-description').textContent,/мгновенно/);
+ assert.match(byClass(doctor,'store-description').textContent,/восстановление основы и U19 · 2–3/);
  const clinic=ctx.viewClinic();assert.equal(clinic.dataset.hired,'true');assert.equal(action(clinic).textContent,'Подробнее');
 }
 world.development.staff=[];const vacant=ctx.viewClinic();assert.equal(vacant.dataset.hired,'false');action(vacant).click();assert.equal(events.at(-1),'shop');
