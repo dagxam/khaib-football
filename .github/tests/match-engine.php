@@ -50,6 +50,8 @@ foreach(['main'=>'event','youth'=>'youthEvent','academy'=>'academyEvent'] as $te
    verify_match($fast['report'][$k]===$other['report'][$k],$team.' mode parity '.$k);
  }
  verify_match($quick['fatigue']===$live['fatigue']&&$quick['fatigue']===$auto['fatigue'],'load parity');
+ verify_match(!empty($quick['matchCondition'])&&$quick['matchCondition']===$live['matchCondition']
+  &&$quick['matchCondition']===$auto['matchCondition'],'form and morale parity '.$team);
  $saved=kf_world_payload($quick);
  kf_finish($quick,$slot);kf_live_tick($quick,1300,$slot);
  try{kf_ready($quick,$uid,$key,'balanced',1301,'quick');throw new RuntimeException('replay');}catch(DomainException $ex){}

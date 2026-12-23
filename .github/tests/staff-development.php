@@ -304,7 +304,7 @@ $live=kf_fixture_start($better,$event,$m,false);
 staff_check($live['live']['doctorRecovery'][$id]===45,'new fixture captures the currently earned doctor modifier');
 $full=staff_mature($base,$id,'surgeon');$full['medicalStaff'][$id]=array_keys(KF_MEDICS);
 kf_record_injury($full,$id,$p,'serious','training','legacy-full');
-staff_check(!kf_injured($full,$id,$pid)&&kf_doctor_public($full,$id)['recovery']===[0,0],'legacy instant healing unaffected');
+staff_check(kf_injured($full,$id,$pid)&&kf_doctor_public($full,$id)['recovery']===[1,3],'new treatment is never instantaneous');
 $prior=$w['injuries'][$id][$pid]['until'];$w=staff_mature($w,$id,'surgeon');
 staff_check($w['injuries'][$id][$pid]['until']===$prior&&kf_balance($w,$id)===kf_balance($base,$id),'doctor progression does not rewrite current injury balances or dates');
 echo "PASS doctor treatment changes only new events and respects kickoff/legacy care\n";

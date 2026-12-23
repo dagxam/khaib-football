@@ -437,8 +437,8 @@ ck(kf_balance($w,$id)===$before-$price&&in_array($pid,array_column(kf_roster($w,
 $p=kf_roster($w,$id)[0];$w['injuries'][$id][$p['id']]=['until'=>kf_clock($w)+6,'severity'=>'serious','key'=>'old'];
 $w['medicalStaff'][$id]=array_keys(KF_MEDICS);
 ck(!kf_injured($w,$id,$p['id'])&&$w['injuries'][$id][$p['id']]['until']===kf_clock($w)+6,'historical medical team preserves instant eligibility and old injury record');
-kf_record_injury($w,$id,$p,'serious','match','new');ck(!kf_injured($w,$id,$p['id'])&&empty($w['injuries'][$id]),'no injury delay with complete medical team');
-echo "PASS career coach signature after approval and grandfathered instant treatment\n";
+kf_record_injury($w,$id,$p,'serious','match','new');ck(kf_injured($w,$id,$p['id'])&&$w['injuries'][$id][$p['id']]['until']<=kf_clock($w)+3,'legacy centre treats new injuries without instant clearance');
+echo "PASS career coach signature after approval and legacy clearance and new treatment\n";
 require __DIR__.'/player-discipline.php';
 require __DIR__.'/squad-transfer.php';
 require __DIR__.'/auto-clubs.php';

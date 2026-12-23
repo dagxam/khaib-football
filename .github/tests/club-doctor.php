@@ -27,13 +27,13 @@ foreach([['masseur'],['therapist'],[KF_DOCTOR],['therapist','masseur'],['masseur
  $w=$base;$w['medicalStaff'][$id]=$staff;
  $saved=$w;
  $summary=kf_doctor_public($w,$id);$full=count($staff)===3;
- doctor_check($summary===['id'=>KF_DOCTOR,'hired'=>true,'price'=>640,'recovery'=>$full?[0,0]:[2,3]]&&$w===$saved,'legacy roster is one doctor without a destructive migration');
+ doctor_check($summary===['id'=>KF_DOCTOR,'hired'=>true,'price'=>640,'recovery'=>[2,3]]&&$w===$saved,'legacy roster is one doctor without a destructive migration');
  doctor_check(kf_injured($w,$id,$old['id'])===!$full&&$w['injuries'][$id][$old['id']]===$injury,'current injury dates and full-medical eligibility stay intact');
  $pid=$fresh['id'];$w['fatigue'][$pid]=50;kf_fatigue_recover($w);
- doctor_check(kf_fatigue($w,$pid)===[1=>44,2=>46,3=>48][count($staff)],'legacy staffing fatigue still uses original tier count');
+ doctor_check(kf_fatigue($w,$pid)===40,'legacy medical keys represent one doctor and speed recovery');
  kf_record_injury($w,$id,$fresh,'light','match','new-on-'.$pid);
  $received=$w['injuries'][$id][$pid]??null;
- doctor_check($full?$received===null:in_array($received['until']-$day,[2,3],true),'recovery on future injuries');
+ doctor_check(in_array($received['until']-$day,[2,3],true),'recovery on future injuries');
  $w['marketNegotiations'][$id][$pid]=['season'=>$w['season'],'condition'=>['kind'=>'medical','target'=>'therapist','price'=>120]];
  $counter=kf_market_counter($w,$id,$pid);
  doctor_check($counter['met']&&$counter['target']===KF_DOCTOR&&$w['marketNegotiations'][$id][$pid]['condition']['target']==='therapist','legacy transfer condition recognises the doctor but is not rewritten');

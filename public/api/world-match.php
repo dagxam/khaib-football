@@ -2,16 +2,16 @@
 declare(strict_types=1);
 
 // All match tuning uses a 0..100 scale. A missing attribute contributes no edge.
-// The displayed overall is a summary only. It never enters a duel.
+// Overall is a display value. Each duel blends the slot skill and rating once.
 const KF_MATCH = [
- 'rating'=>.24, 'wrongRole'=>.80, 'wrongDetail'=>.96, 'fatigue'=>.0035,
+ 'rating'=>.36, 'wrongRole'=>.80, 'wrongDetail'=>.96, 'fatigue'=>.00265,
  'chemistry'=>.0016, 'form'=>.0014, 'morale'=>.001, 'level'=>.005,
  'baseLoad'=>20, 'pressLoad'=>4, 'tempoLoad'=>3, 'staminaStep'=>15,
  'loadManagement'=>.023, 'injury'=>.000145, 'injuryCap'=>.30,
- 'possession'=>.50, 'home'=>.019, 'midfield'=>.0032, 'extraMan'=>.023,
- 'advance'=>.64, 'build'=>.0036, 'chance'=>.67, 'duel'=>.0037,
- 'shot'=>.62, 'space'=>.0032, 'target'=>.37, 'accuracy'=>.0024,
- 'goal'=>.295, 'finish'=>.0039, 'quality'=>.102,
+ 'possession'=>.50, 'home'=>.019, 'midfield'=>.0030, 'extraMan'=>.023,
+ 'advance'=>.64, 'build'=>.0033, 'chance'=>.67, 'duel'=>.0034,
+ 'shot'=>.62, 'space'=>.0030, 'target'=>.37, 'accuracy'=>.0024,
+ 'goal'=>.295, 'finish'=>.0036, 'quality'=>.102,
  'coachBuild'=>.00072, 'coachBlock'=>.00065, 'coachFinish'=>.00035,
  'press'=>.047, 'tempo'=>.048, 'width'=>.024, 'mentality'=>.044,
  'midCount'=>.019, 'forwardCount'=>.035, 'backCount'=>.032,
@@ -30,7 +30,30 @@ function kf_match_staff(array $w,string $id): array {
   // Games already at half time when this module was installed.
   return isset($s['skills'])?$s:['level'=>$s[1]??1,'skills'=>$s[4]??[]];
  }
- $team=$w['simulationTeam']??'main';$youth=$team==='youth';
+ $team=$w['simulationTeam']??'main';
+ $staff=kf_match_coach($w,$id,$team);
+ // The club lists both specialists for the first team and U19 only.
+ if($team!=='academy'){
+  foreach(['surgeon','psychologist'] as $role){
+   if(!kf_staff_dev_slot($w,$id,$role)['active']
+    &&!($role==='surgeon'&&kf_auto_club($w,$id)&&kf_has_doctor($w['medicalStaff'][$id]??[])))continue;
+   $card=kf_staff_dev_stats($role,kf_staff_dev_xp($w,$id,$role));
+   $staff[$role]=kf_match_support($card['level'],array_column($card['attributes'],'value','key'));
+  }
+ }
+ return $staff;
+}
+
+// Combine the current appointment and each skill into one bounded proficiency.
+// An absent specialist has zero effect. A junior hire already helps.
+function kf_match_support(int $level,array $skills): array {
+ $progress=($level-1)/(count(KF_STAFF_DEV_LEVELS)-1);
+ foreach($skills as $k=>$v)$skills[$k]=min(1.,.45*$progress+.55*kf_match_value($v)/100);
+ return $skills;
+}
+
+function kf_match_coach(array $w,string $id,string $team): array {
+ $youth=$team==='youth';
  $none=['level'=>1,'skills'=>[]];
  if($team==='academy'){
   if(!kf_staff_dev_slot($w,$id,'academy-coach')['active'])return $none;
@@ -39,25 +62,20 @@ function kf_match_staff(array $w,string $id): array {
  }
  $staff=kf_sport_staff($w,$id,$youth);
  if(!$staff){
+  if($youth)return $none;
   $uid=$w['employees'][$id]['coach']['uid']??(kf_profession($w,$id)==='coach'?($w['clubs'][$id]['owner']??null):null);
   if($uid===null)return $none;
   $p=$w['managers'][$uid]??[];
   return ['level'=>kf_specialty_level($p,'coach'),'skills'=>$p['skillAttributes']['coach']??[]];
  }
- $level=$staff['level'];$skills=$w['autoCoaches'][$id]['profile']['skills']??[];
+ $level=$staff['level'];$skills=$staff['staff']['profile']['skills']??[];
  if($staff['source']==='coach'){
   $slot=$staff['slot'];$role='coach-'.$slot;
   $card=kf_staff_dev_stats($role,kf_staff_dev_xp($w,$id,$role));
-  $level=max($card['level'],kf_coach_catalog($slot)[$staff['staff']['tier']]['level']??1);
+  $level=$slot==='youth'?$card['level']:max($card['level'],$staff['level']);
   if($slot==='youth')$skills=array_column($card['attributes'],'value','key');
-  else{
-   // Use exactly the attributes shown on the hired head coach's profile.
-   $profile=$staff['staff']['profile'];
-   $base=kf_coach_catalog('main')[$staff['staff']['tier']]['level']??1;
-   $skills=kf_staff_characteristics('coach',$base,$profile['id']??($w['seed'].'|'.$id.'|'.$role),
-    $w['clubs'][$id]['coaches'][$slot]['profile']['skills']??[]);
-   foreach($skills as $k=>$v)$skills[$k]=min(100,$v+2*($card['level']-1));
-  }
+  else $skills=kf_hire_skills($w,$id,$role,$w['clubs'][$id]['coaches'][$slot]['profile']??[],
+   $staff['staff']['tier'],kf_staff_dev_xp($w,$id,$role));
  }
  return ['level'=>$level,'skills'=>$skills];
 }
@@ -66,9 +84,11 @@ function kf_duel_coaching(array $skills,bool $youth): array {
  $s=static fn(string $k)=>kf_match_value($skills[$k]??null);
  if(isset($skills['game-intelligence'])){
   $build=$s('game-intelligence');$block=$s('coordination');$finish=$s('training');
-  $prep=$s('training');$cohesion=$s('coordination');
+  $prep=.65*$s('training')+.35*$s('talent-development');$cohesion=$s('upbringing');
  }elseif(isset($skills['tactical-training'])){
-  $build=$block=$cohesion=$s('tactical-training');$finish=$s('technique');$prep=$s('physical-development');
+  $build=$block=$s('tactical-training');$finish=$s('technique');
+  $prep=.75*$s('physical-development')+.25*$s('reserve-preparation');
+  $cohesion=.65*$build+.35*$s('unlocking-potential');
  }else{
   $tactics=$s('tactics');$analysis=$s('analysis');$prep=$s('preparation');
   $build=.45*$tactics+.35*$analysis+.20*$prep;
@@ -85,16 +105,20 @@ function kf_duel_coaching(array $skills,bool $youth): array {
 function kf_match_plan(array $w,string $id,string $formation,string $style): array {
  $cfg=$w['tactics'][$id]??[];$staff=kf_match_staff($w,$id);
  $coach=kf_duel_coaching($staff['skills'],($w['simulationTeam']??'main')==='youth');
- $level=max(0,min(6,$staff['level']-1));
+ // Hired coaches have ten levels. Career levels continue with diminishing returns.
+ $level=max(0,$staff['level']-1);$steps=count(KF_STAFF_DEV_LEVELS)-1;
+ if($level>$steps)$level=$steps+3*($level-$steps)/$level;
+ $doctor=$staff['surgeon']??[];$psych=$staff['psychologist']??[];
  $press=['low'=>-1,'high'=>1][$cfg['press']??'normal']??0;
  $tempo=['slow'=>-1,'fast'=>1][$cfg['tempo']??'normal']??0;
  $width=['narrow'=>-1,'wide'=>1][$cfg['width']??'normal']??0;
  $intent=['defense'=>-1,'attack'=>1][$style]??0;
  $buildUp=$cfg['buildUp']??'mixed';
  $load=KF_MATCH['baseLoad']+KF_MATCH['pressLoad']*$press+KF_MATCH['tempoLoad']*$tempo
-  -KF_MATCH['loadManagement']*($coach['prep']-50)-.28*$level;
+  -KF_MATCH['loadManagement']*($coach['prep']-50)-.28*$level
+  -(2+.5*max(0,$press+$tempo))*($doctor['recovery']??0);
  $links=$w['teamChemistry'][$id][$w['simulationTeam']??'main']??[];
- return compact('coach','level','press','tempo','width','intent','buildUp','load','links','formation')+['factors'=>kf_tactic_factors($cfg)];
+ return compact('coach','doctor','psych','level','press','tempo','width','intent','buildUp','load','links','formation')+['factors'=>kf_tactic_factors($cfg)];
 }
 function kf_match_load(array $p,array $plan): int {
  return max(5,min(32,(int)round($plan['load'])-intdiv((int)kf_match_value($p['skills']['stamina']??null),KF_MATCH['staminaStep'])));
@@ -112,55 +136,86 @@ function kf_match_line(array $w,array $players,array $plan,array $entries=[]): a
   $pid=$p['id'];$role=$roles[$i];$rating=kf_match_value($p['rating']??null);
   $fit=$p['position']!==$role?KF_MATCH['wrongRole']:
    (isset($p['positionDetail'])&&$p['positionDetail']!==$details[$i]?KF_MATCH['wrongDetail']:1.);
-  $fit*=1+(kf_match_value($p['form']??null)-50)*KF_MATCH['form']+(kf_match_value($p['morale']??null)-50)*KF_MATCH['morale'];
+  [$form,$morale]=$w['matchCondition'][$pid]??[$p['form']??50,$p['morale']??50];
+  $mind=$plan['psych'];$morale=kf_match_value($morale);
+  $morale+=max(0,65-$morale)*($mind['motivation']??0)*.6;
+  $fit*=1+(kf_match_value($form)-50)*KF_MATCH['form']+($morale-50)*KF_MATCH['morale'];
+  // Outfield rating cannot turn an emergency keeper into a specialist.
+  $weight=$p['position']===$role?KF_MATCH['rating']:0.;
   $s=[];
   foreach(KF_TRAIN_SKILLS as $k){
    $v=kf_match_value($p['skills'][$k]??null,$rating);
-   $s[$k]=$fit*($v+KF_MATCH['rating']*($rating-$v));
+   $s[$k]=$fit*($v+$weight*($rating-$v));
   }
+  // There are seven player skills. Pace/defence model reaction/positioning,
+  // and passing/dribbling model distribution. No invented player attributes.
   [$unit,$value]=match($role){
-   'ВРТ'=>['keeping',.88*$s['keeping']+.07*$s['defense']+.05*$s['passing']],
+   'ВРТ'=>['keeping',.80*$s['keeping']+.10*$s['defense']+.07*$s['pace']+.03*$s['dribbling']],
    'ЗАЩ'=>['defense',.63*$s['defense']+.19*$s['pace']+.10*$s['stamina']+.08*$s['passing']],
    'ПЗ'=>['control',.39*$s['passing']+.26*$s['dribbling']+.16*$s['stamina']+.08*$s['pace']+.07*$s['defense']+.04*$s['attack']],
-   'НАП'=>['attack',.61*$s['attack']+.21*$s['dribbling']+.12*$s['pace']+.06*$s['stamina']]
+   'НАП'=>['attack',.53*$s['attack']+.20*$s['dribbling']+.13*$s['pace']+.07*$s['stamina']+.07*$s['passing']]
   };
   $line[$pid]=['id'=>$pid,'name'=>$p['name'],'country'=>$p['country']??null,'role'=>$role,
    'base'=>kf_fatigue($w,$pid),'load'=>kf_match_load($p,$plan),'entered'=>$entries[$pid]??0,
    'unit'=>$unit,'value'=>$value,'keeper'=>$s['keeping'],
+   'pass'=>.8*$s['passing']+.2*$s['dribbling'],
    'run'=>.48*$s['dribbling']+.32*$s['pace']+.20*$s['attack'],
-   'mark'=>.75*$s['defense']+.25*$s['pace'],'finish'=>.86*$s['attack']+.14*$s['dribbling']];
+   'mark'=>.70*$s['defense']+.20*$s['pace']+.10*$s['stamina'],'finish'=>.86*$s['attack']+.14*$s['dribbling']];
  }
  return $line;
 }
 function kf_match_cohesion(array $line,array $plan): float {
  $chem=$plan['links']?kf_chemistry($plan['links'],array_keys($line)):40;
  $training=1+($plan['coach']['cohesion']-50)*.004;
- return 1+(kf_match_value($chem,40)-40)*KF_MATCH['chemistry']*$training+$plan['level']*KF_MATCH['level'];
+ $links=kf_match_value($chem,40)-40;
+ $adapt=max(0,60-$chem)*($plan['psych']['adaptation']??0)*.25;
+ $teamwork=($plan['psych']['cohesion']??0)*.012;
+ return 1+($links+$adapt)*KF_MATCH['chemistry']*$training+$teamwork+$plan['level']*KF_MATCH['level'];
 }
 function kf_match_units(array $line,float $factor,int $minute): array {
  $units=['attack'=>0.,'control'=>0.,'defense'=>0.,'keeping'=>0.];$n=array_fill_keys(array_keys($units),0);
- $emergency=0;$weights=[];$total=0;$players=[];$backs=[];
+ $nextChange=91;$emergency=0;$delivery=0.;$outlet=0.;$weights=[];$total=0;$players=[];$backs=[];$midfield=[];
  foreach($line as $pid=>$p){
   $fatigue=kf_match_fatigue($p['base'],$p['load'],$minute-$p['entered']);
+  // Exact next rounded load change. Most players hold the same value for several minutes.
+  if($fatigue<100){
+   $next=$p['entered']+(int)ceil((90*($fatigue-$p['base'])+45)/$p['load']);
+   $nextChange=min($nextChange,$next);
+  }
   $fit=1-KF_MATCH['fatigue']*$fatigue;
   $k=$p['unit'];$units[$k]+=$p['value']*$fit;$n[$k]++;
   $emergency=max($emergency,$p['keeper']*$fit);
-  if($k==='keeping')continue;
-  if($k==='defense')$backs[]=$p['mark']*$fit;
+  if($k==='keeping'){$delivery=$p['pass']*$fit;continue;}
+  if($k==='control')$midfield[]=$p['value']*$fit*$factor;
+  if($k==='defense'){$backs[]=$p['mark']*$fit;$outlet+=$p['pass']*$fit;}
   $players[$pid]=[$p['run']*$fit,$p['finish']*$fit];
   $total+=max(1,(int)round($p['finish']*$fit*(['attack'=>5,'control'=>2,'defense'=>1][$k])));
   $weights[$pid]=$total;
  }
- foreach($units as $k=>$sum)$units[$k]=min(100.,$sum/max(1,$n[$k])*($k==='keeping'?1:$factor));
+ // Do not clip the stronger side's chemistry/coach edge at 100 in duels.
+ foreach($units as $k=>$sum)$units[$k]=$sum/max(1,$n[$k])*($k==='keeping'?1:$factor);
  if(!$n['keeping'])$units['keeping']=min(35.,$emergency);
  $units['overall']=min(100.,array_sum(array_map(fn($v,$count)=>$v*$count,$units,$n))/11);
- return $units+compact('n','players','backs','total','weights');
+ $build=.80*$units['control']+.12*$outlet/max(1,$n['defense'])+.08*$delivery;
+ return $units+compact('n','players','backs','total','weights','build','nextChange','midfield');
 }
-function kf_team_attributes(array $w,string $id): array {
- $slots=kf_lineup_slots($w,$id);
+function kf_match_preview(array $w,string $id,string $team): array {
+ $view=kf_fixture_world($w,[$team=>true],['home'=>$id,'away'=>$id]);
+ $slots=kf_lineup_slots($view,$id);
+ $players=array_filter($slots['players']);
+ $loads=array_map(fn($p)=>kf_fatigue($w,$p['id']),$players);
+ return ['ids'=>array_values(array_column($players,'id')),'formation'=>$slots['formation'],
+  'strength'=>(int)round(kf_team_attributes($view,$id,$slots)['overall']),
+  'fatigue'=>(int)round(array_sum($loads)/max(1,count($players)))];
+}
+function kf_team_attributes(array $w,string $id,?array $slots=null): array {
+ $slots??=kf_lineup_slots($w,$id);
  $plan=kf_match_plan($w,$id,$slots['formation'],$w['tactics'][$id]['style']??'balanced');
  $line=array_diff_key(kf_match_line($w,$slots['players'],$plan),$w['sentOff'][$id]??[]);
- return array_slice(kf_match_units($line,kf_match_cohesion($line,$plan),0),0,5,true);
+ return kf_match_display(kf_match_units($line,kf_match_cohesion($line,$plan),0));
+}
+function kf_match_display(array $units): array {
+ return array_map(static fn($v)=>min(100.,$v),array_slice($units,0,5,true));
 }
 
 // These are situational offsets, not a second strength calculation.
@@ -194,7 +249,12 @@ function kf_match_pass(int $draw,float $rate): bool {
 }
 function kf_match_attack(array $x,array $y,array $a,array $b,array $t,array $r,float $push,bool $transition,?string &$shooter): int {
  $k=KF_MATCH;$numbers=(count($x['players'])-count($y['players']))*.013;
- $advance=$k['advance']+$k['build']*($x['control']-$y['control'])+$numbers+$t['advance']
+ // The carrier faces a specific midfielder. The other passing options
+ // and the team press account for the remainder of this single contest.
+ $carrier=$x['midfield']?$x['midfield'][$r[10]%count($x['midfield'])]:0.;
+ $marker=$y['midfield']?$y['midfield'][$r[11]%count($y['midfield'])]:0.;
+ $progress=.65*($x['build']-$y['control'])+.35*($carrier-$marker);
+ $advance=$k['advance']+$k['build']*$progress+$numbers+$t['advance']
   +$k['coachBuild']*($a['coach']['build']-$b['coach']['build']);
  if(!$x['total']||!kf_match_pass($r[2],$advance))return 0;
  $pick=$r[3]*$x['total']/65536;
@@ -202,13 +262,15 @@ function kf_match_attack(array $x,array $y,array $a,array $b,array $t,array $r,f
  [$run,$finish]=$x['players'][$shooter];
  $mark=$y['backs']?$y['backs'][$r[4]%count($y['backs'])]:$y['control']*.70;
  $gap=.58*($run-$mark)+.42*($x['attack']-$y['defense']);
- $open=$t['space']+($transition?$t['break']:0)+$numbers+$push;
+ $pressure=max(0,$push)+.018*max(0,$b['press']);
+ $composure=$pressure*($a['psych']['stress-resilience']??0);
+ $open=$t['space']+($transition?$t['break']:0)+$numbers+$push+$composure*.4;
  $organization=($a['coach']['build']-$b['coach']['block'])*$k['coachBlock'];
  if(!kf_match_pass($r[5],$k['chance']+$gap*$k['duel']+$open+$organization))return 1;
  $balance=($x['n']['attack']-2)*$k['forwardCount']-($y['n']['defense']-4)*$k['backCount'];
  if(!kf_match_pass($r[6],$k['shot']+$t['shot']+$gap*$k['space']+$balance+$organization+$push))return 2;
  $quality=max(-1.,min(1.,($r[7]/32768-1)*.70+$open+$gap*.006));
- $aim=$k['target']+$k['accuracy']*($finish-$mark)+$quality*.082+$t['accuracy'];
+ $aim=$k['target']+$k['accuracy']*($finish-$mark)+$quality*.082+$t['accuracy']+.012*($a['psych']['confidence']??0);
  if(!kf_match_pass($r[8],$aim))return 3;
  $conversion=$k['goal']+$k['finish']*($finish-.86*$y['keeping']-.14*$y['defense'])
   +$quality*$k['quality']+($a['coach']['finish']-$b['coach']['block'])*$k['coachFinish'];
@@ -232,13 +294,13 @@ function kf_match_stats(string $trace): array {
  return ['home'=>$stats[0],'away'=>$stats[1]];
 }
 
-function kf_match_injury(array $line,string $seed,int $minute): ?array {
- $pool=[];$total=0;
+function kf_match_injury(array $line,string $seed,int $minute,array $doctor=[]): ?array {
+ $pool=[];$total=0;$prevention=1-.42*($doctor['prevention']??0);
  foreach($line as $pid=>$p){
   $fatigue=kf_match_fatigue($p['base'],$p['load'],$minute-$p['entered']);
   $total+=90+$fatigue;$pool[$pid]=$total;
  }
- if(!$total||kf_rand($seed,100000)>=100000*min(KF_MATCH['injuryCap'],$total*KF_MATCH['injury']))return null;
+ if(!$total||kf_rand($seed,100000)>=100000*min(KF_MATCH['injuryCap'],$total*KF_MATCH['injury']*$prevention))return null;
  $pick=kf_rand($seed.'player',$total);
  foreach($pool as $pid=>$limit)if($pick<$limit)return ['minute'=>$minute,'playerId'=>$pid,'player'=>$line[$pid]['name'],
   'severity'=>['light','light','medium','serious'][kf_rand($seed.'severity',4)]];
@@ -277,7 +339,7 @@ function kf_half(array $w,array $event,array $m,int $half,?int $resume=null): ar
  $tactics=[kf_match_tactics($plans[0],$plans[1]),kf_match_tactics($plans[1],$plans[0])];
  $discipline=['id'=>$event['id'].'-half-'.$half];
  $referee=[];
- foreach(kf_match_cards($w,$discipline,$m,$l['lineups'],$start,45,array_keys($gone),$warnings) as $card)
+ foreach(kf_match_cards($w,$discipline,$m,$l['lineups'],$start,45,array_keys($gone),$warnings,array_combine($clubs,$plans),$entries) as $card)
   $referee[$card['minute']][]=$card;
  foreach($warnings as $warning)$referee[$warning['minute']][]=$warning;
  $score=($first['hg']??0)-($first['ag']??0)+$out['hg']-$out['ag'];
@@ -296,14 +358,14 @@ function kf_half(array $w,array $event,array $m,int $half,?int $resume=null): ar
    $cohesion[$i]=kf_match_cohesion($lines[$i],$plans[$i]);
   }
   foreach($accidents[$minute]??[] as $i=>$key){
-   $injury=kf_match_injury($lines[$i],$key,$minute);
+   $injury=kf_match_injury($lines[$i],$key,$minute,$plans[$i]['doctor']);
    if(!$injury)continue;
    $out['injuries'][]=$injury+['club'=>$clubs[$i]];
    unset($lines[$i][$injury['playerId']],$units[$i]);
    $cohesion[$i]=kf_match_cohesion($lines[$i],$plans[$i]);
   }
-  // Fitness changes in three-minute phases and immediately on personnel changes.
-  foreach([0,1] as $i)if(!isset($units[$i])||($minute-1)%3===0)
+  // Use the absolute minute, including immediately after a pause or substitution.
+  foreach([0,1] as $i)if(!isset($units[$i])||$minute>=$units[$i]['nextChange'])
    $units[$i]=kf_match_units($lines[$i],$cohesion[$i],$minute);
   $k=KF_MATCH;$r=unpack('n*',hash('sha256',$seed.'|minute|'.$minute,true));
   $late=max(0,($minute-60)/30)*($score<=>0)*$k['late'];
@@ -331,9 +393,13 @@ function kf_half(array $w,array $event,array $m,int $half,?int $resume=null): ar
 function kf_match_automation(array $w,string $id): array {
  if(isset($w['kickoffAuto'][$id]))return $w['kickoffAuto'][$id];
  $team=$w['simulationTeam']??'main';$youth=$team==='youth';
- if($team==='academy'||kf_tactics_locked($w,$id,$youth))return [];
+ if($team==='academy'){
+  $coach=kf_match_staff($w,$id);
+  return $coach['skills']?$coach+['task'=>'balanced']:[];
+ }
+ if(kf_tactics_locked($w,$id,$youth))return [];
  $s=kf_sport_staff($w,$id,$youth);
- return !$s?[]:['level'=>$s['level'],'skills'=>kf_match_staff($w,$id)['skills'],'task'=>kf_staff_task($w,$id,$team)];
+ return !$s?[]:kf_match_staff($w,$id)+['task'=>kf_staff_task($w,$id,$team)];
 }
 function kf_match_interval(array $w,array &$m): void {
  $l=$m['live'];$r=$l['first']+['initial'=>$l['initial'],'substitutions'=>$l['adjusted']];
@@ -362,7 +428,7 @@ function kf_match_protocol(array $l,int $minute=90): array {
 // broadcast needs every shot and player label. Preserve AI minutes and moves.
 function kf_match_archive(array &$m): void {
  if(!isset($m['report']['stats'])||isset($m['report']['squads']))return;
- $r=&$m['report'];unset($r['loads']);
+ $r=&$m['report'];unset($r['loads'],$m['doctorRecovery']);
  if(!empty($m['humans'])||!function_exists('gzdeflate'))return;
  $data=[];
  foreach([$m['home'],$m['away']] as $id){
@@ -393,25 +459,32 @@ function kf_shootout(array $w,string $key,string $a,string $b,array $final=[]): 
 
 // Each player has independent opportunities for a foul. No team quota.
 // Keep warnings separate from official cards, fines and the season ledger.
-function kf_match_cards(array $w,array $event,array $m,array $lineups,int $start=0,int $span=90,array $excluded=[],?array &$warnings=null): array {
+function kf_match_cards(array $w,array $event,array $m,array $lineups,int $start=0,int $span=90,array $excluded=[],?array &$warnings=null,array $plans=[],array $entries=[]): array {
  $cards=[];$warnings=[];
  foreach([$m['home'],$m['away']] as $id){
   $key=$w['seed'].'|'.$w['season'].'|discipline|'.$event['id'].'|'.$id.'|'.$start;
   $pressure=['low'=>.82,'normal'=>1.0,'high'=>1.23][$w['tactics'][$id]['press']??'normal']??1;
+  $plan=$plans[$id]??kf_match_plan($w,$id,'4-4-2','balanced');
+  $calm=$plan['psych']['stress-resilience']??0;
   foreach(kf_roster($w,$id) as $p){
    $pid=$p['id'];if(!in_array($pid,$lineups[$id]??[],true)||in_array($pid,$excluded,true))continue;
    $a=kf_aggression($p)/100;if($a<=0)continue;
    $role=['ВРТ'=>.16,'ЗАЩ'=>1.20,'ПЗ'=>1.04,'НАП'=>.76][$p['position']]??1.0;
-   $fatigue=kf_fatigue($w,$pid)/100;
-   $chance=(.013+.091*$a)*$role*$pressure*(1+.25*$fatigue);
-   $yellow=.04+.48*$a+.11*$a*$a+.03*$fatigue;
-   $red=.0004+.024*($a**4);$steps=max(1,(int)ceil($span/22.5));
-   $warned=false;$booked=0;
+   $base=kf_fatigue($w,$pid);$load=kf_match_load($p,$plan);$entry=$entries[$pid]??0;
+   $steps=max(1,(int)ceil($span/22.5));$warned=false;$booked=0;
    for($i=0;$i<$steps;$i++){
     $k=$key.'|'.$pid.'|'.$i;
-    if(kf_rand($k.'|foul',1000000)>=$chance*1000000*$span/($steps*22.5))continue;
     $lo=intdiv($span*$i,$steps);$hi=intdiv($span*($i+1),$steps);
-    $item=['club'=>$id,'playerId'=>$pid,'player'=>$p['name'],'minute'=>$start+$lo+1+kf_rand($k.'|minute',max(1,$hi-$lo))];
+    $minute=$start+$lo+1+kf_rand($k.'|minute',max(1,$hi-$lo));
+    if($minute<=$entry)continue;
+    $fatigue=kf_match_fatigue($base,$load,$minute-$entry)/100;
+    // Preparation already affects aggression. Composure only mitigates
+    // reckless fouls under pressure, leaving the tactical press intact.
+    $chance=(.013+.091*$a)*$role*$pressure*(1+.25*$fatigue)*(1-.32*$calm);
+    if(kf_rand($k.'|foul',1000000)>=$chance*1000000*$span/($steps*22.5))continue;
+    $yellow=.04+.48*$a+.11*$a*$a+.03*$fatigue;
+    $red=(.0004+.024*($a**4))*(1-.35*$calm);
+    $item=['club'=>$id,'playerId'=>$pid,'player'=>$p['name'],'minute'=>$minute];
     $severity=kf_rand($k.'|severity',1000000)/1000000;
     if($severity<$red){$cards[]=$item+['color'=>'red'];break;}
     if($severity<$red+$yellow+($warned?.12:0)){
