@@ -204,6 +204,8 @@ function kf_staff_dev_negotiation_days(array $w,string $id,string $ref,int $days
 }
 function kf_staff_dev_reset(array &$w,string $id,string $role): void {
  if(isset($w['staffDevelopment'][$id][$role]))unset($w['staffDevelopment'][$id][$role]);
+ unset($w['staffIdentity'][$id][$role]);
+ $w['staffIdentityEpoch'][$id][$role]=1+(int)($w['staffIdentityEpoch'][$id][$role]??0);
 }
 function kf_staff_dev_credit(array &$record,int $day,string $event,int $xp): bool {
  // At most 16 nonzero awards can fit in a day. Keep enough hashes for all
@@ -233,6 +235,8 @@ function kf_staff_scout_book(array $w,string $club,string $tier): array {
 }
 function kf_staff_scout_sync(array &$w,string $club,string $tier): void {
  $w['staffScoutDevelopment'][$club][$tier]=kf_staff_scout_book($w,$club,$tier);
+ foreach($w['staffIdentity'][$club]['scout']??[] as $member=>$edit)
+  if(str_starts_with($member,$tier.':')&&!isset($w['staffScoutDevelopment'][$club][$tier]['members'][(int)substr($member,strlen($tier)+1)]))unset($w['staffIdentity'][$club]['scout'][$member]);
 }
 function kf_staff_scout_depart(array &$w,string $club,array $missions,?string $onlyTier=null): ?array {
  if(!kf_staff_dev_slot($w,$club,'scout')['active'])return null;
@@ -325,12 +329,69 @@ function kf_staff_profile_npc_bio(array $w,string $id,string $role,array $saved=
  $name=kf_staff_profile_text($saved['name']??null)??$legacy['name'];$surname=kf_staff_profile_text($saved['surname']??null);
  return ['name'=>$name,'surname'=>$surname,'country'=>$country,'age'=>kf_staff_profile_age($saved['age']??null)??(30+kf_rand($seed.'|age',31)),'avatar'=>kf_staff_profile_avatar($saved['avatar']??null)??('manager-'.(1+kf_rand($seed.'|avatar',16))),'birthplace'=>kf_staff_profile_text($saved['birthplace']??$saved['birthCity']??$saved['city']??null)??($cities[$country]??null)];
 }
+// The public token identifies exactly one appointment, not a permission grant.
+// Every write independently checks the current viewer, club and assignment.
+function kf_staff_identity_access(array $w,string $id,string $role,string $viewer,string $member=''): bool {
+ if(kf_mine($w,$viewer)!==$id||($role!=='president'&&!isset(KF_STAFF_DEVELOPMENT[$role])))return false;
+ $slot=kf_staff_dev_slot($w,$id,$role);
+ if(!$slot['hired'])return false;
+ if($role!=='scout'&&$member!=='')return false;
+ if($slot['human'])return kf_staff_profile_uid($w,$id,$role)===$viewer;
+ if($role==='scout'){
+  if(!preg_match('/^([a-z]+):([1-9][0-9]*)$/D',$member,$m)||!isset(kf_scout_tiers($w)[$m[1]]))return false;
+  return isset(kf_staff_scout_book($w,$id,$m[1])['members'][(int)$m[2]])&&kf_can_dismiss_staff($w,$id,$viewer,'scout',$m[1]);
+ }
+ if($role==='club-manager')return kf_can_dismiss_staff($w,$id,$viewer,'manager','manager');
+ if(str_starts_with($role,'coach-'))return kf_can_dismiss_staff($w,$id,$viewer,'coach',substr($role,6));
+ if($role==='surgeon')return kf_can_dismiss_staff($w,$id,$viewer,'medical',KF_DOCTOR);
+ if($role==='psychologist')return kf_can_dismiss_staff($w,$id,$viewer,'psychologist','red');
+ if(in_array($role,['academy-coach','academy-scout'],true))return kf_owner_president($w,$id,$viewer)||kf_academy_controller($w,$id)===$viewer;
+ return false;
+}
+function kf_staff_identity_token(array $w,string $id,string $role,string $viewer,string $member=''): string {
+ return hash('sha256',json_encode([$w['seed'],$id,$role,$viewer,$member,$w['clubs'][$id]['owner']??null,
+  kf_staff_profile_uid($w,$id,$role),$w['staffIdentityEpoch'][$id][$role]??0],JSON_THROW_ON_ERROR));
+}
+function kf_staff_identity_edit_fields(array $input): array {
+ $name=kf_text($input['name']??null,120);
+ $surname=$input['surname']??null;
+ if(!is_string($surname))throw new DomainException('Укажи фамилию.');
+ $surname=trim($surname)===''?'':kf_text($surname,120);
+ $country=$input['country']??null;$age=kf_staff_profile_age($input['age']??null);$avatar=kf_staff_profile_avatar($input['avatar']??null);
+ if(!is_string($country)||!preg_match('/^[A-Z]{2}$/D',$country)||kf_scout_region($country)===null||$age===null||$avatar===null)
+  throw new DomainException('Укажи действительное гражданство, возраст 18–100 и аватар.');
+ return compact('name','surname','country','age','avatar');
+}
+function kf_staff_identity_edit(array &$w,string $id,string $viewer,array $input,?PDO $db=null): void {
+ $role=$input['role']??null;$member=$input['member']??'';$token=$input['token']??null;
+ if(($input['club']??null)!==$id||!is_string($role)||!is_string($member)||!is_string($token)||!kf_staff_identity_access($w,$id,$role,$viewer,$member)||
+  !hash_equals(kf_staff_identity_token($w,$id,$role,$viewer,$member),$token))throw new DomainException('Нет полномочий или сотрудник изменился. Обнови карточку.');
+ $fields=kf_staff_identity_edit_fields($input);
+ if(kf_staff_dev_slot($w,$id,$role)['human']){
+  if($db===null||!$db->inTransaction())throw new LogicException('Account edit requires the world transaction.');
+  $q=$db->prepare('SELECT career_json FROM kf_accounts WHERE id=? FOR UPDATE');$q->execute([$viewer]);$raw=$q->fetchColumn();
+  $career=is_string($raw)?json_decode($raw,true,512,JSON_THROW_ON_ERROR):null;
+  if(!is_array($career['manager']??null))throw new DomainException('Профиль не найден.');
+  // Never replace the career, account, login, private photo or professional skills.
+  $career['manager']=array_replace($career['manager'],$fields);
+  $q=$db->prepare('UPDATE kf_accounts SET career_json=?,revision=revision+1 WHERE id=?');$q->execute([json_encode($career,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$viewer]);
+ }else{
+  if($role==='scout')kf_staff_scout_sync($w,$id,explode(':',$member,2)[0]);
+  $w['staffIdentity'][$id][$role][$member===''?'slot':$member]=$fields;
+ }
+}
+function kf_staff_identity_edit_model(array $w,string $id,string $role,?string $viewer,string $member=''): array {
+ return $viewer!==null&&kf_staff_identity_access($w,$id,$role,$viewer,$member)?['editToken'=>kf_staff_identity_token($w,$id,$role,$viewer,$member),'editMember'=>$member]:[];
+}
+function kf_staff_identity_npc_public(array $w,string $id,string $role,array $saved,string $member=''): array {
+ return array_replace(kf_staff_profile_npc_bio($w,$id,$role,$saved,$member),$w['staffIdentity'][$id][$role][$member===''?'slot':$member]??[]);
+}
 function kf_staff_read_model(array $w,string $id,string $role,array $stats,?string $viewer=null,?PDO $db=null,array $saved=[],string $member='',int $workTotal=0,?string $tier=null,?array $viewerAccount=null): array {
  $human=kf_staff_profile_uid($w,$id,$role);$specialty=match($role){'club-manager'=>'manager','coach-main'=>'coach','president'=>'president',default=>null};
  if($human!==null){
   $self=$viewer!==null&&$viewer===$human;$account=$self&&$viewerAccount!==null?$viewerAccount:kf_staff_account_manager($db,$human);
   $p=kf_staff_career_snapshot($w['managers'][$human]??[],$specialty,$account);$total=max(0,(int)($p['specialties'][$specialty]['xp']??0));
-  return ['identity'=>kf_staff_human_identity($account,$self),'human'=>true,'self'=>$self,'level'=>1+intdiv($total,100),'xp'=>$total%100,'xpNext'=>100,'maxLevel'=>null,'totalXP'=>$total+($specialty==='coach'?100:0),'attributes'=>kf_staff_profile_attributes($specialty,$p['skillAttributes'][$specialty]??[]),'source'=>'career'];
+  return ['identity'=>kf_staff_human_identity($account,$self),'human'=>true,'self'=>$self,'level'=>1+intdiv($total,100),'xp'=>$total%100,'xpNext'=>100,'maxLevel'=>null,'totalXP'=>$total+($specialty==='coach'?100:0),'attributes'=>kf_staff_profile_attributes($specialty,$p['skillAttributes'][$specialty]??[]),'source'=>'career']+kf_staff_identity_edit_model($w,$id,$role,$viewer,$member);
  }
  $total=max(0,min(max(KF_STAFF_DEV_LEVELS),$workTotal));$level=$stats['level'];$attributes=$stats['attributes'];$xp=$stats['xp'];$xpNext=$stats['xpNext'];
  if(in_array($specialty,['manager','coach'],true)){
@@ -344,7 +405,7 @@ function kf_staff_read_model(array $w,string $id,string $role,array $stats,?stri
   $skills=kf_hire_skills($w,$id,$role,$saved,$tier??'red',$total);
   $attributes=kf_staff_profile_attributes($specialty,$skills);
  }
- return ['identity'=>kf_staff_profile_npc_bio($w,$id,$role,$saved,$member),'human'=>false,'self'=>false,'level'=>$level,'xp'=>$xp,'xpNext'=>$xpNext,'maxLevel'=>$stats['maxLevel'],'totalXP'=>$total,'attributes'=>$attributes,'source'=>'staff'];
+ return ['identity'=>kf_staff_identity_npc_public($w,$id,$role,$saved,$member),'human'=>false,'self'=>false,'level'=>$level,'xp'=>$xp,'xpNext'=>$xpNext,'maxLevel'=>$stats['maxLevel'],'totalXP'=>$total,'attributes'=>$attributes,'source'=>'staff']+kf_staff_identity_edit_model($w,$id,$role,$viewer,$member);
 }
 function kf_staff_dev_public(array $w,?string $id,?string $viewer=null,?PDO $db=null,?array $viewerAccount=null): array {
  $out=[];
@@ -362,6 +423,9 @@ function kf_staff_dev_public(array $w,?string $id,?string $viewer=null,?PDO $db=
      'profile'=>kf_staff_read_model($w,$id,$role,kf_staff_dev_stats($role,$total),$viewer,$db,$r['profile']??[],$tier.':'.$key,$total)];
    }
    if($list){
+    foreach($list as &$entry)if(isset($entry['profile']['identity'])){
+     $bio=$entry['profile']['identity'];$entry['identity']=['name'=>trim($bio['name'].' '.($bio['surname']??'')),'country'=>$bio['country']];
+    }unset($entry);
     $highest=max(array_column($list,'total'));
     $item=$slot+kf_staff_dev_stats($role,$highest)+['preview'=>$preview];
     foreach($list as &$entry)unset($entry['total']);unset($entry);$item['members']=$list;
@@ -378,6 +442,7 @@ function kf_staff_dev_public(array $w,?string $id,?string $viewer=null,?PDO $db=
     $item['identity']=kf_staff_npc_identity($w,$id,$role,$profile);
    $tier=$role==='club-manager'?($club['clubManager']['tier']??null):(str_starts_with($role,'coach-')?($club['coaches'][substr($role,6)]['tier']??null):null);
    $item['profile']=kf_staff_read_model($w,$id,$role,$item,$viewer,$db,$profile,'',$xp,$tier);
+   if(isset($w['staffIdentity'][$id][$role]['slot'])){$bio=$item['profile']['identity'];$item['identity']=['name'=>trim($bio['name'].' '.($bio['surname']??'')),'country'=>$bio['country']];}
   }
   $out[$role]=$item;
  }

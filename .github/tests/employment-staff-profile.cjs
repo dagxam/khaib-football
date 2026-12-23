@@ -51,3 +51,14 @@ panel=presidentPanel();assert.match(texts(panel),/Действующий мен�
 buttonText(panel,'Отключить').click();assert.deepEqual(opened.at(-1),['staff-toggle',{enabled:false}]);buttonText(panel,'Уволить ИИ').click();assert.deepEqual(opened.at(-1),['manager','manager','Менеджер']);
 assert.equal(byClass(presidentPanel(true),'kf-employment-staff-summary').length,0);
 console.log('PASS president overview, canonical human and NPC manager identity, duplicate-free directory card, self-only XP and original manager controls');
+
+// Independent cards preserve the canonical profile, flag and controls.
+const beforeCoach=world.store.coaches;world.store.coaches={...(beforeCoach||{}),main:ai};
+records['coach-main']=coach;panel=presidentPanel();
+const governance=byClass(panel,'kf-governance-grid')[0];
+assert.deepEqual(governance.children.map(el=>el.dataset.role),['president','manager','coach']);
+assert.match(texts(governance.children[0]),/Уровень 9.*Опыт 999 XP/);
+assert.ok(buttonText(governance.children[1],'Отключить'));
+assert.match(texts(governance.children[2]),/Карло/);
+assert.equal(byClass(presidentPanel(true),'kf-employment-staff-summary').length,0);
+world.store.coaches=beforeCoach;console.log('PASS profile overview: separate governance cards, real individual staff and retained actions');

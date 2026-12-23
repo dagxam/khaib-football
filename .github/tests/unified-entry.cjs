@@ -355,3 +355,9 @@ console.log('PASS responsive personnel window and content sizing');
 }
 
 a.ok(j.includes('staffDirectory(staff);content.append(staff)')&&css.includes('.staff-workspace-personnel:nth-child(2){overflow:hidden'));
+{
+ const router=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function sectionNotifications('));
+ const classify=new Function('world',router+';return mailSection;')({event:{id:'s1-e7',type:'super'},results:[{id:'s1-e5',type:'cup'}],extraTournaments:[{id:'tournament-1',stages:[{id:'s1-e8'}]}],store:{contracts:[]}});
+ for(const [m,target] of [[{id:'s1-calendar-11-free-kf-5-01'},'training'],[{id:'s1-e5-result-club'},'cup'],[{id:'s1-e7-soon-ready-club'},'super'],[{id:'s1-e8-result-club'},'extra:tournament-1'],[{id:'bank-closed-x'},'bank'],[{id:'unrelated',title:'Тренировка, матч, кубок'},null],[{id:'s1-calendar-22-soon-club',sectionTarget:'cup'},'cup']])a.equal(classify(m),target);
+ console.log('PASS exact notification target routing, historical fixture and bank categories, no guessing from titles');
+}
