@@ -186,8 +186,8 @@ function activeTacticRoster(d,youth){if(youth)return d.youth;const ids=new Set(r
 function openClubTactics(youth=false){showClubTactics(youth);}
 function showClubTactics(youth,focusId=null,academy=false,focusMarket=null){
  if(!world?.mine||!world.development||$('store-dialog')?.open)return;
- const own=club(world.mine),cfg=academy?world.academy.tactics:(youth?world.development.youthTactics:world.development.tactics)||{};let d=world.development,ps=academy?world.academy.players:activeTacticRoster(d,youth),injuries=academy?{}:d.injuries||{},byId=new Map(ps.map(p=>[p.id,p])),inspected=null;
- let formation=clubTacticFormation(cfg,ps),chosen=clubTacticBest(ps,injuries,formation,cfg.lineup||[]),playStyle=cfg.style||'balanced',press=cfg.press||'normal',tempo=cfg.tempo||'normal',selected=-1,query='',filter='all',rosterPage=0,rosterCapacity=12,mobileView='field',rosterObserver=null,saving=false,dragging=null;
+ const own=club(world.mine),cfg=academy?world.academy.tactics:(youth?world.development.youthTactics:world.development.tactics)||{};let d=world.development,ps=academy?world.academy.players:activeTacticRoster(d,youth),injuries=d.injuries||{},byId=new Map(ps.map(p=>[p.id,p])),inspected=null;
+ let formation=clubTacticFormation(cfg,ps),chosen=clubTacticBest(ps,injuries,formation,cfg.lineup||[]),playStyle=cfg.style||'balanced',press=cfg.press||'normal',tempo=cfg.tempo||'normal',buildUp=cfg.buildUp||'mixed',width=cfg.width||'normal',selected=-1,query='',filter='all',rosterPage=0,rosterCapacity=12,mobileView='field',rosterObserver=null,saving=false,dragging=null;
  let reserveView=!youth&&reserveRoster(d).some(p=>p.id===focusId);
  // Keep the exact saved positional order when it is still valid.
  if(cfg.lineup?.length===11&&cfg.lineup.every(id=>byId.has(id)&&!byId.get(id).ban&&!injuries[id]))chosen=cfg.lineup.slice();
@@ -198,8 +198,21 @@ function showClubTactics(youth,focusId=null,academy=false,focusMarket=null){
  function setNotice(t){notice.textContent=t;}
  function assign(id,index){const p=byId.get(id),roles=clubTacticSlots(formation);if(!p||p.ban||injuries[id]||index<0||index>=11)return;const old=chosen.indexOf(id);if(old>=0){[chosen[old],chosen[index]]=[chosen[index],chosen[old]];}else chosen[index]=id;selected=-1;inspected=p.id;filter='all';query='';rosterPage=0;switchCompactView('field');draw();setNotice('Замена выполнена · '+p.name+' · рейтинг на позиции '+positionRating(p,roles[index])+'. Не забудь сохранить.');}
  function optionGroup(root,title,options,value,cb){const section=node('div','club-tactics-option-group'),label=node('div','tactic-option-label');label.append(node('h3','',title),node('small','',options.find(o=>o[0]===value)?.[1]||''));section.append(label);const row=node('div','club-tactics-option-row');for(const [v,t] of options){const b=button('',()=>{cb(v);drawSettings();drawMain();setNotice('Тактика изменена · сохрани настройки.');},value!==v);b.setAttribute('aria-pressed',String(value===v));const icon=title==='Стиль игры'?({balanced:'bullseye',attack:'futbol',defense:'shield-halved'}[v]):title==='Прессинг'?({low:'leaf',normal:'bolt',high:'fire'}[v]):({slow:'hourglass-half',normal:'compass',fast:'bolt'}[v]);b.append(tileIcon(icon),node('span','',t));row.append(b);}section.append(row);root.append(section);}
- function drawSettings(){settings.replaceChildren(node('h3','','Игровая схема'));const options=node('div','club-formation-options');for(const name of Object.keys(CLUB_FORMATIONS)){const b=button('',()=>{if(formation!==name){formation=name;chosen=clubTacticBest(ps,injuries,formation,chosen);selected=-1;draw();}},formation!==name),mini=node('div','club-formation-mini');for(const p of clubTacticPositions(name)){const dot=node('i');dot.style.left=p.x+'%';dot.style.top=p.y+'%';mini.append(dot);}b.append(mini,node('strong','',name));b.setAttribute('aria-pressed',String(name===formation));options.append(b);}settings.append(options);optionGroup(settings,'Стиль игры',[['balanced','Баланс'],['attack','Атака'],['defense','Оборона']],playStyle,v=>playStyle=v);optionGroup(settings,'Прессинг',[['low','Низкий'],['normal','Средний'],['high','Высокий']],press,v=>press=v);optionGroup(settings,'Темп',[['slow','Медленный'],['normal','Средний'],['fast','Быстрый']],tempo,v=>tempo=v);if(control?.canEdit){const label=node('label','kf-tactic-lock');label.append(delegate,node('span','','Поручить тренеру состав и тактику'));settings.append(label);}else settings.append(node('p','muted small','Игроки могут занять чужую позицию, но рейтинг снижается. Командные тренировки повышают сыгранность.'));drawInspection();}
- function drawInspection(){settings.querySelector('.tactic-inspection')?.remove();const p=byId.get(inspected)||(!youth&&reserveRoster(d).find(q=>q.id===inspected)),box=node('section','tactic-inspection');if(!p){box.append(node('h3','','Характеристики игрока'),node('p','muted small','Нажми на футболиста, чтобы увидеть его навыки.'));settings.append(box);return;}const h=node('div','tactic-inspection-head'),info=node('div');info.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет'));const slot=chosen.indexOf(p.id),role=slot>=0?clubTacticSlots(formation)[slot]:p.position,detail=slot>=0?clubTacticDetails(formation)[slot]:playerRole(p);h.append(info,quality('b','',positionRating(p,role)));box.append(h);if(detail!==playerRole(p))box.append(node('p','muted small',playerRole(p)+' → '+detail+' · базовый рейтинг '+p.rating));const links=trainingData().chemistry?.[youth?'youth':'main']||{};const peers=chosen.filter(id=>id&&id!==p.id);const avg=peers.length?Math.round(peers.reduce((n,id)=>n+(links[chemistryPair(p.id,id)]??40),0)/peers.length):40;if(!academy)box.append(node('p','muted small','Сыгранность с составом: '+avg+'%'),fatigueMeter(p));const grid=node('div','tactic-inspection-skills');for(const [k,label] of Object.entries(skillNames)){const item=node('div','tactic-inspection-skill'),row=node('div'),track=node('div','shared-overview-track'),fill=node('span');row.append(node('span','',label),quality('b','',p.skills[k]));fill.dataset.tier=ratingTier(p.skills[k]);fill.style.width=p.skills[k]+'%';track.append(fill);item.append(row,track);grid.append(item);}box.append(grid,aggressionMeter(p));settings.append(box);}
+ function tacticSelect(root,title,options,value,apply){
+  const label=node('label','tactic-option-label'),select=node('select');
+  label.append(node('span','',title),select);
+  for(const [key,text] of options){
+   const opt=node('option','',text);opt.value=key;select.append(opt);
+  }
+  select.value=value;
+  select.onchange=()=>{apply(select.value);setNotice('Тактика изменена · сохрани настройки.');};
+  root.append(label);
+ }
+ function drawSettings(){settings.replaceChildren(node('h3','','Игровая схема'));const options=node('div','club-formation-options');for(const name of Object.keys(CLUB_FORMATIONS)){const b=button('',()=>{if(formation!==name){formation=name;chosen=clubTacticBest(ps,injuries,formation,chosen);selected=-1;draw();}},formation!==name),mini=node('div','club-formation-mini');for(const p of clubTacticPositions(name)){const dot=node('i');dot.style.left=p.x+'%';dot.style.top=p.y+'%';mini.append(dot);}b.append(mini,node('strong','',name));b.setAttribute('aria-pressed',String(name===formation));options.append(b);}settings.append(options);optionGroup(settings,'Стиль игры',[['balanced','Баланс'],['attack','Атака'],['defense','Оборона']],playStyle,v=>playStyle=v);optionGroup(settings,'Прессинг',[['low','Низкий'],['normal','Средний'],['high','Высокий']],press,v=>press=v);optionGroup(settings,'Темп',[['slow','Медленный'],['normal','Средний'],['fast','Быстрый']],tempo,v=>tempo=v);
+  tacticSelect(settings,'Розыгрыш',[['mixed','Смешанный'],['possession','Владение'],['vertical','Вертикальный'],['counter','Контратаки']],buildUp,v=>buildUp=v);
+  tacticSelect(settings,'Ширина',[['normal','Средняя'],['narrow','Узко'],['wide','Широко']],width,v=>width=v);
+  if(control?.canEdit){const label=node('label','kf-tactic-lock');label.append(delegate,node('span','','Поручить тренеру состав и тактику'));settings.append(label);}else settings.append(node('p','muted small','Игроки могут занять чужую позицию, но рейтинг снижается. Командные тренировки повышают сыгранность.'));drawInspection();}
+ function drawInspection(){settings.querySelector('.tactic-inspection')?.remove();const p=byId.get(inspected)||(!youth&&reserveRoster(d).find(q=>q.id===inspected)),box=node('section','tactic-inspection');if(!p){box.append(node('h3','','Характеристики игрока'),node('p','muted small','Нажми на футболиста, чтобы увидеть его навыки.'));settings.append(box);return;}const h=node('div','tactic-inspection-head'),info=node('div');info.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет'));const slot=chosen.indexOf(p.id),role=slot>=0?clubTacticSlots(formation)[slot]:p.position,detail=slot>=0?clubTacticDetails(formation)[slot]:playerRole(p);h.append(info,quality('b','',positionRating(p,role)));box.append(h);if(detail!==playerRole(p))box.append(node('p','muted small',playerRole(p)+' → '+detail+' · базовый рейтинг '+p.rating));const links=trainingData().chemistry?.[youth?'youth':'main']||{};const peers=chosen.filter(id=>id&&id!==p.id);const avg=peers.length?Math.round(peers.reduce((n,id)=>n+(links[chemistryPair(p.id,id)]??40),0)/peers.length):40;if(!academy)box.append(node('p','muted small','Сыгранность с составом: '+avg+'%'));box.append(fatigueMeter(p));const grid=node('div','tactic-inspection-skills');for(const [k,label] of Object.entries(skillNames)){const item=node('div','tactic-inspection-skill'),row=node('div'),track=node('div','shared-overview-track'),fill=node('span');row.append(node('span','',label),quality('b','',p.skills[k]));fill.dataset.tier=ratingTier(p.skills[k]);fill.style.width=p.skills[k]+'%';track.append(fill);item.append(row,track);grid.append(item);}box.append(grid,aggressionMeter(p));settings.append(box);}
  function inspectPlayer(p){inspected=p.id;drawInspection();drawMain();drawPlayers();}
  function syncTacticRoster(){d=world.development;ps=academy?(world.academy?.players||[]):activeTacticRoster(d,youth);injuries=academy?{}:d.injuries||{};byId=new Map(ps.map(p=>[p.id,p]));
   const saved=(academy?world.academy?.tactics:youth?d.youthTactics:d.tactics)?.lineup||[];
@@ -246,7 +259,7 @@ function showClubTactics(youth,focusId=null,academy=false,focusMarket=null){
   players.append(tabs);
  }const target=node('div','club-bench-target');const current=byId.get(chosen[selected]);target.append(tileIcon('football-pitch'),node('span','',selected>=0?(current?'Заменить: '+current.name:'Свободная позиция: '+clubTacticSlots(formation)[selected]):'Выбери игрока на поле для замены'));if(reserveView)target.replaceChildren(tileIcon('shirt'),node('span','','Выбери игрока для возврата в основу'));players.append(target);const search=node('input','club-tactics-search');search.type='search';search.placeholder=reserveView?'Поиск в резерве':'Поиск запасного';search.value=query;search.setAttribute('aria-label',search.placeholder);players.append(search);const filters=node('div','club-tactics-filters');for(const [v,label] of [['all','Все'],['ВРТ','ВРТ'],['ЗАЩ','Защ.'],['ПЗ','Полуз.'],['НАП','Нап.']]){const b=button(label,()=>{filter=v;rosterPage=0;drawPlayers();},filter!==v);b.setAttribute('aria-pressed',String(filter===v));filters.append(b);}players.append(filters);const list=node('div','club-tactics-player-list club-bench-list'),pager=node('div','club-tactics-pager');list.dataset.group='bench';players.append(list,pager);rosterObserver?.disconnect();function renderList(){list.replaceChildren();const activeRole=selected>=0?clubTacticSlots(formation)[selected]:null,activeDetail=selected>=0?clubTacticDetails(formation)[selected]:null,rows=(reserveView?reserves:bench).filter(p=>(filter==='all'||p.position===filter)&&p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId)||(selected<0?1:-1)*(Number(!!b.ban)-Number(!!a.ban))||Number(playerRole(b)===activeDetail)-Number(playerRole(a)===activeDetail)||Number(b.position===activeRole)-Number(a.position===activeRole)||b.rating-a.rating);const page=tacticRosterPage(rows,rosterPage,rosterCapacity);rosterPage=page.index;for(const p of page.rows){const injured=!!injuries[p.id],compatible=!activeRole||p.position===activeRole,b=node('button','club-tactics-roster-row club-bench-row'+(injured?' injured':'')+(activeRole&&compatible&&!injured?' compatible':''));b.type='button';if(academy){b.dataset.academyTacticPlayer=p.id;b.setAttribute('aria-haspopup','dialog');}if(p.id===focusId)b.classList.add('kf-arrived');b.dataset.tier=ratingTier(p.rating);b.disabled=false;b.draggable=!reserveView&&!injured&&!p.ban;if(p.ban)b.classList.add('suspended');const info=node('span','club-tactics-player-info');info.append(playerName(p),node('small','',playerRole(p)+' · '+p.age+' лет · '+(p.ban?'Пропуск матча':injured?'Травма' :reserveView?'Резерв':'Запас')));b.append(kitShirt(clubKit(own,kitSide),p.number),info,quality('b','club-tactics-rating',positionRating(p,activeRole)));b.dataset.tier=ratingTier(positionRating(p,activeRole));b.title=reserveView?'Открыть карточку резерва':p.ban?suspensionText(p):injured?'Травмирован':selected>=0?'Поставить на выбранную позицию':'Перетащи на поле или сначала выбери позицию';b.onclick=()=>{inspectPlayer(p);openTacticPlayerMenu(p);};b.ondragstart=e=>{dragging=p.id;e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move';};b.ondragend=()=>{dragging=null;};list.append(b);}if(!rows.length)list.append(node('p','muted small',reserveView&&!reserves.length?'Резерв пуст. Выбери футболиста основы и нажми «Перевести в резерв».':'Нет игроков по этому фильтру.'));pager.hidden=page.pages===1;pager.replaceChildren();const prev=button('‹',()=>{rosterPage--;renderList();},true),next=button('›',()=>{rosterPage++;renderList();},true);prev.setAttribute('aria-label','Предыдущая страница');next.setAttribute('aria-label','Следующая страница');prev.disabled=page.index===0;next.disabled=page.index===page.pages-1;pager.append(prev,node('span','',rows.length+' игроков · '+(page.index+1)+' / '+page.pages),next);}search.oninput=()=>{query=search.value;rosterPage=0;renderList();};renderList();if(typeof ResizeObserver!=='undefined'){rosterObserver=new ResizeObserver(()=>{const h=list.clientHeight;if(!h)return;const cs=getComputedStyle(list),rowHeight=parseFloat(cs.getPropertyValue('--bench-row-min'))||36,gap=parseFloat(cs.rowGap)||0;const size=tacticBenchCapacity(h,rowHeight,gap);if(size!==rosterCapacity){rosterCapacity=size;renderList();}});rosterObserver.observe(list);}}
  function draw(){drawSettings();drawMain();drawPlayers();const n=chosen.filter(Boolean).length;save.disabled=n!==11||saving;setNotice(n===11?(control?.canEdit?(!delegate.checked?'Тренер не сможет менять состав и тактику':'Тренер сможет менять состав и тактику'):policy?.locked?'Тренер может только предложить изменения':'11 / 11 игроков · готово к сохранению'):'Выбрано '+n+' / 11. Для этой схемы не хватает доступных игроков.');}
- async function submit(){if(saving||chosen.filter(Boolean).length!==11)return;if(chosen.some(id=>byId.get(id)?.ban)){setNotice('Футболист дисквалифицирован. Выбери замену.');return;}if(busy){setNotice('Синхронизация выполняется. Повтори сохранение.');return;}saving=true;save.disabled=true;close.disabled=true;reset.disabled=true;try{const ok=academy?await act('academy',{op:'tactics',club:world.mine,formation,style:playStyle,press,tempo,lineup:chosen}):await act('tactics',{youth,formation,style:playStyle,press,tempo,lineup:chosen,lock:!delegate.checked});if(ok){dialog.close();return;}setNotice('Не удалось сохранить. Проверь состав и повтори.');}finally{saving=false;save.disabled=false;close.disabled=false;reset.disabled=false;}}
+ async function submit(){if(saving||chosen.filter(Boolean).length!==11)return;if(chosen.some(id=>byId.get(id)?.ban)){setNotice('Футболист дисквалифицирован. Выбери замену.');return;}if(busy){setNotice('Синхронизация выполняется. Повтори сохранение.');return;}saving=true;save.disabled=true;close.disabled=true;reset.disabled=true;try{const ok=academy?await act('academy',{op:'tactics',club:world.mine,formation,style:playStyle,press,tempo,buildUp,width,lineup:chosen}):await act('tactics',{youth,formation,style:playStyle,press,tempo,buildUp,width,lineup:chosen,lock:!delegate.checked});if(ok){dialog.close();return;}setNotice('Не удалось сохранить. Проверь состав и повтори.');}finally{saving=false;save.disabled=false;close.disabled=false;reset.disabled=false;}}
  dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});dialog.addEventListener('close',()=>{rosterObserver?.disconnect();dialog.remove();});
  dialog.addEventListener('squad-moved',()=>{
   syncTacticRoster();
@@ -2366,6 +2379,9 @@ function matchLabel(p,id,data,minute,bench=false){
   if(move.in?.includes(p?.id))from=move.minute??45;
   if(move.out?.includes(p?.id))to=Math.min(to,move.minute??45);
  }
+ for(const x of [...(data.injuries||[]),...(data.cards||[]).filter(c=>c.color==='red')]){
+  if(x.playerId===p?.id)to=Math.min(to,x.minute);
+ }
  const played=Math.max(0,to-from);
  const tired=Math.min(100,(p?.fatigue||0)+Math.round((p?.load||0)*played/90));
  const name=node('span',bench?'bench-name':'match-player-name'),role=p?playerRole(p):'';
@@ -2381,6 +2397,17 @@ function matchCommentary(m,data,minute,live){
  add(0,'whistle','Стартовый свисток',home+' и '+away+' начинают встречу!');
  let h=0,a=0;
  const events=[...(data.goals||[]).map(g=>({...g,color:'goal'})),...(data.cards||[]),...(data.warnings||[]).map(g=>({...g,color:'warning'}))].sort((x,y)=>x.minute-y.minute);
+ for(const s of data.shots||[]){
+  if(s.outcome==='goal')continue;
+  const team=s.side==='home'?home:away,save=s.outcome==='save';
+  add(s.minute,'analysis',(save?'Сейв':'Удар мимо')+' · '+team,s.player+(save?' бьёт в створ. Вратарь выручает!':' не попадает в створ.'));
+ }
+ for(const x of data.injuries||[])add(x.minute,'warning','Травма · '+(x.club===m.home?home:away),x.player+' покидает поле из-за травмы.');
+ if(data.stats&&minute){
+  const {home:h,away:a}=data.stats;
+  add(minute,'analysis','Статистика · '+h.possession+'% владения у хозяев',
+   'Удары '+h.shots+' ∶ '+a.shots+' · В створ '+h.onTarget+' ∶ '+a.onTarget+' · Сейвы '+h.saves+' ∶ '+a.saves);
+ }
  for(const g of events){
   if(g.minute>minute)continue;
   if(g.color==='yellow'&&events.some(c=>c.secondYellow&&c.playerId===g.playerId&&c.minute===g.minute))continue;
@@ -2426,6 +2453,7 @@ function sharedLiveBoard(m,e=null){
  pitch.append(svg);field.append(pitch);arena.append(field);board.append(arena);
  const compact=matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)').matches;
  const draft=matchDraftFor(e,m),red=new Set((data.cards||[]).filter(c=>c.color==='red').map(c=>c.playerId)),markers=[];
+ const injured=new Set((data.injuries||[]).map(x=>x.playerId));
  board.classList.toggle('match-editing',!!draft);
  const side=node('aside','match-side kf-broadcast-bench'),commentary=node('aside','match-side kf-broadcast-commentary');
  if(e){arena.prepend(commentary);arena.append(side);}
@@ -2436,7 +2464,7 @@ function sharedLiveBoard(m,e=null){
  const redraw=()=>board.replaceWith(sharedLiveBoard(m,e));
  const sub=live?.substitutions?.[ownId]||{},departed=new Set(sub.out||[]),fieldLine=live?.lineups?.[ownId]||initial;
  const subCount=line=>departed.size+fieldLine.filter(id=>!line.includes(id)).length;
- const eligible=pid=>!departed.has(pid)&&!red.has(pid)&&!world.development?.injuries?.[pid]&&(e?.friendly||!world.development?.discipline?.players?.[pid]?.ban);
+ const eligible=pid=>!departed.has(pid)&&!red.has(pid)&&!injured.has(pid)&&!(data.players?.[ownId]?.[pid]?.unavailable??(world.development?.injuries?.[pid]||!e?.friendly&&world.development?.discipline?.players?.[pid]?.ban));
  if(live?.pause)board.classList.add('match-paused');
  if(observingBench)board.classList.add('kf-match-with-bench');
  if(e&&live&&!draft){
@@ -2473,9 +2501,13 @@ function sharedLiveBoard(m,e=null){
    if(red.has(pid))continue;
    const p=matchPlayer(id,pid),pos=positions[i]||{x:50,y:50},editable=!!draft&&id===ownId;
    const dot=editable?button('',()=>{if(draft.chosen)replacePlayer(i,draft.chosen);else{draft.slot=draft.slot===i?null:i;redraw();}}):button('',()=>{if(p)showGameNotice(club(id).name+' · '+playerRole(p)+' · № '+(p.number??'—')+' · Рейтинг: '+(p.rating??'—')+' · '+(dot.title.split(' · ').at(-1)||''),{title:p.name});},true);
+   if(injured.has(pid)){
+    if(!editable)continue;
+    dot.textContent='✚';dot.title='Травма · замените игрока';
+   }
    dot.className='shared-live-dot kf-match-player';
-   const label=matchLabel(p,id,data,minute);dot.append(playerMatchToken(p,kit),label);
-   dot.title=label.title;dot.dataset.side=teamSide;dot.setAttribute('aria-label',label.title);
+   const label=matchLabel(p,id,data,minute);if(!injured.has(pid))dot.append(playerMatchToken(p,kit));dot.append(label);
+   dot.title=(injured.has(pid)?'Травма · замените игрока · ':'')+label.title;dot.dataset.side=teamSide;dot.setAttribute('aria-label',dot.title);
    if(editable){
     dot.setAttribute('aria-label','Заменить '+(p?.name||'игрока в позиции'));
     dot.setAttribute('aria-pressed',String(draft.slot===i));dot.classList.toggle('match-replacement',fieldLine[i]!==pid);
@@ -2485,7 +2517,7 @@ function sharedLiveBoard(m,e=null){
    }
    const injury=playerInjuryBadge(p||{id:pid});if(injury)dot.append(injury);
    const x=teamSide?100-(100-pos.y)*.48:(100-pos.y)*.48;
-   markers.push({dot,side:teamSide,pid,x,y:pos.x,gk:i===0,index:i});pitch.append(dot);
+   if(injured.has(pid)){dot.style.left=x+'%';dot.style.top=pos.x+'%';}else markers.push({dot,side:teamSide,pid,x,y:pos.x,gk:i===0,index:i});pitch.append(dot);
   }
  }
  const ball=node('span','kf-match-ball');pitch.append(ball);animateSharedMatch(board,live,data,markers,ball);
@@ -2579,10 +2611,11 @@ function animateSharedMatch(board,live,data,markers,ball){
  const running=live&&live.phase!=='half',reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const start=(live?.phase==='second'?live?.secondAt:live?.start)??(Date.now()/1000+serverOffset);
  const teams=[markers.filter(p=>p.side===0&&!p.gk),markers.filter(p=>p.side===1&&!p.gk)];
- const last=data.goals?.at(-1),boolSecond=live?.phase==='second';
+ const last=data.shots?.at(-1)||data.goals?.at(-1),boolSecond=live?.phase==='second';
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  function passer(step){
-  const side=Math.floor(step/4)%2,team=teams[side];
+  const trace=data.possession,code=trace?.charCodeAt(trace.length-1);
+  const side=Number.isFinite(code)?Number(code>=71):Math.floor(step/4)%2,team=teams[side];
   return team.length?team[(step*3+Math.floor(step/4))%team.length]:{x:50,y:50,side};
  }
  function frame(){
@@ -2593,7 +2626,8 @@ function animateSharedMatch(board,live,data,markers,ball){
   const goalElapsed=last?t-(last.minute-(boolSecond?45:0))*25/45:Infinity;
   const shot=running&&last&&goalElapsed>=0&&goalElapsed<1.6;
   if(!running||reduced){bx=50;by=50;}
-  if(shot){const striker=markers.find(p=>p.pid===last.playerId)||from,goalX=last.side==='home'?97:3,p=clamp(goalElapsed/.85,0,1);bx=striker.x+(goalX-striker.x)*p;by=striker.y+(50-striker.y)*p;}
+  if(shot){const striker=markers.find(p=>p.pid===last.playerId)||from,goalX=last.side==='home'?97:3,p=clamp(goalElapsed/.85,0,1);bx=striker.x+(goalX-striker.x)*p;const endY=last.outcome==='miss'?68:last.outcome==='save'?53:50;
+   by=striker.y+(endY-striker.y)*p;if(last.outcome==='save')bx+=last.side==='home'?-6*p:6*p;}
   for(const p of markers){
    const dir=p.side===0?1:-1,near=Math.abs(p.x-bx)+Math.abs(p.y-by);
    const shift=running&&!reduced?(bx-50)*.16+dir*(p.side===from.side?4:1):0;
@@ -4935,6 +4969,9 @@ function presidentSportPanel(root){
   card.append(node('h3','',label),node('span','kf-policy-state',locked?'Состав и тактика закреплены':'Делегировано тренеру'),node('small','muted',cfg.formation||'Схема ещё не сохранена'));
   const actions=node('div','kf-president-actions');actions.append(button('Выбрать состав и тактику',()=>openClubTactics(youth)),button(locked?'Передать тренеру':'Закрепить текущий состав',()=>act('tactic-control',{youth,mode:locked?'delegate':'lock'}),true));card.append(actions);
   if(p?.status==='pending'){const proposal=node('div','kf-tactic-proposal');proposal.append(node('small','eyebrow','ПРЕДЛОЖЕНИЕ · '+p.sourceLabel),node('strong','',(p.cfg.formation||'Схема')+' · '+({attack:'Атака',defense:'Оборона',balanced:'Баланс'}[p.cfg.style]||p.cfg.style)),node('small','muted','Прессинг: '+({low:'низкий',normal:'средний',high:'высокий'}[p.cfg.press]||p.cfg.press)+' · Темп: '+({slow:'медленный',normal:'средний',fast:'быстрый'}[p.cfg.tempo]||p.cfg.tempo)));
+  if(p.cfg.buildUp||p.cfg.width)proposal.append(node('small','muted',
+   ({mixed:'Смешанный розыгрыш',possession:'Владение',vertical:'Вертикальная игра',counter:'Контратаки'}[p.cfg.buildUp]||'Смешанный розыгрыш')
+    +' · '+({normal:'Средняя ширина',wide:'Широко',narrow:'Узко'}[p.cfg.width]||'Средняя ширина')));
    const pool=new Map((youth?world.development.youth:world.development.main).map(x=>[x.id,x])),line=node('div','kf-proposed-lineup');p.cfg.lineup.forEach((id,i)=>{const player=pool.get(id),item=node('div');item.append(node('small','muted',String(i+1)),node('span','',player?.name||'Игрок недоступен'));if(player)item.append(quality('b','',player.rating));line.append(item);});proposal.append(line);
    const decisions=node('div','kf-president-actions');decisions.append(button('Утвердить',()=>act('tactic-control',{youth,mode:'approve',id:p.id})),button('Отклонить',()=>act('tactic-control',{youth,mode:'reject',id:p.id}),true));proposal.append(decisions);card.append(proposal);
   }else if(p?.status==='rejected')card.append(node('small','muted','Последнее предложение отклонено.'));

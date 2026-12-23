@@ -246,6 +246,7 @@ def main():
         staff_module = 'api/world-staff-development.php'
         sync_asset(ftp,staff_module,(ROOT/staff_module).read_bytes())
         print('PASS PHP staff-development module FTP bytes')
+        sync_asset(ftp,'api/world-match.php',(ROOT/'api/world-match.php').read_bytes())
         sync_asset(ftp,'api/world-store.php',(ROOT/'api/world-store.php').read_bytes())
         sync_asset(ftp,'api/world.php',(ROOT/'api/world.php').read_bytes())
         sync_asset(ftp,'api/account.php',(ROOT/'api/account.php').read_bytes())
