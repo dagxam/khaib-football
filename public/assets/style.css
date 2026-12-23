@@ -5988,7 +5988,7 @@ body.restored-club-session #store-dialog.board-profile-dialog[open]{
 .kf-staff-tree>.kf-staff-gallery-card:is([data-hierarchy="1"],[data-hierarchy="2"])::before{content:"";position:absolute;left:50%;top:calc(-1 * var(--gallery-gap));height:var(--gallery-gap);width:2px;background:#72937a;pointer-events:none}
 .kf-staff-tree>.kf-staff-gallery-card{min-height:0;max-height:100%}
 dialog.kf-job-single[open]{grid-template-rows:auto auto minmax(0,1fr);width:min(92%,900px);height:min(90%,800px)}
-.kf-job-single .kf-job-page{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline-end:1%;align-content:start;scroll-padding-block:1em}
+.kf-job-single .kf-job-page{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline-end:1%;align-content:start;scroll-padding-block:0}
 .kf-job-single .kf-job-page .kf-staff-development-record{gap:.45em}
 .kf-job-single .kf-job-page .kf-job-actions,.kf-job-single .kf-job-page .kf-staff-detail-copy{gap:.35em;justify-items:stretch}
 .kf-job-single .kf-job-actions .button{min-height:2.5em}
