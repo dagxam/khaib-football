@@ -6034,3 +6034,18 @@ dialog.kf-job-single[open]{grid-template-rows:auto auto minmax(0,1fr);width:min(
 .career-profile .kf-governance-person .button {width:100%;margin:0;min-width:0;min-height:44px;padding:.42rem .5rem;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .career-profile .kf-governance-person .kf-employment-staff-summary {border:0;background:#10241b80;grid-template-columns:minmax(0,1fr);padding:7px;gap:5px}
 .career-profile .kf-governance-person .kf-employment-staff-level {text-align:start}
+
+/* Dedicated event streams: compact, themed, and independent from the club inbox. */
+.kf-section-event-feed{margin:0 0 9px;border:1px solid #3c6348;border-radius:12px;background:#1b3529;min-width:0;overflow:hidden}
+.kf-section-event-feed>summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;box-sizing:border-box;cursor:pointer;list-style:none;color:#edf5e9;font-weight:750;flex-wrap:wrap}
+.kf-section-event-feed>summary::-webkit-details-marker{display:none}
+.kf-section-event-feed>summary>span:nth-child(2){flex:1;min-width:0}
+.kf-section-event-feed>summary:after{content:'⌄';margin-inline-start:2px;color:#b6f66c;font-size:17px}
+.kf-section-event-feed[open]>summary:after{transform:rotate(180deg)}
+.kf-section-event-feed[open]>summary{border-bottom:1px solid #3c6348}
+.kf-section-event-feed .career-mail-list{padding:8px;margin:0;max-height:min(42dvh,310px);overflow:auto;overscroll-behavior:contain}
+.kf-section-event-feed .career-mail-row{min-width:0}
+.kf-section-event-feed .career-mail-preview{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.restored-profile>summary.kf-notice-target{position:relative}
+.restored-profile>summary>.kf-section-unread{position:absolute;inset-block-start:0;inset-inline-end:0}
