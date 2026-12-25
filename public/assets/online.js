@@ -551,8 +551,12 @@ function dashboardPages(grid,panels){
   for(const [i,p] of panels.entries()){
    const opt=node('option','',p.querySelector('h3')?.textContent||String(i+1));opt.value=String(i);select.append(opt);
   }
-  const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);select.focus({preventScroll:true});};
-  const prev=button('‹',()=>move(dashboardPage-1),true),next=button('›',()=>move(dashboardPage+1),true);
+  const move=n=>{dashboardPage=(n+panels.length)%panels.length;fitDashboardGrid(grid);};
+  // Safari on iOS may open the native picker when a neighbouring button focuses
+  // a select. Paging must only change the visible panel, never focus the picker.
+  const step=delta=>{if(document.activeElement===select)select.blur();move(dashboardPage+delta);};
+  const prev=button('',()=>step(-1),true),next=button('',()=>step(1),true);
+  prev.classList.add('kf-dash-arrow','kf-dash-arrow-prev');next.classList.add('kf-dash-arrow','kf-dash-arrow-next');
   prev.setAttribute('aria-label','Предыдущий раздел');next.setAttribute('aria-label','Следующий раздел');
   select.onchange=()=>move(Number(select.value));bar.append(prev,select,next);grid.before(bar);
  }

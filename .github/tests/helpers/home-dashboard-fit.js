@@ -81,6 +81,33 @@ async function verifyHomeDashboard(ctx){
  const start=async (w,h)=>{const mobile=w<=740;await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});await send('Emulation.setTouchEmulationEnabled',{enabled:mobile,maxTouchPoints:mobile?5:1});await send('Page.navigate',{url:origin+'/online.html?tab=home'});await ready("document.querySelector('.kf-dashboard-staff-list')?.dataset.staffTeam==='main'");await settle();};
  try{
   fixture.setCount(5);
+  // Real touch input on the side controls: switching a dashboard panel must
+  // not focus the native select (iOS treats programmatic focus as opening it).
+  for(const [w,h] of [[390,844],[320,568],[568,320]]){
+   await start(w,h);
+   await team(0);
+   const pager=()=>js(`(()=>{const bar=document.querySelector('.kf-dash-pages'),s=bar.querySelector('select'),[left,right]=bar.querySelectorAll('button'),rect=e=>{const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height,top:r.top,bottom:r.bottom,left:r.left,right:r.right};};return {left:rect(left),right:rect(right),center:rect(s),appearance:getComputedStyle(s).appearance,value:Number(s.value),count:s.options.length,focused:document.activeElement===s,visible:[...document.querySelectorAll('.restored-dash-grid>.restored-panel:not(.kf-off-page)')].map(e=>e.querySelector('h3')?.textContent),label:s.options[s.selectedIndex].textContent};})()`);
+   const hit=async p=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await settle();};
+   // Deliberately listen for a focus event instead of merely checking the
+   // final activeElement (a transient focus is enough to open the iOS picker).
+   await js(`(()=>{const s=document.querySelector('.kf-dash-pages select');window.__dashSelectFoci=0;s.addEventListener('focus',()=>window.__dashSelectFoci++);})()`);
+   const before=await pager();
+   assert.equal(before.appearance,'none','native double-arrow hidden');
+   assert.ok(Math.abs(before.left.w-before.right.w)<1&&Math.abs(before.left.h-before.center.h)<1&&Math.abs(before.right.h-before.center.h)<1,'pager controls are aligned');
+   assert.ok(before.left.right<before.center.left&&before.center.right<before.right.left,'pager controls do not overlap');
+   await hit(before.right);const next=await pager();
+   assert.equal(next.value,(before.value+1)%before.count);
+   assert.deepEqual(next.visible,[next.label]);assert.equal(next.focused,false);
+   await hit(next.left);const prev=await pager();
+   assert.equal(prev.value,before.value);assert.deepEqual(prev.visible,[prev.label]);assert.equal(prev.focused,false);
+   assert.equal(await js('window.__dashSelectFoci'),0,'arrow taps must not open/focus the picker');
+   // The center still supports explicit direct choice and wraps correctly.
+   await js(`(()=>{const s=document.querySelector('.kf-dash-pages select');s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}));})()`);await settle();
+   const first=await pager();await hit(first.left);const last=await pager();
+   assert.equal(last.value,last.count-1);assert.deepEqual(last.visible,[last.label]);
+  }
+  console.log('PASS mobile pager: touch arrows cycle, never focus picker, symmetric controls at 3 viewport sizes');
+  if(ctx.arrowsOnly)return;
   for(const [w,h] of sizes){
    await start(w,h);
    for(const [t,expected] of [[0,['president','club-manager','coach-main','surgeon','psychologist']],[1,['coach-youth','scout:0','scout:1','scout:2','scout:3','scout:4']],[2,['academy-coach','academy-scout']]]){
