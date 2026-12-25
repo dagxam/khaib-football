@@ -54,10 +54,10 @@ async function main(){
   };
   const measure=sel=>js('('+fit.toString()+')('+JSON.stringify(sel)+')');
   if(!process.argv.includes('--session-only')&&!process.argv.includes('--small-staff-only')){
-   await verifyHomeDashboard({world,dev,send,origin,js,ready,settle,baseline:process.argv.includes('--home-baseline')});
+   await verifyHomeDashboard({world,dev,send,origin,js,ready,settle,baseline:process.argv.includes('--home-baseline'),arrowsOnly:process.argv.includes('--arrows-only')});
    assert.deepEqual(errors,[],'No uncaught exceptions while switching or resizing the dashboard');
   }
-  if(process.argv.includes('--home-only')||process.argv.includes('--home-baseline')){assert.equal(badPosts,0,'Dashboard viewing must not mutate even the fixture world');return;}
+  if(process.argv.includes('--home-only')||process.argv.includes('--home-baseline')||process.argv.includes('--arrows-only')){assert.equal(badPosts,0,'Dashboard viewing must not mutate even the fixture world');return;}
   for(const [w,h] of process.argv.includes('--session-only')?[]:process.argv.includes('--small-staff-only')?[[480,300],[320,360]]:[[480,300],[320,360],[1440,900],[1280,600],[390,844],[320,568],[568,320],[320,440]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
    await send('Page.navigate',{url:origin+'/online.html?tab=home'});await ready("!!document.querySelector('.kf-dashboard-staff-panel button[aria-label]')");
