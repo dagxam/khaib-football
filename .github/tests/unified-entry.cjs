@@ -201,7 +201,28 @@ a.ok(j.includes('function personalFunding('));a.ok(j.includes("packs.dataset.pay
  state.manager.mail[1].read=true;a.equal(unread(['transfers']),0);
  state.manager.mail[1].read=false;q.status='signed';a.equal(unread(['transfers']),0);
  report.players=[];a.equal(unread(['scouts']),0);
+ const state2={mine:'team',manager:{mail:[
+  {id:'s1-calendar-11-free-team',title:'Бесплатная командная тренировка'},
+  {id:'s1-e7-soon-ready-team',title:'До начала матча 2 минуты'}, {id:'s1-e7-result-team',title:'Матч завершён'},
+  {id:'friendly-soon-123',title:'Скоро товарищеский матч'}, {id:'staff-s1-e7-team-main',title:'Тренер подготовил состав'},
+  {id:'manager-finance-team-1',title:'Финансовый отчёт менеджера'},
+  {id:'scout-a',title:'Отчёт скаута'}, {id:'scout-reply-player-2',title:'Ответ футболиста'},
+  {id:'transfer-a',title:'Предложение о покупке'}, {id:'contract-ready-'+ref,title:'Контракт готов к подписанию'},
+  {id:'contract-start-'+ref,title:'Переговоры начаты'},
+  {id:'injury-a',title:'Травма на тренировке'}, {id:'financial-warning-a',title:'Финансовый кризис'},
+  {id:'friendly-invite-a',title:'Приглашение на товарищеский матч'}, {id:'admin-account-a',title:'Подарок от администрации'}
+ ]},store:{contracts:[{id:ref,kind:'buy',status:'ready'}]}};
+ const {clubMailbox,sectionUnread}=new Function('world','mailPriority',source+';return {clubMailbox,sectionUnread};')(state2,()=> 'normal');
+ a.deepEqual(clubMailbox(state2.manager.mail).unread.map(m=>m.id),['injury-a','financial-warning-a','friendly-invite-a','admin-account-a']);
+ a.equal(sectionUnread(['scouts']),2);a.equal(sectionUnread(['transfers']),2);
+ a.equal(sectionUnread(['training','staff']),0);a.equal(sectionUnread(['matches']),1);
+ a.ok(clubMailbox(state2.manager.mail).read.some(m=>m.id==='s1-e7-result-team'));
+ a.ok(!clubMailbox(state2.manager.mail).read.some(m=>m.id==='scout-a'));
+ state2.manager.mail.find(m=>m.id==='scout-a').read=true;
+ a.equal(sectionUnread(['scouts']),1);a.ok(clubMailbox(state2.manager.mail).read.some(m=>m.id==='scout-a'));
+ state2.mine=null;a.equal(clubMailbox(state2.manager.mail).unread.length,state2.manager.mail.length-1,'free manager mail unchanged');
  console.log('PASS routed badges, superseded negotiation and resolved scout report');
+ console.log('PASS important-only inbox, quiet routine history, separate scout and transfer badges, free career unchanged');
 }
 
 {a.ok(j.includes("act('xp-spend'"));a.ok(j.includes("Свободный опыт"));a.ok(world.includes("function kf_xp_spend("));a.ok(world.includes("kf_xp_available($p)"));console.log('PASS shared career XP and server-backed specialty upgrades');}
