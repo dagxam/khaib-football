@@ -384,32 +384,31 @@ async function launchFixture(event,youth,mode){
 }
 function dashboardNext(root,own,academy=false){
  const youth=academy?false:dashboardYouth,{event,match:m,next}=academy?academyFixture(own.id):clubFixture(youth,own.id);
- if(next){
-  const group=node('div','kf-fixture-preview'),teams=node('div','restored-fixture-sides');
-  const label=academy||next.extra||next.friendly||youth?next.label:(next.type==='league'?clubLeagueName(own):titles[next.type]||'Турнир')+' · '+next.label;
-  group.append(node('p','restored-fixture-label',label));
-  for(const [i,id] of [next.home,next.away].entries()){
-   if(i)teams.append(node('strong','restored-versus',m?.live?score(m):'VS'));
-   const team=node('div','restored-fixture-team'),c=club(id);
-   team.append(clubCrest(c),node('strong','',c?.name||'—'));teams.append(team);
-  }
-  group.append(teams);
-  const kickoff=node('div','kf-fixture-detail');
-  kickoff.append(node('span','',next.home===own.id?'Домашняя игра':'Выездная игра'));
-  if(next.day!=null)kickoff.append(fixtureGameDate(next));
-  else kickoff.append(node('small','','Время уточняется'));
-  group.append(kickoff);root.append(group);
- }else{
-  const group=node('div','kf-fixture-preview kf-awaiting-fixture'),center=node('div','kf-awaiting-center'),detail=node('div','kf-fixture-detail');
-  center.append(tileIcon('football-pitch'),node('strong','','Ожидаем расписание'));
-  detail.append(node('span','','Дата и время уточняются'));
-  group.append(node('p','restored-fixture-label',academy?'Академия · 6–14 лет':youth?'Молодёжный состав U19':'Основной состав'),center,detail);root.append(group);
+ const group=node('div','kf-fixture-preview'+(next?'':' kf-awaiting-fixture')),teams=node('div','restored-fixture-sides');
+ const label=next?(academy||next.extra||next.friendly||youth?next.label:(next.type==='league'?clubLeagueName(own):titles[next.type]||'Турнир')+' · '+next.label):(academy?'Академия · 6–14 лет':youth?'Молодёжный состав U19':'Основной состав');
+ group.append(node('p','restored-fixture-label',label));
+ // Never show a fictional opponent before the schedule is known.
+ const sides=next?[club(next.home),club(next.away)]:[own,null];
+ for(const [i,c] of sides.entries()){
+  if(i)teams.append(node('strong','restored-versus',m?.live?score(m):'VS'));
+  const team=node('div','restored-fixture-team');
+  if(c)team.append(clubCrest(c),node('strong','',c.name));
+  else team.append(node('span','kf-fixture-unknown','?'),node('strong','','Соперник уточняется'));
+  teams.append(team);
  }
+ group.append(teams);
+ const status=node('div','kf-fixture-status');
+ status.append(tileIcon('fixture-calendar'),node('strong','',!next?'Ожидаем расписание':m?.live?'Матч идёт':next.home===own.id?'Домашняя игра':'Выездная игра'));
+ const kickoff=node('div','kf-fixture-detail');
+ kickoff.append(tileIcon('fixture-clock'));
+ if(next?.day!=null)kickoff.append(fixtureGameDate(next));
+ else kickoff.append(node('span','','Дата и время уточняются'));
+ group.append(status,kickoff);root.append(group);
  const actions=node('div','kf-fixture-actions'),calendar=world.calendar;
  const timing=fixtureWindow(calendar,next,m,event,Date.now()/1000+serverOffset);
  const allowed=m&&(academy?world.academy.control:canManageMatch(m,youth)),available=timing.canPlay&&allowed,ready=!!m?.ready?.includes(world.mine);
- const play=fixtureAction(ready?'Готовность подтверждена':'Играть','futbol',()=>launchFixture(event,youth,'normal'));
- const quick=fixtureAction('Рассчитать','bolt',()=>launchFixture(event,youth,'quick'),true);
+ const play=fixtureAction(ready?'Готовность подтверждена':'Играть','fixture-play',()=>launchFixture(event,youth,'normal'));
+ const quick=fixtureAction('Рассчитать','fixture-calculator',()=>launchFixture(event,youth,'quick'),true);
  play.dataset.fixtureAction='play';quick.dataset.fixtureAction='quick';
  play.disabled=!available||ready;
  quick.disabled=!available||ready||m.humans.length!==1;
@@ -428,7 +427,7 @@ function dashboardNext(root,own,academy=false){
  else if(timing.canTrain)note='«Играть» и «Рассчитать» откроются в день матча.';
  if(academy){academyActions(actions,m,event);root.append(actions);return;}const offer=trainingOffer(youth,null,'session'),data=trainingData(),team=youth?'youth':'main';
  const trained=timing.trainingDay!==null&&(data.teamDays?.[team]??-1)>=timing.trainingDay;
- const training=fixtureAction(trained?'Тренировка проведена':'Тренировка','dumbbell',()=>{
+ const training=fixtureAction(trained?'Тренировка проведена':'Тренировки','dumbbell',()=>{
   fixtureTraining={youth,day:next.day};
   navigateClub('training',youth);
  },true);
@@ -439,7 +438,7 @@ function dashboardNext(root,own,academy=false){
  else if(!next)note='Тренировка откроется накануне матча.';
  else if(!note&&timing.trainingDay!==null&&calendar.day<timing.trainingDay)note='Тренировка откроется '+gameDate(timing.trainingDay)+'.';
  if(note)actions.append(node('p','kf-fixture-wait',note));
- actions.append(training);root.append(actions);
+ actions.insertBefore(training,quick.nextSibling);root.append(actions);
 }
 function dashboardScorers(root,own,academy=false){
  const level=academy?own.level:dashboardScorerLevel??own.level,entries=new Map();
@@ -1821,9 +1820,9 @@ function academyFixture(own){
 function academyActions(actions,m,event){
  const a=world.academy,done=a.trained===world.calendar.day;
  const b=fixtureAction(done?'Тренировка проведена':'Тренировка академии','dumbbell',()=>act('academy',{club:world.mine,op:'train'}),true);
- b.classList.add('kf-fixture-training');b.disabled=done||!!m?.live||!(a.control||a.canHire);
+ b.classList.add('kf-fixture-training');b.dataset.fixtureAction='training';b.disabled=done||!!m?.live||!(a.control||a.canHire);
  if(event?.matches.some(q=>q.hg!=null&&[q.home,q.away].includes(world.mine)))actions.append(fixtureAction('Итоги матча','futbol',()=>navigateClub('academy-match',false),true));
- actions.append(b);
+ actions.insertBefore(b,actions.children[2]||null);
 }
 function academyMatchday(){
  const e=world.academyEvent,m=e?.matches.find(q=>[q.home,q.away].includes(world.mine));

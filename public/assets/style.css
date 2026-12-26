@@ -6049,3 +6049,133 @@ dialog.kf-job-single[open]{grid-template-rows:auto auto minmax(0,1fr);width:min(
 
 .restored-profile>summary.kf-notice-target{position:relative}
 .restored-profile>summary>.kf-section-unread{position:absolute;inset-block-start:0;inset-inline-end:0}
+
+/* Next match: stadium scene, actual fixture data, and three equal controls.
+   The artwork is local vector decor; names, crests and dates remain live. */
+.restored-dashboard .restored-dash-grid .restored-next {
+ --fixture-lime:#baff35;--fixture-green:#4fdb82;
+ border-color:#4bc777;border-radius:clamp(10px,1.3vw,19px);
+ background:radial-gradient(ellipse at 50% 100%,#09412a80,transparent 58%),linear-gradient(180deg,#03231c,#021b14 75%,#031c15);
+ box-shadow:inset 0 0 0 1px #7fff8820;position:relative;
+}
+.restored-dashboard .restored-next::after {
+ content:"";height:2px;position:absolute;inset:auto 9% 0;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#58c85b,#d7ff32,#58c85b,transparent);box-shadow:0 0 14px #b6ff2940;border-radius:100%;
+}
+.restored-dashboard .restored-next .restored-panel-head{
+ padding-bottom:clamp(5px,1dvh,12px);margin-bottom:0;border-bottom:1px solid transparent;
+ border-image:linear-gradient(90deg,transparent,#5fdd64,#c5ff30,#5fdd64,transparent) 1;
+}
+.restored-dashboard .restored-next .restored-panel-head h3{color:#f7fbf6;font-weight:850;text-shadow:0 1px 5px #0007}
+.restored-dashboard .restored-next .restored-panel-head .store-tile-icon{color:var(--fixture-lime)}
+.restored-dashboard .restored-next .kf-fixture-preview{
+ display:grid;position:relative;isolation:isolate;min-width:0;padding:clamp(7px,1.2dvh,16px) 2% 2%;
+ gap:clamp(4px,.75dvh,10px);border:0;border-radius:0;text-align:center;align-content:center;
+ background:linear-gradient(180deg,#031e1910 0%,#031e1900 42%,#041f17a0 78%,#031e17 100%),url("/assets/icons/fixture-stadium.svg") center 30%/100% auto no-repeat;
+}
+.restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-label{
+ margin:0;padding:2px 6px;max-width:100%;justify-self:center;color:#e3f3d9;font-weight:650;font-size:clamp(10px,.8vw,14px);
+ line-height:1.2;overflow-wrap:anywhere;text-shadow:0 1px 4px #000;
+}
+.restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-sides{
+ grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);gap:clamp(5px,1.2vw,17px);
+ padding:clamp(3px,.8dvh,12px) 0;align-items:start;min-height:0;
+}
+.restored-dashboard .restored-next .restored-fixture-team{gap:4px;line-height:1.15;color:#fff;text-shadow:0 2px 4px #00150e}
+.restored-dashboard .restored-next .restored-fixture-team strong{font-weight:850;overflow-wrap:anywhere;max-width:100%;text-align:center}
+.restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-team .kf-club-crest,
+.restored-dashboard .restored-next .kf-fixture-unknown {
+ width:clamp(36px,4.6vw,82px);height:auto;aspect-ratio:1;max-width:100%;filter:drop-shadow(0 3px 4px #00170dde);
+}
+.restored-dashboard .restored-next .kf-fixture-unknown {display:grid;place-items:center;clip-path:polygon(5% 0,95% 0,100% 12%,91% 66%,50% 100%,9% 66%,0 12%);background:linear-gradient(145deg,#405c50,#173126);color:#bae6bc;font-weight:900;font-size:clamp(1.3rem,3vw,2rem);border:2px solid #6f9c79}
+.restored-dashboard .restored-next .kf-fixture-preview .restored-versus{
+ color:white;border:1px solid #64ed86;border-radius:clamp(7px,1vw,12px);padding:.45em .55em;
+ background:linear-gradient(160deg,#12632f,#03301d);box-shadow:inset 0 0 9px #abff4929,0 2px 9px #00180e;
+ font-size:clamp(15px,1.5vw,25px);font-weight:950;line-height:1.1;
+}
+.restored-dashboard .restored-next .kf-fixture-status {
+ display:flex;justify-content:center;align-items:center;gap:.45em;justify-self:center;width:min(100%,95%);
+ padding:.36em .4em;box-sizing:border-box;border:1px solid #60ef57;border-radius:999px;
+ background:linear-gradient(180deg,#104c28,#042717);color:#fff;font-size:clamp(10px,.9vw,15px);line-height:1.1;
+ box-shadow:inset 0 0 12px #80f44f23;text-align:center;min-width:0;
+}
+.restored-dashboard .restored-next .kf-fixture-status .store-tile-icon,
+.restored-dashboard .restored-next .kf-fixture-detail .store-tile-icon{width:1.18em;height:1.18em;flex:none;color:var(--fixture-lime);background:none}
+.restored-dashboard .restored-next :is(.kf-fixture-status,.kf-fixture-detail) .store-tile-icon::before{width:100%;height:100%}
+.restored-dashboard .restored-next .kf-fixture-detail{
+ border:0;padding:2px 0 0;gap:.35rem;color:#c5e0d2;font-size:clamp(10px,.8vw,13px);line-height:1.15
+}
+.restored-dashboard .restored-next .kf-fixture-detail :is(span,strong,time,small){white-space:normal;text-align:center}
+.restored-dashboard .restored-next .kf-fixture-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.6vw,10px);align-items:stretch;margin-top:clamp(5px,.8dvh,11px)}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action]{
+ grid-column:auto;display:flex;flex-direction:column;align-items:center;justify-content:center!important;gap:.22em;
+ min-width:0;min-height:clamp(46px,7dvh,75px);padding:.3em .16em;line-height:1.1;box-sizing:border-box;text-align:center;
+ border:1px solid #48ca71;border-radius:clamp(7px,1vw,13px);background:linear-gradient(160deg,#0d4927 0%,#042816 75%);
+ color:#f5fff3;font-size:clamp(10px,.86vw,14px);font-weight:800;white-space:normal;overflow-wrap:anywhere;
+ box-shadow:inset 0 0 0 1px #8cff8529;margin:0;
+}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action] .store-tile-icon{
+ display:grid;place-items:center;width:clamp(17px,2.1dvh,30px);height:clamp(17px,2.1dvh,30px);background:none;color:var(--fixture-lime);flex:none;
+}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action] .store-tile-icon::before{width:100%;height:100%}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action=play]:enabled{
+ border:2px solid #ceff35;background:linear-gradient(160deg,#17672b,#073516);box-shadow:0 0 12px #9bff2c66,inset 0 0 10px #d2ff2c30;color:#fff;
+}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action=quick]:enabled,
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action=training]:enabled{
+ background:linear-gradient(160deg,#115e2c,#05331c);border-color:#5ce57c;color:#fff;
+}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action]:disabled{
+ opacity:1;color:#9eb8a7;background:linear-gradient(160deg,#153b29,#102a20);border-color:#396449;cursor:default;box-shadow:none;
+}
+.restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action]:disabled .store-tile-icon{color:#7d9c79;background:none}
+.restored-dashboard .restored-next .kf-fixture-actions .kf-fixture-training-stock{margin:0;padding:.12em .25em;white-space:normal;font-size:.73em;line-height:1.05;background:#264b2e}
+.restored-dashboard .restored-next .kf-fixture-actions>.button:not([data-fixture-action]){grid-column:1/-1}
+.restored-dashboard .restored-next .kf-fixture-wait{grid-column:1/-1;min-height:0;font-size:clamp(10px,.76vw,13px);color:#a7c7b1}
+@media(min-height:461px) and (max-width:1100px){
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview{padding:clamp(9px,2dvh,22px) 3% 3%;gap:clamp(7px,1.3dvh,16px);background-size:cover;background-position:center}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-sides{padding:clamp(7px,2.4dvh,24px) 0}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-team .kf-club-crest,.restored-dashboard .kf-paged .restored-next .kf-fixture-unknown{width:clamp(50px,min(22vw,13dvh),112px)}
+ .restored-dashboard .kf-paged .restored-next .restored-fixture-team{font-size:clamp(13px,3.8vw,20px)}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-versus{font-size:clamp(18px,5vw,32px)}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-status{font-size:clamp(13px,3.5vw,18px)}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-label,.restored-dashboard .kf-paged .restored-next .kf-fixture-detail{font-size:clamp(12px,3.2vw,15px)}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-actions>[data-fixture-action]{font-size:clamp(11px,3.1vw,16px);min-height:clamp(64px,11dvh,99px)}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-actions>[data-fixture-action] .store-tile-icon{width:clamp(25px,6.6vw,40px);height:clamp(25px,6.6vw,40px)}
+}
+@media(max-height:460px) and (min-width:460px) and (max-width:1100px){
+ .restored-dashboard .kf-paged .restored-next>.restored-panel-content{grid-template-columns:1.12fr 1fr;align-items:center;gap:.2rem .4rem}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview{padding:.2rem;gap:.12rem;background-size:cover}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-sides{padding:.1rem 0}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-actions>[data-fixture-action]{min-height:48px}
+}
+/* Keep both light towers visible on phone-sized cards. Compact short displays
+   without dropping a team, date or action. */
+.restored-dashboard .restored-next .kf-fixture-preview,
+.restored-dashboard .kf-paged .restored-next .kf-fixture-preview{background-size:100% 100%;background-position:center}
+@media(min-height:461px) and (max-width:1100px){
+ .restored-dashboard .kf-paged .restored-next .restored-panel-head h3{font-size:clamp(15px,4vw,23px)}
+}
+@media(min-width:1101px) and (max-height:720px),(max-width:1100px) and (min-height:461px) and (max-height:680px){
+ .restored-dashboard .restored-next .restored-panel-head{padding-bottom:3px;margin:0}
+ .restored-dashboard .restored-next .kf-fixture-preview,.restored-dashboard .kf-paged .restored-next .kf-fixture-preview{padding:4px 1%;gap:3px}
+ .restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-sides,.restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-sides{padding:2px 0;gap:4px}
+ .restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-team .kf-club-crest,.restored-dashboard .restored-next .kf-fixture-unknown,.restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-team .kf-club-crest,.restored-dashboard .kf-paged .restored-next .kf-fixture-unknown{width:clamp(34px,8dvh,52px)}
+ .restored-dashboard .restored-next .restored-fixture-team{gap:2px;font-size:clamp(10px,2.1dvh,13px)}
+ .restored-dashboard .restored-next .kf-fixture-status{padding:3px 4px}
+ .restored-dashboard .restored-next .kf-fixture-actions,.restored-dashboard .kf-paged .restored-next .kf-fixture-actions{margin-top:4px;gap:4px}
+ .restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action],.restored-dashboard .kf-paged .restored-next .kf-fixture-actions>[data-fixture-action]{min-height:44px;padding:.2em .12em}
+ .restored-dashboard .restored-next .kf-fixture-actions>[data-fixture-action] .store-tile-icon,.restored-dashboard .kf-paged .restored-next .kf-fixture-actions>[data-fixture-action] .store-tile-icon{width:19px;height:19px}
+}
+@media(max-height:460px) and (min-width:460px) and (max-width:1100px){
+ .restored-dashboard .kf-paged .restored-next>.restored-panel-content{gap:0 .4rem}
+ .restored-dashboard .kf-paged .restored-next .restored-panel-head{padding:0 0 2px}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview{gap:0;padding:1px 2px}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-label{padding:0}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-fixture-team .kf-club-crest,.restored-dashboard .kf-paged .restored-next .kf-fixture-unknown{width:28px}
+ .restored-dashboard .kf-paged .restored-next .restored-fixture-team{font-size:10px;gap:1px}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-preview .restored-versus{font-size:13px;padding:3px}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-status{padding:1px 3px}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-detail{padding-top:0;font-size:10px}
+ .restored-dashboard .kf-paged .restored-next .kf-fixture-actions>[data-fixture-action]{min-height:44px}
+}
