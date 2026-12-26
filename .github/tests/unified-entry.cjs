@@ -387,3 +387,39 @@ a.ok(j.includes('staffDirectory(staff);content.append(staff)')&&css.includes('.s
  for(const [m,target] of [[{id:'s1-calendar-11-free-kf-5-01'},'training'],[{id:'s1-e5-result-club'},'cup'],[{id:'s1-e7-soon-ready-club'},'super'],[{id:'s1-e8-result-club'},'extra:tournament-1'],[{id:'bank-closed-x'},'bank'],[{id:'unrelated',title:'Тренировка, матч, кубок'},null],[{id:'s1-calendar-22-soon-club',sectionTarget:'cup'},'cup']])a.equal(classify(m),target);
  console.log('PASS exact notification target routing, historical fixture and bank categories, no guessing from titles');
 }
+
+{
+ // A long-running club had 66 unread but resolved injury reports. Reloading
+ // hides those alerts without deleting the journal or hiding real current work.
+ const old=Array.from({length:66},(_,n)=>({id:'injury-old'+n+'-p'+n,title:'Травма в матче',read:false})),
+  current={id:'injury-new-p0',title:'Травма на тренировке',read:false},
+  ref='b'.repeat(24),expired='c'.repeat(24),
+  mail=[...old,current,
+   {id:'staff-request-old',title:'Согласование',read:false},
+   {id:'board-in-old',title:'Запрос',read:false},
+   {id:'s9-calendar-3-free-team',title:'Бесплатная командная тренировка',read:false},
+   {id:'legacy-routine',title:'Матч завершён',read:false},
+   {id:'financial-warning-team-9-100',title:'Финансовый кризис',read:false},
+   {id:'scout-old',scoutMission:'gone',read:false},
+   {id:'scout-reply-new',scoutMission:'live',scoutPlayer:'p2',read:false},
+   {id:'transfer-'+expired,read:false},{id:'transfer-'+ref,read:false},
+   {id:'admin-account-a',title:'Решение администрации',read:false},
+   {id:'graduate-p3',title:'Выпускник академии',read:false}];
+ const state={mine:'team',season:10,manager:{mail},development:{injuries:{p0:{key:'new'}},graduates:[{player:{id:'p3'}}],main:[],youth:[]},
+   store:{contracts:[],staffRequests:[],leadership:{requests:[]}},scoutNetwork:{missions:[{id:'live',status:'ready',players:[{player:{id:'p2'}}]}]},
+   transfers:[{id:ref,seller:'team',status:'pending'},{id:expired,seller:'team',status:'closed'}]};
+ const source=j.slice(j.indexOf('function mailSection(m)'),j.indexOf('function headerMenuGroup('));
+ const {clubMailbox,sectionBadge,sectionNotifications}=new Function('world','node',source+';return {clubMailbox,sectionBadge,sectionNotifications};')(state,(_tag,_class,text)=>({text,setAttribute(){}}));
+ const badge=keys=>{const out=[];sectionBadge({classList:{add(){}},append(x){out.push(x.text)}},keys);return out;};
+ a.deepEqual(badge(['medical','training','staff','leadership','manager']),[]);
+ a.deepEqual(badge(['matches','cup','super']),[]);
+ a.deepEqual(badge(['scouts']),['1']);a.deepEqual(badge(['transfers']),['1']);
+ a.deepEqual(sectionNotifications('medical').map(m=>m.id),[current.id]);
+ const box=clubMailbox(mail);
+ a.deepEqual(box.unread.map(m=>m.id),[current.id,'admin-account-a','graduate-p3']);
+ for(const m of old){a.ok(box.read.some(x=>x.id===m.id&&x.read));a.equal(m.read,false);}
+ a.ok(box.read.some(m=>m.id==='transfer-'+expired));a.ok(box.read.some(m=>m.id==='scout-old'));
+ state.development.injuries={};a.equal(sectionNotifications('medical').length,0);
+ a.deepEqual(badge(['scouts']),['1']);a.deepEqual(badge(['transfers']),['1']);
+ console.log('PASS 66 historical club notices cleared from badges on reload; active alerts and independent scout/transfer counts preserved');
+}
