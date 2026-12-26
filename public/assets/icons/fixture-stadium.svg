@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 550" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#031b18"/><stop offset=".62" stop-color="#063d36"/><stop offset="1" stop-color="#022015"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#aeffff" stop-opacity=".85"/><stop offset=".18" stop-color="#32cfee" stop-opacity=".55"/><stop offset="1" stop-color="#18b4ef" stop-opacity="0"/></radialGradient>
+ <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#0a4b29"/><stop offset=".4" stop-color="#158039"/><stop offset="1" stop-color="#042b14"/></linearGradient>
+ <radialGradient id="pitchLight" cx=".5" cy=".2" r=".72"><stop stop-color="#a1ff47" stop-opacity=".65"/><stop offset=".5" stop-color="#1b893b" stop-opacity=".12"/><stop offset="1" stop-color="#001e12" stop-opacity=".74"/></radialGradient>
+ <pattern id="crowd" width="17" height="13" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="#6caba7" opacity=".66"/><circle cx="11" cy="8" r="1.9" fill="#317b7b"/><circle cx="15" cy="1" r="1.2" fill="#80c7c7" opacity=".42"/></pattern>
+ <pattern id="turf" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M1 10l2-4m4 6 1-3m3-3-1-3" stroke="#77e24f" stroke-opacity=".15" stroke-width=".8"/></pattern>
+ <g id="flood"><path d="M75 103L35 290" stroke="#43adc7" stroke-width="8" opacity=".35"/><ellipse cx="70" cy="73" rx="145" ry="130" fill="url(#glow)"/><g transform="translate(24 42) rotate(19 48 30)" fill="#d9ffff" stroke="#a1f4ff" stroke-width="2"><rect x="-7" y="-10" width="114" height="65" rx="9" fill="#3fd2f0" opacity=".18"/><circle cx="5" cy="5" r="9"/><circle cx="29" cy="5" r="9"/><circle cx="53" cy="5" r="9"/><circle cx="77" cy="5" r="9"/><circle cx="101" cy="5" r="9"/><circle cx="5" cy="29" r="9"/><circle cx="29" cy="29" r="9"/><circle cx="53" cy="29" r="9"/><circle cx="77" cy="29" r="9"/><circle cx="101" cy="29" r="9"/></g><path d="M80 79l450 187-444-156z" fill="#80eaff" opacity=".065"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1000v550H0z"/>
+<path d="M0 209Q500 340 1000 209v150H0z" fill="#082b2d"/>
+<path d="M0 221Q500 353 1000 221v124H0z" fill="url(#crowd)" opacity=".8"/>
+<path d="M0 237Q500 366 1000 237" stroke="#1b5758" stroke-width="17" fill="none"/>
+<path d="M0 240Q500 366 1000 240" stroke="#7eeaf5" stroke-dasharray="14 51" stroke-width="4" fill="none" opacity=".7"/>
+<path d="M0 326Q500 375 1000 326v28H0z" fill="#0c3330"/>
+<path d="M0 328Q500 371 1000 328" stroke="#4ab7ac" stroke-width="3" fill="none" stroke-dasharray="36 9" opacity=".6"/>
+<path d="M0 352H1000V550H0z" fill="url(#grass)"/>
+<path d="M0 352h100l-100 71zm210 0h101L148 550H0v-30zm208 0h83v198H328zm166 0h96l176 198H676zm204 0h108l104 76v107z" fill="#7ee942" opacity=".13"/>
+<path d="M0 352h1000v198H0z" fill="url(#turf)"/>
+<path d="M500 352v198M241 392c0 25 116 48 259 48s259-23 259-48-116-29-259-29-259 4-259 29z" stroke="#d7f7cb" stroke-width="2" fill="none" opacity=".69"/>
+<path d="M0 352h1000v198H0z" fill="url(#pitchLight)"/>
+<use href="#flood"/><use href="#flood" transform="translate(1000 0) scale(-1 1)"/>
+</svg>
