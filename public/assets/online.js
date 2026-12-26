@@ -2193,38 +2193,74 @@ function routineClubMail(m){
  const id=String(m.id||'').toLowerCase();
  return /^motm-result-|^manager-finance-|^staff-(?!request-|dismiss-)|^contract-start-/.test(id)
   || /^(?:s\d+-|friendly-).*(?:-free-|(?:^|-)result-|(?:^|-)soon-|(?:^|-)kickoff-|(?:^|-)ready-)/.test(id)
-  || /^friendly-(?:result|soon)-|^academy-s\d+-.*-ready-/.test(id);
+  || /^friendly-(?:result|soon|expired)-|^academy-s\d+-.*-ready-/.test(id)
+  || /^(Бесплатная командная тренировка|Матч завершён|Матч U19 завершён|Товарищеский матч завершён|До начала матча 2 минуты|Матч (?:U19 )?в следующий игровой день|Молодёжный матч готов|Скоро товарищеский матч|Финансовый отчёт менеджера)$/i.test(String(m.title||'').trim());
 }
 function dedicatedMail(m){return ['scouts','transfers'].includes(mailSection(m));}
+// Recalculate the relevance from the actual current club state every time it
+// loads. Archive obsolete events instead of deleting the manager's journal.
+function obsoleteClubMail(m){
+ const id=String(m.id||'');
+ const contract=id.match(/^(contract-(?:ready|start|signed|review)|employee-proposal)-([a-f0-9]{24})$/);
+ if(contract&&Array.isArray(world?.store?.contracts)){
+  const q=world.store.contracts.find(x=>x.id===contract[2]);
+  if(contract[1]==='contract-signed'||!q||!['waiting','ready'].includes(q.status))return true;
+ }
+ if(m.scoutMission&&Array.isArray(world?.scoutNetwork?.missions)){
+  const report=world.scoutNetwork.missions.find(x=>x.id===m.scoutMission);
+  if(!report||report.status==='ready'&&(!report.players?.length&&report.resolvedCount>0||m.scoutPlayer&&!report.players?.some(x=>x.player.id===m.scoutPlayer)))return true;
+ }
+ if(id.startsWith('injury-')&&world?.development?.injuries!=null){
+  return !Object.entries(world.development.injuries).some(([pid,injury])=>injury?.key?id==='injury-'+injury.key+'-'+pid:id.endsWith('-'+pid));
+ }
+ if(id.startsWith('ban-')&&Array.isArray(world?.development?.main)&&Array.isArray(world?.development?.youth)){
+  const group=id.includes('academy-')||/ · Академия$/.test(m.title||'')?'academy':id.includes('youth-')||/ · U19$/.test(m.title||'')?'youth':'main';
+  const roster=group==='academy'?world.academy?.players:world.development[group];
+  if(Array.isArray(roster)){
+   if(!roster.some(p=>p.ban))return true;
+   const last=(world.manager?.mail||[]).filter(x=>String(x.id||'').startsWith('ban-')&&x.title===m.title&&!x.deleted).at(-1);
+   if(last&&last.id!==id)return true;
+  }
+ }
+ if(id.startsWith('staff-request-')&&Array.isArray(world?.store?.staffRequests))
+  return !world.store.staffRequests.some(q=>q.id===id.slice(14)&&q.status==='pending');
+ const board=id.match(/^board-(?:in|forward)-(.+)$/);
+ if(board&&Array.isArray(world?.store?.leadership?.requests))
+  return !world.store.leadership.requests.some(q=>q.id===board[1]&&q.status==='pending'&&q.canReply);
+ if(id.startsWith('friendly-')&&!/^friendly-(?:reply|result|soon|expired)-/.test(id)&&Array.isArray(world?.friendlies))
+  return !world.friendlies.some(f=>f.id===id.slice(9)&&f.status==='pending'&&f.to===world.mine);
+ if(id.startsWith('transfer-')&&Array.isArray(world?.transfers)&&/^[a-f0-9]{24}$/.test(id.slice(9)))
+  return !world.transfers.some(q=>q.id===id.slice(9)&&q.status==='pending'&&q.seller===world.mine);
+ if(id.startsWith('exchange-')&&Array.isArray(world?.marketAdvanced?.exchanges))
+  return !world.marketAdvanced.exchanges.some(q=>q.id===id.slice(9)&&q.status==='pending'&&q.to===world.mine);
+ if(id.startsWith('graduate-')&&Array.isArray(world?.development?.graduates))
+  return !world.development.graduates.some(p=>(p.player?.id||p.id)===id.slice(9));
+ if(id.startsWith('financial-warning-')&&Number.isInteger(world?.season)&&world?.mine){
+  const warning=world.manager?.financialWarning;
+  return !warning||warning.club!==world.mine||id!=='financial-warning-'+world.mine+'-'+world.season+'-'+warning.day;
+ }
+ if(/^season-\d+$/.test(id)&&Number.isInteger(world?.season)&&Number(id.slice(7))<world.season-1)return true;
+ return false;
+}
 function importantClubMail(m){
- if(m.deleted||m.withdrawn||routineClubMail(m)||dedicatedMail(m))return false;
+ if(m.deleted||m.withdrawn||routineClubMail(m)||obsoleteClubMail(m)||dedicatedMail(m))return false;
  const id=String(m.id||'').toLowerCase();
- const token=id.match(/^(?:contract-(?:ready|signed|review)|employee-proposal)-([a-f0-9]{24})$/)?.[1];
- if(token&&!(world?.store?.contracts||[]).some(q=>q.id===token&&['waiting','ready'].includes(q.status)))return false;
  return /^admin-account-|^season-\d|^job-|^employment-|^contract-ready-|^contract-review-|^employee-proposal-|^board-|^staff-request-|^promotion-|^assigned-task-|^sport-goal-|^graduate-|^friendly-|^tournament-invite-|^injury-|^ban-|^bankruptcy-|^financial-warning-|^unpaid-|^leave-/.test(id)
-  || ['high','medium'].includes(mailPriority(m));
+  || m.priority==='high';
 }
 function clubMailbox(mail){
  const visible=mail.filter(m=>!m.deleted);
  if(!world?.mine)return {unread:visible.filter(m=>!m.read),read:visible.filter(m=>m.read)};
- return {unread:visible.filter(m=>!m.read&&importantClubMail(m)),read:visible.filter(m=>m.read||(!importantClubMail(m)&&(!dedicatedMail(m)||routineClubMail(m))))};
+ return {unread:visible.filter(m=>!m.read&&importantClubMail(m)),
+  read:visible.filter(m=>m.read||(!importantClubMail(m)&&(!dedicatedMail(m)||routineClubMail(m)||obsoleteClubMail(m)||m.withdrawn))).map(m=>m.read?m:{...m,read:true})};
 }
 function sectionNotifications(key){
  const mail=world.manager?.mail||[],active=new Map();
- const contracts=new Map((world.store?.contracts||[]).map(q=>[q.id,q]));
  for(const m of mail){
-  if(mailSection(m)!==key||routineClubMail(m))continue;
-  const id=String(m.id||''),contract=id.match(/^(contract-(?:ready|start|signed|review)|employee-proposal)-([a-f0-9]{24})$/);
-  if(contract){
-   const q=contracts.get(contract[2]);
-   if(contract[1]==='contract-signed'||q&&!['waiting','ready'].includes(q.status))continue;
-   if(contract[1]==='contract-start'&&q?.status==='ready'&&mail.some(x=>x.id==='contract-ready-'+q.id))continue;
-  }
-  if(m.scoutMission){
-   const report=(world.scoutNetwork?.missions||[]).find(x=>x.id===m.scoutMission);
-   if(!report||report.status==='ready'&&(!report.players?.length&&report.resolvedCount>0||m.scoutPlayer&&!report.players?.some(x=>x.player.id===m.scoutPlayer)))continue;
-  }
+  if(mailSection(m)!==key||routineClubMail(m)||obsoleteClubMail(m))continue;
+  if(!dedicatedMail(m)&&!importantClubMail(m))continue;
   if(m.withdrawn||m.read||m.deleted)continue;
+  const id=String(m.id||''),contract=id.match(/^(contract-(?:ready|start|signed|review)|employee-proposal)-([a-f0-9]{24})$/);
   active.set(contract?.[2]||id,m);
  }
  return [...active.values()];
@@ -2232,7 +2268,7 @@ function sectionNotifications(key){
 function sectionUnread(keys){return keys.reduce((n,key)=>n+sectionNotifications(key).length,0);}
 function sectionBadge(root,keys){
  root.classList.add('kf-notice-target');
- const n=sectionUnread(keys);
+ const n=sectionUnread(keys.filter(key=>key==='scouts'||key==='transfers'));
  if(!n)return;
  const badge=node('span','kf-section-unread',n>99?'99+':String(n));
  badge.setAttribute('aria-label',n+' непрочитанных');
@@ -4076,7 +4112,7 @@ function sectionEventFeed(key){
  // Re-renders caused by acknowledging the section must not close a reader's list.
  feed.open=sectionEventOpen[key]??count>0;
  feed.addEventListener('toggle',()=>{if(feed.isConnected)sectionEventOpen[key]=feed.open;});
- feed.append(head);const recent=new Set(messages.slice(-20).map(m=>m.id));mailList(feed,messages.filter(m=>!m.read||recent.has(m.id)),'Нет событий','Новые события появятся здесь.');
+ feed.append(head);const recent=new Set(messages.slice(-20).map(m=>m.id)),activeIds=new Set(live.map(m=>m.id));mailList(feed,messages.filter(m=>activeIds.has(m.id)||recent.has(m.id)).map(m=>activeIds.has(m.id)||m.read?m:{...m,read:true}),'Нет событий','Новые события появятся здесь.');
  content.prepend(feed);
 }
 const sectionEventOpen={};
