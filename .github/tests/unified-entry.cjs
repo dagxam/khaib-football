@@ -292,7 +292,12 @@ a.ok(j.includes('kf-roster-tabs')&&j.includes('swap:choice?.value')&&j.includes(
  a.ok(j.includes("button('Академия',()=>navigateClub('academy',false)")&&!j.includes("['Академия','academy',false]"));
 }
 
-a.ok(j.includes("'restored-fixture-label',academy?'Академия · 6–14 лет'"));
+a.ok(j.includes("(academy?'Академия · 6–14 лет':youth?")&&j.includes("node('p','restored-fixture-label',label)"));
+a.ok(j.includes("next?[club(next.home),club(next.away)]:[own,null]"));
+a.ok(j.includes("'Соперник уточняется'")&&j.includes("'Ожидаем расписание'"));
+a.ok(j.includes("actions.insertBefore(training,quick.nextSibling)")&&css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"));
+for(const name of ['fixture-stadium','fixture-calendar','fixture-clock','fixture-play','fixture-calculator'])a.ok(fs.existsSync('public/assets/icons/'+name+'.svg'),name);
+console.log('PASS next-match stadium assets, real club names and unknown-opponent state');
 
 a.ok(j.includes("action:'academy-hire',selection:quote")&&j.includes("if(shopGroup==='staff'){if(world.academy)academyStaff(grid,world.academy,true,true);scoutShop(grid);doctorShop(grid);}"));
 a.ok(j.includes('function dashboardPages(')&&css.includes('.kf-dash-pages'));
