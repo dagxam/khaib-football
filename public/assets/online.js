@@ -384,32 +384,31 @@ async function launchFixture(event,youth,mode){
 }
 function dashboardNext(root,own,academy=false){
  const youth=academy?false:dashboardYouth,{event,match:m,next}=academy?academyFixture(own.id):clubFixture(youth,own.id);
- if(next){
-  const group=node('div','kf-fixture-preview'),teams=node('div','restored-fixture-sides');
-  const label=academy||next.extra||next.friendly||youth?next.label:(next.type==='league'?clubLeagueName(own):titles[next.type]||'Турнир')+' · '+next.label;
-  group.append(node('p','restored-fixture-label',label));
-  for(const [i,id] of [next.home,next.away].entries()){
-   if(i)teams.append(node('strong','restored-versus',m?.live?score(m):'VS'));
-   const team=node('div','restored-fixture-team'),c=club(id);
-   team.append(clubCrest(c),node('strong','',c?.name||'—'));teams.append(team);
-  }
-  group.append(teams);
-  const kickoff=node('div','kf-fixture-detail');
-  kickoff.append(node('span','',next.home===own.id?'Домашняя игра':'Выездная игра'));
-  if(next.day!=null)kickoff.append(fixtureGameDate(next));
-  else kickoff.append(node('small','','Время уточняется'));
-  group.append(kickoff);root.append(group);
- }else{
-  const group=node('div','kf-fixture-preview kf-awaiting-fixture'),center=node('div','kf-awaiting-center'),detail=node('div','kf-fixture-detail');
-  center.append(tileIcon('football-pitch'),node('strong','','Ожидаем расписание'));
-  detail.append(node('span','','Дата и время уточняются'));
-  group.append(node('p','restored-fixture-label',academy?'Академия · 6–14 лет':youth?'Молодёжный состав U19':'Основной состав'),center,detail);root.append(group);
+ const group=node('div','kf-fixture-preview'+(next?'':' kf-awaiting-fixture')),teams=node('div','restored-fixture-sides');
+ const label=next?(academy||next.extra||next.friendly||youth?next.label:(next.type==='league'?clubLeagueName(own):titles[next.type]||'Турнир')+' · '+next.label):(academy?'Академия · 6–14 лет':youth?'Молодёжный состав U19':'Основной состав');
+ group.append(node('p','restored-fixture-label',label));
+ // Never show a fictional opponent before the schedule is known.
+ const sides=next?[club(next.home),club(next.away)]:[own,null];
+ for(const [i,c] of sides.entries()){
+  if(i)teams.append(node('strong','restored-versus',m?.live?score(m):'VS'));
+  const team=node('div','restored-fixture-team');
+  if(c)team.append(clubCrest(c),node('strong','',c.name));
+  else team.append(node('span','kf-fixture-unknown','?'),node('strong','','Соперник уточняется'));
+  teams.append(team);
  }
+ group.append(teams);
+ const status=node('div','kf-fixture-status');
+ status.append(tileIcon('fixture-calendar'),node('strong','',!next?'Ожидаем расписание':m?.live?'Матч идёт':next.home===own.id?'Домашняя игра':'Выездная игра'));
+ const kickoff=node('div','kf-fixture-detail');
+ kickoff.append(tileIcon('fixture-clock'));
+ if(next?.day!=null)kickoff.append(fixtureGameDate(next));
+ else kickoff.append(node('span','','Дата и время уточняются'));
+ group.append(status,kickoff);root.append(group);
  const actions=node('div','kf-fixture-actions'),calendar=world.calendar;
  const timing=fixtureWindow(calendar,next,m,event,Date.now()/1000+serverOffset);
  const allowed=m&&(academy?world.academy.control:canManageMatch(m,youth)),available=timing.canPlay&&allowed,ready=!!m?.ready?.includes(world.mine);
- const play=fixtureAction(ready?'Готовность подтверждена':'Играть','futbol',()=>launchFixture(event,youth,'normal'));
- const quick=fixtureAction('Рассчитать','bolt',()=>launchFixture(event,youth,'quick'),true);
+ const play=fixtureAction(ready?'Готовность подтверждена':'Играть','fixture-play',()=>launchFixture(event,youth,'normal'));
+ const quick=fixtureAction('Рассчитать','fixture-calculator',()=>launchFixture(event,youth,'quick'),true);
  play.dataset.fixtureAction='play';quick.dataset.fixtureAction='quick';
  play.disabled=!available||ready;
  quick.disabled=!available||ready||m.humans.length!==1;
@@ -428,7 +427,7 @@ function dashboardNext(root,own,academy=false){
  else if(timing.canTrain)note='«Играть» и «Рассчитать» откроются в день матча.';
  if(academy){academyActions(actions,m,event);root.append(actions);return;}const offer=trainingOffer(youth,null,'session'),data=trainingData(),team=youth?'youth':'main';
  const trained=timing.trainingDay!==null&&(data.teamDays?.[team]??-1)>=timing.trainingDay;
- const training=fixtureAction(trained?'Тренировка проведена':'Тренировка','dumbbell',()=>{
+ const training=fixtureAction(trained?'Тренировка проведена':'Тренировки','dumbbell',()=>{
   fixtureTraining={youth,day:next.day};
   navigateClub('training',youth);
  },true);
@@ -439,7 +438,7 @@ function dashboardNext(root,own,academy=false){
  else if(!next)note='Тренировка откроется накануне матча.';
  else if(!note&&timing.trainingDay!==null&&calendar.day<timing.trainingDay)note='Тренировка откроется '+gameDate(timing.trainingDay)+'.';
  if(note)actions.append(node('p','kf-fixture-wait',note));
- actions.append(training);root.append(actions);
+ actions.insertBefore(training,quick.nextSibling);root.append(actions);
 }
 function dashboardScorers(root,own,academy=false){
  const level=academy?own.level:dashboardScorerLevel??own.level,entries=new Map();
@@ -1821,9 +1820,9 @@ function academyFixture(own){
 function academyActions(actions,m,event){
  const a=world.academy,done=a.trained===world.calendar.day;
  const b=fixtureAction(done?'Тренировка проведена':'Тренировка академии','dumbbell',()=>act('academy',{club:world.mine,op:'train'}),true);
- b.classList.add('kf-fixture-training');b.disabled=done||!!m?.live||!(a.control||a.canHire);
+ b.classList.add('kf-fixture-training');b.dataset.fixtureAction='training';b.disabled=done||!!m?.live||!(a.control||a.canHire);
  if(event?.matches.some(q=>q.hg!=null&&[q.home,q.away].includes(world.mine)))actions.append(fixtureAction('Итоги матча','futbol',()=>navigateClub('academy-match',false),true));
- actions.append(b);
+ actions.insertBefore(b,actions.children[2]||null);
 }
 function academyMatchday(){
  const e=world.academyEvent,m=e?.matches.find(q=>[q.home,q.away].includes(world.mine));
@@ -2188,11 +2187,33 @@ function mailSection(m){
  if(/^assigned-task-|^promotion-|^employment-|^coach-start-|^manager-start-|^president-|^paid-manager-|^contract-/.test(id)&&!token)return 'leadership';
  return null; // unknown notices remain in the inbox; never guess from title text
 }
+// The journal remains intact; recurring calendar/lineup reports belong to
+// the history, not to noisy red counters or the manager's important inbox.
+function routineClubMail(m){
+ const id=String(m.id||'').toLowerCase();
+ return /^motm-result-|^manager-finance-|^staff-(?!request-|dismiss-)|^contract-start-/.test(id)
+  || /^(?:s\d+-|friendly-).*(?:-free-|(?:^|-)result-|(?:^|-)soon-|(?:^|-)kickoff-|(?:^|-)ready-)/.test(id)
+  || /^friendly-(?:result|soon)-|^academy-s\d+-.*-ready-/.test(id);
+}
+function dedicatedMail(m){return ['scouts','transfers'].includes(mailSection(m));}
+function importantClubMail(m){
+ if(m.deleted||m.withdrawn||routineClubMail(m)||dedicatedMail(m))return false;
+ const id=String(m.id||'').toLowerCase();
+ const token=id.match(/^(?:contract-(?:ready|signed|review)|employee-proposal)-([a-f0-9]{24})$/)?.[1];
+ if(token&&!(world?.store?.contracts||[]).some(q=>q.id===token&&['waiting','ready'].includes(q.status)))return false;
+ return /^admin-account-|^season-\d|^job-|^employment-|^contract-ready-|^contract-review-|^employee-proposal-|^board-|^staff-request-|^promotion-|^assigned-task-|^sport-goal-|^graduate-|^friendly-|^tournament-invite-|^injury-|^ban-|^bankruptcy-|^financial-warning-|^unpaid-|^leave-/.test(id)
+  || ['high','medium'].includes(mailPriority(m));
+}
+function clubMailbox(mail){
+ const visible=mail.filter(m=>!m.deleted);
+ if(!world?.mine)return {unread:visible.filter(m=>!m.read),read:visible.filter(m=>m.read)};
+ return {unread:visible.filter(m=>!m.read&&importantClubMail(m)),read:visible.filter(m=>m.read||(!importantClubMail(m)&&(!dedicatedMail(m)||routineClubMail(m))))};
+}
 function sectionNotifications(key){
  const mail=world.manager?.mail||[],active=new Map();
  const contracts=new Map((world.store?.contracts||[]).map(q=>[q.id,q]));
  for(const m of mail){
-  if(mailSection(m)!==key)continue;
+  if(mailSection(m)!==key||routineClubMail(m))continue;
   const id=String(m.id||''),contract=id.match(/^(contract-(?:ready|start|signed|review)|employee-proposal)-([a-f0-9]{24})$/);
   if(contract){
    const q=contracts.get(contract[2]);
@@ -2302,10 +2323,15 @@ function updateClubHeader(){
  summary.setAttribute('aria-label','Профиль и настройки');
  summary.append(managerPortrait(own),node('span','restored-profile-name',own.managerInitials||p?.name||(world.store?.president?'Президент':'Менеджер')),node('small','','⌄'));
 
+ const inbox=headerMenuLabel(dashboardAction('Важные сообщения','inbox'),'Важные сообщения');
+ inbox.classList.add('kf-notice-target');
+ const important=clubMailbox(world.manager?.mail||[]).unread.length;
+ if(important){const n=node('span','kf-section-unread',important>99?'99+':String(important));n.setAttribute('aria-label',important+' важных непрочитанных');inbox.append(n);const pBadge=n.cloneNode(true);summary.classList.add('kf-notice-target');summary.append(pBadge);}
  const install=headerMenuLabel(button('Установить игру',()=>{},true),'Установить игру');
  install.setAttribute('data-kf-install','');
  menu.append(
   headerMenuLabel(dashboardAction('Профиль и контракт','manager'),'Профиль и контракт'),
+  inbox,
   headerMenuLabel(dashboardAction('Архив уведомлений','inbox-history'),'Архив уведомлений'),
   install,
   button('Выйти',async()=>{try{await accountAction('logout',{csrf});location.replace('/');}catch(e){gameError(e.message);}},true)
@@ -2822,7 +2848,7 @@ function updateCalendarCountdown(){
 }
 setInterval(updateCalendarCountdown,1000);setInterval(updateKickoffCountdown,250);
 async function friendlyDialog(c){try{const x=await api('friendly-slots',{club:c.id});let day=x.slots[0]?.day;storeDialog('Товарищеский матч · '+c.name,f=>{f.append(node('p','muted small',c.managed&&!c.bankOwned?'Менеджеру будет отправлено приглашение.':'Клуб автоматически подтверждает свободную дату.'));if(!x.slots.length){f.append(node('p','','Сейчас нет свободных дней до ближайшего официального этапа.'));return;}const sel=node('select');for(const slot of x.slots){const o=node('option','',gameDate(slot.day)+' · 00:00');o.value=slot.day;sel.append(o);}sel.onchange=()=>day=Number(sel.value);f.append(sel);},()=>day?act('friendly-request',{club:c.id,day}):Promise.resolve(true),{submit:x.slots.length?'Предложить матч':'Закрыть'});}catch(e){gameError(e.message);}}
-function friendlyCards(root){const rows=world.friendlies||[];if(!rows.length)return;root.append(node('h3','','Товарищеские матчи'));for(const f of [...rows].reverse().slice(0,30)){const card=node('article','inbox-card'),head=node('div','inbox-card-head');head.append(badge(club(f.from)),node('strong','','VS'),badge(club(f.to)));card.append(head,node('small','muted',gameDate(f.day)+' · 00:00 · '+({pending:'Ожидает согласия',scheduled:'Запланирован',playing:'Идёт матч',declined:'Отклонён',expired:'Истёк',finished:'Завершён'})[f.status]));if(f.status==='playing')card.append(button('Перейти к матчу',()=>navigateClub('matchday',false),true));if(f.result)card.append(match(f.result));if(f.status==='pending'&&f.to===world.mine)card.append(button('Принять',()=>act('friendly-reply',{id:f.id,accept:true})),button('Отказаться',()=>act('friendly-reply',{id:f.id,accept:false}),true));root.append(card);}}
+function friendlyCards(root,filter=()=>true){const rows=(world.friendlies||[]).filter(filter);if(!rows.length)return;root.append(node('h3','','Товарищеские матчи'));for(const f of [...rows].reverse().slice(0,30)){const card=node('article','inbox-card'),head=node('div','inbox-card-head');head.append(badge(club(f.from)),node('strong','','VS'),badge(club(f.to)));card.append(head,node('small','muted',gameDate(f.day)+' · 00:00 · '+({pending:'Ожидает согласия',scheduled:'Запланирован',playing:'Идёт матч',declined:'Отклонён',expired:'Истёк',finished:'Завершён'})[f.status]));if(f.status==='playing')card.append(button('Перейти к матчу',()=>navigateClub('matchday',false),true));if(f.result)card.append(match(f.result));if(f.status==='pending'&&f.to===world.mine)card.append(button('Принять',()=>act('friendly-reply',{id:f.id,accept:true})),button('Отказаться',()=>act('friendly-reply',{id:f.id,accept:false}),true));root.append(card);}}
 
 function renderEvent(){eventBody.replaceChildren();const e=world.event;if(world.calendar)eventBody.append(calendarClock());if(!e){eventBody.append(node('p','muted small','Сезон ожидает следующего игрового события.'));return;}const header=node('div','online-event-heading');header.append(node('div','',(e.friendly?'Товарищеский матч':e.extra?'Дополнительный турнир':titles[e.type])+' · '+e.label),node('strong','',e.complete?'Матчи завершены':'До '+fmt(e.deadline)));eventBody.append(header);const finished=e.matches.filter(m=>m.hg!==null).length;eventBody.append(node('p','muted small',finished+' / '+e.matches.length+' матчей завершено'+(e.complete?' · следующий этап по календарю':' · крайний срок '+fmt(e.deadline))));const mine=world.mine?club(world.mine):null;if(mine){const m=e.matches.find(m=>m.home===mine.id||m.away===mine.id);eventBody.append(node('p','online-mine','Твой клуб: '+mine.name+' · '+labels[mine.level]+' · уровень '+(mine.clubLevel||1)));if(m){eventBody.append(match(m));if(m.live){eventBody.append(sharedLiveBoard(m));if(m.live.phase==='half'&&(!world.store?.employment?.staff?.coach||careerRole()==='coach')&&!(world.store?.employment?.job?.role==='manager'))eventBody.append(button('Тактика и замены',()=>openHalfTime(e,m)));}else if(m.hg===null&&m.humans.includes(mine.id)&&m.readyDeadline){eventBody.append(matchReadyControl(e,m));}else if(m.hg===null&&m.humans.includes(mine.id)){const controls=node('div','online-ready');const select=node('select');for(const [v,label] of [['balanced','Сбалансированная'],['attack','Атакующая'],['defense','Оборонительная']]){const o=node('option','',label);o.value=v;select.append(o);}select.value=style;select.onchange=()=>style=select.value;controls.append(select);if(m.invitedBy)controls.append(button(m.ready.includes(mine.id)?'Готовность подтверждена':'Принять приглашение',()=>act('ready',{event:e.id,style,mode:m.mode||'instant'})));else controls.append(button('Играть обычно',()=>act('ready',{event:e.id,style,mode:'normal'})),button('Рассчитать мгновенно',()=>act('ready',{event:e.id,style,mode:'instant'}),true));eventBody.append(controls,node('p','muted small',m.humans.length===2?'Сопернику отправляется приглашение. Если он не ответит за 60 секунд, матч рассчитывается автоматически.':'Матч начнётся после вашего подтверждения.'));}else if(m.hg===null)eventBody.append(node('p','muted small','Ты принял клуб после жеребьёвки. Управление начнётся со следующего события.'));else eventBody.append(sharedLiveBoard(m));}else eventBody.append(node('p','muted small','Твой клуб не участвует в текущем событии.'));}else eventBody.append(node('p','muted small',authenticated?'Ожидай приглашение клуба в личных сообщениях.':'Войди в аккаунт, чтобы управлять клубом.'));}
 function openHalfTime(e,m){if(canAdjustMatch(e,m))navigateClub(e.academy?'academy-match':'matchday',!!e.youth);}
@@ -4034,15 +4060,35 @@ function acknowledgeOpenSection(){
  }
  sectionReadTimer=setTimeout(run,0);
 }
+async function clearClubMailbox(messages,archive){
+ const ids=[...new Set(messages.map(m=>m.id).filter(id=>typeof id==='string'&&id))];
+ if(!ids.length||!await showGameNotice('Будут удалены только сообщения, показанные в этом разделе.',{kind:'confirm',title:archive?'Очистить историю сообщений?':'Очистить входящие?',confirmLabel:'Подтвердить'}))return false;
+ for(let i=0;i<ids.length;i+=100)if(!await act('manager-mail-remove',{ids:ids.slice(i,i+100)}))return false;
+ return true;
+}
+function sectionEventFeed(key){
+ const messages=(world.manager?.mail||[]).filter(m=>!m.deleted&&!m.withdrawn&&mailSection(m)===key&&!routineClubMail(m));
+ if(!messages.length)return;
+ const feed=node('details','kf-section-event-feed'),head=node('summary');
+ const live=sectionNotifications(key),count=live.length;
+ head.append(tileIcon('receipt'),node('span','','События раздела'),node('small','muted',count?count+' новых':'Последние события'));
+ if(count)head.append(node('span','kf-section-unread',count>99?'99+':String(count)));
+ // Re-renders caused by acknowledging the section must not close a reader's list.
+ feed.open=sectionEventOpen[key]??count>0;
+ feed.addEventListener('toggle',()=>{if(feed.isConnected)sectionEventOpen[key]=feed.open;});
+ feed.append(head);const recent=new Set(messages.slice(-20).map(m=>m.id));mailList(feed,messages.filter(m=>!m.read||recent.has(m.id)),'Нет событий','Новые события появятся здесь.');
+ content.prepend(feed);
+}
+const sectionEventOpen={};
 function careerInbox(archive=false){
- const mail=world.manager?.mail||[],unread=mail.filter(m=>!m.read),read=mail.filter(m=>m.read),shell=node('section','career-mail-shell'),head=node('header','career-mail-header'),copy=node('div','career-mail-heading');
- copy.append(node('h2','',world.mine?'Почта клуба':'Личные сообщения'));if(!world.mine&&(embedded||entryPage))head.append(button('← Профиль',()=>navigateClub('manager'),true));
- const total=node('div','career-mail-total');total.append(node('strong','',unread.length),node('small','', 'Непрочитанных'));head.append(copy,total);if((archive?read:unread).length){const clear=button(archive?'Очистить историю':'Очистить входящие',()=>confirmRemoval(archive?'Очистить историю сообщений?':'Очистить входящие?','Сообщения в этом разделе будут удалены.','manager-mail-remove',archive?'read':'unread'),true);clear.classList.add('kf-clear-mail');head.append(clear);}
+ const mail=world.manager?.mail||[],{unread,read}=clubMailbox(mail),shell=node('section','career-mail-shell'),head=node('header','career-mail-header'),copy=node('div','career-mail-heading');
+ copy.append(node('h2','',world.mine?'Почта клуба':'Личные сообщения'));if(world.mine)copy.append(node('small','muted','Только важные события · скауты и трансферы в своих разделах'));if(!world.mine&&(embedded||entryPage))head.append(button('← Профиль',()=>navigateClub('manager'),true));
+ const total=node('div','career-mail-total');total.append(node('strong','',unread.length),node('small','', 'Непрочитанных'));head.append(copy,total);if((archive?read:unread).length){const clear=button(archive?'Очистить историю':'Очистить входящие',()=>world.mine?clearClubMailbox(archive?read:unread,archive):confirmRemoval(archive?'Очистить историю сообщений?':'Очистить входящие?','Сообщения в этом разделе будут удалены.','manager-mail-remove',archive?'read':'unread'),true);clear.classList.add('kf-clear-mail');head.append(clear);}
  const nav=node('nav','career-mail-tabs');nav.setAttribute('aria-label','Разделы почты');
  for(const [text,count,active,target] of [['Входящие',unread.length,!archive,'inbox'],['История',read.length,archive,'inbox-history']]){const b=button('',()=>navigateClub(target),true);b.classList.add('career-mail-tab');b.setAttribute('aria-pressed',String(active));b.append(node('span','',text),node('b','',count));nav.append(b);}
  shell.append(head,nav);if(!world.mine&&!archive){const filters=node('div','kf-mail-filters'),activeIds=new Set([...(world.jobOffers||[]).map(o=>o.mailId),...(world.store?.employment?.offers||[]).filter(o=>o.incoming).map(o=>'employment-'+o.id)]);for(const [key,title] of [['all','Все входящие'],['offers','Предложения'],['service','Служебные']]){const b=button(title,()=>{freeMailFilter=key;render();},true);b.classList.toggle('active',freeMailFilter===key);b.setAttribute('aria-pressed',String(freeMailFilter===key));filters.append(b);}shell.append(filters);const items=freeMailFilter==='offers'?mail.filter(m=>activeIds.has(m.id)):freeMailFilter==='service'?unread.filter(m=>!activeIds.has(m.id)):mail.filter(m=>!m.read||activeIds.has(m.id));mailList(shell,items,'Нет сообщений','Здесь появятся предложения и уведомления.');}else mailList(shell,archive?read:unread,archive?'История пока пуста':'Все сообщения прочитаны',archive?'Здесь будут храниться прочитанные сообщения.':'Новые уведомления клуба появятся здесь.');content.append(shell);
- if(!archive){const actions=node('section','career-mail-actions');const leadershipPending=(world.store?.leadership?.requests||[]).filter(q=>q.canReply).length;if(leadershipPending)actions.append(button('Руководство клуба · запросы ('+leadershipPending+')',()=>navigateClub('leadership'),true));if(!world.mine)humanEmployment(actions);friendlyCards(actions);tournamentInvites(actions);if((world.store?.contracts||[]).some(q=>['waiting','ready'].includes(q.status)))contractCards(actions,false);if(world.store?.president&&(world.store.staffRequests||[]).some(q=>q.status==='pending'))staffApprovals(actions,false);
- const offers=(world.transfers||[]).filter(o=>o.status==='pending'&&o.seller===world.mine);if(offers.length){actions.append(node('h3','','Предложения по трансферам'));for(const o of offers){const card=node('article','inbox-card'),head=node('div','inbox-card-head');head.append(overviewLink(club(o.buyer)),node('strong','',o.price+' KC'));card.append(head,node('p','',o.name),button('Принять',()=>storeDialog('Подтвердить трансфер',f=>f.append(node('p','','Продать '+o.name+' за '+o.price+' KC?')),()=>act('transfer-reply',{id:o.id,accept:true}))),button('Отклонить',()=>act('transfer-reply',{id:o.id,accept:false}),true));actions.append(card);}}
+ if(!archive){const actions=node('section','career-mail-actions');const leadershipPending=(world.store?.leadership?.requests||[]).filter(q=>q.canReply).length;if(leadershipPending)actions.append(button('Руководство клуба · запросы ('+leadershipPending+')',()=>navigateClub('leadership'),true));if(!world.mine)humanEmployment(actions);friendlyCards(actions,f=>f.status==='pending'&&f.to===world.mine);tournamentInvites(actions);const generalContract=q=>!world.mine||!dedicatedMail({id:'contract-ready-'+q.id});if((world.store?.contracts||[]).some(q=>['waiting','ready'].includes(q.status)&&generalContract(q)))contractCards(actions,false,generalContract);if(world.store?.president&&(world.store.staffRequests||[]).some(q=>q.status==='pending'))staffApprovals(actions,false);
+
  if(actions.children.length){const title=node('h3','career-mail-actions-title','Предложения и действия');actions.prepend(title);content.append(actions);}}
 }
 const trainingDesign={attack:['futbol','#f87171'],defense:['shield-halved','#60a5fa'],dribbling:['compass','#c084fc'],passing:['bullseye','#2dd4bf'],pace:['bolt','#fbbf24'],stamina:['fire','#fb923c'],keeping:['chess-rook','#a3e635']};
@@ -5088,7 +5134,7 @@ function presidentSportPanel(root){
 }
 function presidentTasks(root){managerAssignments(root);const store=world.store||{},grid=node('div','president-task-grid');root.append(node('h3','','Задачи персоналу'),node('p','muted small','Назначь приоритет отдельно каждому сотруднику. Решения по расходам всё равно требуют согласования.'));for(const [role,title,icon] of [['main','Главный тренер','football-pitch'],['youth','Тренер U19','seedling']]){const card=node('article','manager-card'),head=node('div','staff-task-head'),choices=node('div','staff-task-choices');head.append(tileIcon(icon),node('strong','',title));card.append(head);const assigned=store.staffTasks?.[role]||'balanced';for(const [key,label] of Object.entries(store.taskCatalog?.[role]||{})){const b=button(label,()=>act('staff-task',{role,task:key}),true);b.setAttribute('aria-pressed',String(key===assigned));choices.append(b);}card.append(choices);grid.append(card);}root.append(grid);}
 const contractNoticeSeen=new Set();
-function contractCards(root,history=true){const all=world.store?.contracts||[],active=all.filter(q=>['waiting','ready'].includes(q.status));root.append(node('h3','','Контракты · '+active.length));const list=node('div','staff-approval-list kf-contract-grid');for(const q of [...all].reverse().filter(q=>history||['waiting','ready'].includes(q.status))){const card=node('article','staff-approval-card kf-contract-card'),head=node('div','staff-approval-head'),info=node('div');card.dataset.status=q.status==='ready'?'pending':q.status;info.append(node('small','eyebrow',transferDecisionTitle(q.direction)),node('strong','',staffContractTitle(q)));head.append(info,node('strong','staff-approval-price',(q.amount<0?'+':'−')+marketMoney(Math.abs(q.amount))));card.append(head,node('p','muted small',({waiting:'Переговоры · до '+gameDate(q.due),ready:'Готов к подписанию · до '+gameDate(q.expires),signed:'Подписан',declined:'Отклонён',expired:'Срок истёк',failed:'Не выполнен',cancelled:'Отменён'})[q.status]||q.status));const candidate=contractPlayerCard(q);if(candidate)card.append(candidate);if(playingTimeLabel(q.playingTime))card.append(node('small','kf-playing-time',playingTimeLabel(q.playingTime)));if(q.error)card.append(node('p','muted small',q.error));if(q.canReview){const actions=node('div','staff-approval-actions');for(const [accept,title] of [[true,'Рекомендовать подписать'],[false,'Рекомендовать отказ']])actions.append(button(title,()=>act('contract-review',{id:q.id,accept}),!accept));card.append(actions);}else if(q.canSign!==false&&['ready','waiting'].includes(q.status)){const actions=node('div','staff-approval-actions');if(q.status==='ready')actions.append(button(transferDecisionAccept(q.direction),()=>openContract(q)));actions.append(button('Отказаться',()=>act('contract-sign',{id:q.id,accept:false}),true));card.append(actions);}list.append(card);}if(!list.children.length)list.append(node('p','manager-empty','Нет контрактов. После выбора игрока или сотрудника начнутся переговоры.'));root.append(list);}
+function contractCards(root,history=true,filter=()=>true){const all=(world.store?.contracts||[]).filter(filter),active=all.filter(q=>['waiting','ready'].includes(q.status));root.append(node('h3','','Контракты · '+active.length));const list=node('div','staff-approval-list kf-contract-grid');for(const q of [...all].reverse().filter(q=>history||['waiting','ready'].includes(q.status))){const card=node('article','staff-approval-card kf-contract-card'),head=node('div','staff-approval-head'),info=node('div');card.dataset.status=q.status==='ready'?'pending':q.status;info.append(node('small','eyebrow',transferDecisionTitle(q.direction)),node('strong','',staffContractTitle(q)));head.append(info,node('strong','staff-approval-price',(q.amount<0?'+':'−')+marketMoney(Math.abs(q.amount))));card.append(head,node('p','muted small',({waiting:'Переговоры · до '+gameDate(q.due),ready:'Готов к подписанию · до '+gameDate(q.expires),signed:'Подписан',declined:'Отклонён',expired:'Срок истёк',failed:'Не выполнен',cancelled:'Отменён'})[q.status]||q.status));const candidate=contractPlayerCard(q);if(candidate)card.append(candidate);if(playingTimeLabel(q.playingTime))card.append(node('small','kf-playing-time',playingTimeLabel(q.playingTime)));if(q.error)card.append(node('p','muted small',q.error));if(q.canReview){const actions=node('div','staff-approval-actions');for(const [accept,title] of [[true,'Рекомендовать подписать'],[false,'Рекомендовать отказ']])actions.append(button(title,()=>act('contract-review',{id:q.id,accept}),!accept));card.append(actions);}else if(q.canSign!==false&&['ready','waiting'].includes(q.status)){const actions=node('div','staff-approval-actions');if(q.status==='ready')actions.append(button(transferDecisionAccept(q.direction),()=>openContract(q)));actions.append(button('Отказаться',()=>act('contract-sign',{id:q.id,accept:false}),true));card.append(actions);}list.append(card);}if(!list.children.length)list.append(node('p','manager-empty','Нет контрактов. После выбора игрока или сотрудника начнутся переговоры.'));root.append(list);}
 function openContract(q){if(q.canSign===false){gameError('Для подписи требуется решение руководителя клуба.');return;}storeDialog(transferDecisionTitle(q.direction),f=>{const box=node('div','contract-sign-card');box.append(node('small','eyebrow','КОНТРАКТ ГОТОВ'),node('h2','',staffContractTitle(q)),node('strong','staff-approval-price',(q.amount<0?'+':'−')+marketMoney(Math.abs(q.amount))),node('p','muted small','При подписании будут повторно проверены цена, доступность и баланс. Срок до '+gameDate(q.expires)+'.'));const candidate=contractPlayerCard(q);if(candidate)box.append(candidate);if(['sell','lend'].includes(q.direction))box.append(node('p','kf-outgoing-note',q.direction==='sell'?'После подписи футболист перейдёт в другой клуб.':'После подписи футболист уйдёт в аренду.'));if(playingTimeLabel(q.playingTime))box.append(node('p','kf-playing-time',playingTimeLabel(q.playingTime)));f.append(box,button('Отказаться от контракта',async()=>{if(await act('contract-sign',{id:q.id,accept:false}))$('store-dialog')?.close();},true));},async()=>{marketCache=null;const ok=await act('contract-sign',{id:q.id,accept:true});const result=(world.store?.contracts||[]).find(x=>x.id===q.id);if(result?.status==='failed')throw Error(result.error||'Контракт не выполнен.');return ok;},{submit:transferDecisionAccept(q.direction)});}
 function showContractNotice(){if(tab==='home'&&activeTransferDecisions().some(q=>q.status==='ready'))return;if(document.hidden||!world?.mine||$('store-dialog')?.open||document.querySelector('dialog[open]'))return;const q=(world.store?.contracts||[]).find(x=>x.status==='ready'&&!['buy','loan'].includes(x.kind)&&!contractNoticeSeen.has(x.id));if(!q)return;contractNoticeSeen.add(q.id);openContract(q);}
 // The contract screen shows the currently assigned person, not their hiring-candidate snapshot.
@@ -5486,7 +5532,7 @@ function managerPanel(){
   for(const m of games){const delta=(m.home===world.mine?1:-1)*(m.hg-m.ag),dot=node('b','',delta>0?'В':delta<0?'П':'Н');dot.dataset.result=delta>0?'win':delta<0?'loss':'draw';dot.title=club(m.home).name+' '+score(m)+' '+club(m.away).name;form.append(dot);}
   if(!games.length)form.append(node('b','','—'));band.append(form);root.append(band);
  }
- const nav=node('nav','manager-console-nav'),panel=node('div','manager-console-panel');let selected='overview';const tabs=[['overview','Обзор','shield-halved'],['season','Задачи на сезон','bullseye'],['contracts','Контракты · '+(world.store.contracts||[]).filter(q=>['waiting','ready'].includes(q.status)).length,'shield-halved'],['staff','Персонал','football-pitch'],['personal','Персонализация','shirt'],['history','История','trophy'],['account','Аккаунт','shield-halved']];if(world.store.president)tabs.splice(3,0,['employment','Трудовые договоры','users'],['sport','Задачи тренеру','bullseye'],['approvals','Согласования · '+(world.store.staffRequests||[]).filter(q=>q.status==='pending').length,'crown']);const unread=(p.mail||[]).filter(m=>!m.read);function draw(){for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.section===selected));panel.replaceChildren();
+ const nav=node('nav','manager-console-nav'),panel=node('div','manager-console-panel');let selected='overview';const tabs=[['overview','Обзор','shield-halved'],['season','Задачи на сезон','bullseye'],['contracts','Контракты · '+(world.store.contracts||[]).filter(q=>['waiting','ready'].includes(q.status)).length,'shield-halved'],['staff','Персонал','football-pitch'],['personal','Персонализация','shirt'],['history','История','trophy'],['account','Аккаунт','shield-halved']];if(world.store.president)tabs.splice(3,0,['employment','Трудовые договоры','users'],['sport','Задачи тренеру','bullseye'],['approvals','Согласования · '+(world.store.staffRequests||[]).filter(q=>q.status==='pending').length,'crown']);const {unread}=clubMailbox(p.mail||[]);function draw(){for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.section===selected));panel.replaceChildren();
  if(selected==='overview'){
   const grid=node('div','manager-overview-grid kf-manager-summary');
   const contract=profileCard('shield-halved','Текущая должность',careerRoleLabel());
@@ -5513,12 +5559,12 @@ function managerPanel(){
  else if(selected==='staff'){if(!world.store.president)humanEmployment(panel);clubStaffPanel(panel);reservePanel(panel);}
  else if(selected==='personal'){if(!c){panel.append(node('p','muted','Сначала возглавь клуб.'));return;}if(careerRole()==='coach')personalFunding(panel);const current=node('div','manager-overview-grid'),clubCard=node('article','manager-card manager-club-identity'),kitCard=node('article','manager-card');clubCard.append(node('h3','','Клуб'),clubCrest(c),node('strong','',c.name));kitCard.append(node('h3','','Комплекты формы'));const pair=node('div','manager-kit-pair');for(const [side,label] of [['home','Домашняя'],['away','Выездная']]){const tile=node('div');tile.append(kitShirt(clubKit(c,side),'10'),node('small','',label));pair.append(tile);}kitCard.append(pair);current.append(clubCard,kitCard);panel.append(current);const services=node('div','manager-service-grid');for(const [type,label,icon] of [['logo','Сменить эмблему','shield-halved'],['rename','Сменить название клуба','tower-observation'],['avatar','Сменить аватар','chess-knight'],['initials','Сменить инициалы','star'],['kit','Настроить обе формы','shirt']]){const count=serviceUses(type);if(!count||(world.store.employment?.job&&!clubStyleLabels[type]))continue;const card=node('article','manager-service-card'),b=button(label,()=>applyStoreService(type));if(type==='rename'&&!world.store.president){b.textContent='Название изменит президент';b.disabled=true;}card.append(tileIcon(icon),node('small','','Доступно: '+count),b);services.append(card);}if(services.children.length)panel.append(node('h3','','Купленные услуги'),services);else panel.append(node('p','manager-empty','Нет неиспользованных услуг персонализации.'));panel.append(button('Открыть магазин',()=>{shopGroup='services';navigateClub('shop');},true));}
  else if(selected==='approvals'&&world.store.president){presidentBoardApprovals(panel);staffApprovals(panel);telegramSettings(panel);}
- else if(selected==='messages'){const head=node('div','manager-section-head');head.append(node('h3','','Сообщения · '+unread.length),button('Открыть почту',()=>navigateClub('inbox'),true));panel.append(head);mailList(panel,p.mail||[],'Сообщений пока нет','Уведомления о карьере будут появляться здесь.');}
+ else if(selected==='messages'){const head=node('div','manager-section-head');head.append(node('h3','','Сообщения · '+unread.length),button('Открыть почту',()=>navigateClub('inbox'),true));panel.append(head);mailList(panel,unread,'Сообщений пока нет','Уведомления о карьере будут появляться здесь.');}
  else{panel.append(node('h3','','История сезонов'));for(const item of [...(p.history||[])].reverse()){const row=node('article','manager-message');row.append(node('strong','','Сезон '+item.season),node('span','','Место '+item.rank+' · цель '+item.target),node('strong','',item.bonus+' личных ед.'),node('small','muted',item.funding!=null?'Бюджет +'+marketMoney(item.funding)+' · ставка '+item.previousSalary+' → '+item.nextSalary+' ед.':item.dismissed?'Увольнение':item.salaryCut?'Снижение зарплаты':'Завершён'));panel.append(row);}if(!p.history?.length)panel.append(node('p','manager-empty','История появится после завершения сезона.'));}}
  for(const [key,label,icon] of tabs){const b=button('',()=>{selected=key;managerSection=key;draw();},true);b.dataset.section=key;b.append(tileIcon(icon),node('span','',label+(key==='messages'&&unread.length?' · '+unread.length:'')));nav.append(b);}selected=tabs.some(t=>t[0]===managerSection)?managerSection:'overview';root.append(nav,panel);content.append(root);draw();}
 let managerSection=['approvals','personal','season'].includes(params.get('section'))?params.get('section'):'overview';
 
-function render(){if(!world||entryPage)return;if(leavingForHome)return;const free=authenticated&&!world.mine;document.body.classList.toggle('kf-free-career',free);const profileButton=$('online-profile');if(profileButton){const unread=(world.manager?.mail||[]).filter(m=>!m.read).length;profileButton.textContent=free?(tab==='manager'?'Сообщения'+(unread?' · '+unread:''):'← Профиль'):'Менеджер';profileButton.setAttribute('aria-label',profileButton.textContent);}if(free&&tab==='shop'){tab='manager';setFreeProfileSection('shop');}if(free&&tab==='manager'&&!freeProfileOpen){freeProfileSection='overview';tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}if(free&&!['manager','inbox','inbox-history'].includes(tab)){freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}for(const el of [$('online-tabs'),$('online-metrics'),$('online-event'),document.querySelector('.online-head'),document.querySelector('.public-nav'),document.querySelector('.online-mode-note')])if(el)el.style.display=free?'none':'';if(!world.mine&&world.store?.restart&&tab!=='manager'&&tab!=='home'&&!tab.startsWith('inbox'))tab='manager';labels=world.store?.divisionNames||labels;updateClubHeader();document.body.classList.toggle('online-shop-view',tab==='shop');document.body.classList.toggle('market-page-view',tab==='transfers'||tab==='players');document.body.classList.toggle('colorful-club-home',tab==='home'||tab==='academy');const metrics=$('online-metrics');metrics.replaceChildren();for(const [label,value] of [['Сезон',world.season],['Клубы',world.clubs.length],['Футболисты',world.store?.playerCount||world.clubs.length*23],['Менеджеры',world.clubs.filter(c=>c.managed&&!c.bankOwned).length]]){const d=node('div','panel online-metric');d.append(node('small','muted',label),node('strong','',value));metrics.append(d);}if(world.last){const last=world.last;const d=node('div','panel online-metric');d.append(node('small','muted','Чемпион прошлого сезона'),node('strong','',club(last.champion)?.name||'—'));metrics.append(d);}if(tab!=='matchday'&&tab!=='academy-match')renderEvent();content.replaceChildren();for(const b of $('online-tabs').children){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));}if(tab==='home'||tab==='academy')homePanel();else if(tab==='academy-match')academyMatchday();else if(tab==='league')table();else if(tab==='players'){tab='transfers';marketState.mode='world';transferPanel();}else if(tab==='matches')matches();else if(tab==='matchday')matchdayPanel();else if(tab==='shop')shop();else if(tab==='manager')managerPanel();else if(tab==='leadership')leadershipPanel();else if(tab==='inbox'||tab==='inbox-history')careerInbox(tab==='inbox-history');else if(tab==='training')careerTraining();else if(tab==='squad'||tab==='youth')developmentPanel(tab==='youth');else if(['medical','scouts','staff'].includes(tab))staffWorkspace();else if(tab==='stadium')stadiumPanel();else if(tab==='hotel')hotelPanel();else if(tab==='finance')financePanel();else if(tab==='bank')bankPanel();else if(tab==='transfers')transferPanel();else if(tab==='extra')extraPanel();else cups(tab);syncCareerWindow();acknowledgeOpenSection();graduateNotice();}
+function render(){if(!world||entryPage)return;if(leavingForHome)return;const free=authenticated&&!world.mine;document.body.classList.toggle('kf-free-career',free);const profileButton=$('online-profile');if(profileButton){const unread=(world.manager?.mail||[]).filter(m=>!m.read).length;profileButton.textContent=free?(tab==='manager'?'Сообщения'+(unread?' · '+unread:''):'← Профиль'):'Менеджер';profileButton.setAttribute('aria-label',profileButton.textContent);}if(free&&tab==='shop'){tab='manager';setFreeProfileSection('shop');}if(free&&tab==='manager'&&!freeProfileOpen){freeProfileSection='overview';tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}if(free&&!['manager','inbox','inbox-history'].includes(tab)){freeProfileOpen=false;tab='inbox';history.replaceState(null,'','/online.html?tab=inbox');}for(const el of [$('online-tabs'),$('online-metrics'),$('online-event'),document.querySelector('.online-head'),document.querySelector('.public-nav'),document.querySelector('.online-mode-note')])if(el)el.style.display=free?'none':'';if(!world.mine&&world.store?.restart&&tab!=='manager'&&tab!=='home'&&!tab.startsWith('inbox'))tab='manager';labels=world.store?.divisionNames||labels;updateClubHeader();document.body.classList.toggle('online-shop-view',tab==='shop');document.body.classList.toggle('market-page-view',tab==='transfers'||tab==='players');document.body.classList.toggle('colorful-club-home',tab==='home'||tab==='academy');const metrics=$('online-metrics');metrics.replaceChildren();for(const [label,value] of [['Сезон',world.season],['Клубы',world.clubs.length],['Футболисты',world.store?.playerCount||world.clubs.length*23],['Менеджеры',world.clubs.filter(c=>c.managed&&!c.bankOwned).length]]){const d=node('div','panel online-metric');d.append(node('small','muted',label),node('strong','',value));metrics.append(d);}if(world.last){const last=world.last;const d=node('div','panel online-metric');d.append(node('small','muted','Чемпион прошлого сезона'),node('strong','',club(last.champion)?.name||'—'));metrics.append(d);}if(tab!=='matchday'&&tab!=='academy-match')renderEvent();content.replaceChildren();for(const b of $('online-tabs').children){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));}if(tab==='home'||tab==='academy')homePanel();else if(tab==='academy-match')academyMatchday();else if(tab==='league')table();else if(tab==='players'){tab='transfers';marketState.mode='world';transferPanel();}else if(tab==='matches')matches();else if(tab==='matchday')matchdayPanel();else if(tab==='shop')shop();else if(tab==='manager')managerPanel();else if(tab==='leadership')leadershipPanel();else if(tab==='inbox'||tab==='inbox-history')careerInbox(tab==='inbox-history');else if(tab==='training')careerTraining();else if(tab==='squad'||tab==='youth')developmentPanel(tab==='youth');else if(['medical','scouts','staff'].includes(tab))staffWorkspace();else if(tab==='stadium')stadiumPanel();else if(tab==='hotel')hotelPanel();else if(tab==='finance')financePanel();else if(tab==='bank')bankPanel();else if(tab==='transfers')transferPanel();else if(tab==='extra')extraPanel();else cups(tab);if(world.mine&&['scouts','transfers'].includes(tab)&&!embedded)sectionEventFeed(tab);syncCareerWindow();acknowledgeOpenSection();graduateNotice();}
 let worldSyncDone=null, finishWorldSync=null;
 let nextWorldSync=0,lastWorldRead=0;
 let pauseNotice=null,calendarNoticeVersion=null,checkingCalendarNotice=false,lastCalendarNoticeCheck=0;
