@@ -6054,34 +6054,28 @@ dialog.kf-job-single[open]{grid-template-rows:auto auto minmax(0,1fr);width:min(
    The artwork is local vector decor; names, crests and dates remain live. */
 .restored-dashboard .restored-dash-grid .restored-next {
  --fixture-lime:#baff35;--fixture-green:#4fdb82;
- border-color:#4bc777;border-radius:clamp(10px,1.3vw,19px);
- background:radial-gradient(ellipse at 50% 100%,#09412a80,transparent 58%),linear-gradient(180deg,#03231c,#021b14 75%,#031c15);
- box-shadow:inset 0 0 0 1px #7fff8820;position:relative;
-}
-.restored-dashboard .restored-next::after {
- content:"";height:2px;position:absolute;inset:auto 9% 0;pointer-events:none;
- background:linear-gradient(90deg,transparent,#58c85b,#d7ff32,#58c85b,transparent);box-shadow:0 0 14px #b6ff2940;border-radius:100%;
+ border-color:var(--kf-line);border-radius:var(--kf-radius);
+ background:var(--kf-surface);box-shadow:none;position:relative;
 }
 .restored-dashboard .restored-next .restored-panel-head{
- padding-bottom:clamp(5px,1dvh,12px);margin-bottom:0;border-bottom:1px solid transparent;
- border-image:linear-gradient(90deg,transparent,#5fdd64,#c5ff30,#5fdd64,transparent) 1;
+ padding-bottom:clamp(5px,1dvh,12px);margin-bottom:0;border-bottom:1px solid var(--kf-line);
 }
-.restored-dashboard .restored-next .restored-panel-head h3{color:#f7fbf6;font-weight:850;text-shadow:0 1px 5px #0007}
-.restored-dashboard .restored-next .restored-panel-head .store-tile-icon{color:var(--fixture-lime)}
+.restored-dashboard .restored-next .restored-panel-head h3{color:var(--kf-text);font-weight:720}
+.restored-dashboard .restored-next .restored-panel-head .store-tile-icon{color:var(--kf-lime)}
 .restored-dashboard .restored-next .kf-fixture-preview{
  display:grid;position:relative;isolation:isolate;min-width:0;padding:clamp(7px,1.2dvh,16px) 2% 2%;
- gap:clamp(4px,.75dvh,10px);border:0;border-radius:0;text-align:center;align-content:center;
- background:linear-gradient(180deg,#031e1910 0%,#031e1900 42%,#041f17a0 78%,#031e17 100%),url("/assets/icons/fixture-stadium.svg") center 30%/100% auto no-repeat;
+ gap:clamp(4px,.75dvh,10px);border:0;border-radius:var(--kf-control);text-align:center;align-content:center;
+ background:linear-gradient(180deg,#0f201ca6 0%,#16272266 42%,#0f201cc9 82%,var(--kf-inset) 100%),url("/assets/icons/fixture-stadium.svg") center 30%/100% auto no-repeat var(--kf-inset);
 }
 .restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-label{
- margin:0;padding:2px 6px;max-width:100%;justify-self:center;color:#e3f3d9;font-weight:650;font-size:clamp(10px,.8vw,14px);
+ margin:0;padding:2px 6px;max-width:100%;justify-self:center;color:var(--kf-muted);font-weight:650;font-size:clamp(10px,.8vw,14px);
  line-height:1.2;overflow-wrap:anywhere;text-shadow:0 1px 4px #000;
 }
 .restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-sides{
  grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);gap:clamp(5px,1.2vw,17px);
  padding:clamp(3px,.8dvh,12px) 0;align-items:start;min-height:0;
 }
-.restored-dashboard .restored-next .restored-fixture-team{gap:4px;line-height:1.15;color:#fff;text-shadow:0 2px 4px #00150e}
+.restored-dashboard .restored-next .restored-fixture-team{gap:4px;line-height:1.15;color:var(--kf-text);text-shadow:0 1px 3px #0b1614}
 .restored-dashboard .restored-next .restored-fixture-team strong{font-weight:850;overflow-wrap:anywhere;max-width:100%;text-align:center}
 .restored-dashboard .restored-next .kf-fixture-preview .restored-fixture-team .kf-club-crest,
 .restored-dashboard .restored-next .kf-fixture-unknown {
@@ -6089,21 +6083,21 @@ dialog.kf-job-single[open]{grid-template-rows:auto auto minmax(0,1fr);width:min(
 }
 .restored-dashboard .restored-next .kf-fixture-unknown {display:grid;place-items:center;clip-path:polygon(5% 0,95% 0,100% 12%,91% 66%,50% 100%,9% 66%,0 12%);background:linear-gradient(145deg,#405c50,#173126);color:#bae6bc;font-weight:900;font-size:clamp(1.3rem,3vw,2rem);border:2px solid #6f9c79}
 .restored-dashboard .restored-next .kf-fixture-preview .restored-versus{
- color:white;border:1px solid #64ed86;border-radius:clamp(7px,1vw,12px);padding:.45em .55em;
- background:linear-gradient(160deg,#12632f,#03301d);box-shadow:inset 0 0 9px #abff4929,0 2px 9px #00180e;
+ color:var(--kf-lime);border:1px solid var(--kf-line);border-radius:var(--kf-control);padding:.45em .55em;
+ background:var(--kf-raised);box-shadow:none;
  font-size:clamp(15px,1.5vw,25px);font-weight:950;line-height:1.1;
 }
 .restored-dashboard .restored-next .kf-fixture-status {
  display:flex;justify-content:center;align-items:center;gap:.45em;justify-self:center;width:min(100%,95%);
- padding:.36em .4em;box-sizing:border-box;border:1px solid #60ef57;border-radius:999px;
- background:linear-gradient(180deg,#104c28,#042717);color:#fff;font-size:clamp(10px,.9vw,15px);line-height:1.1;
- box-shadow:inset 0 0 12px #80f44f23;text-align:center;min-width:0;
+ padding:.36em .4em;box-sizing:border-box;border:1px solid var(--kf-line);border-radius:999px;
+ background:var(--kf-raised);color:var(--kf-text);font-size:clamp(10px,.9vw,15px);line-height:1.1;
+ box-shadow:none;text-align:center;min-width:0;
 }
 .restored-dashboard .restored-next .kf-fixture-status .store-tile-icon,
-.restored-dashboard .restored-next .kf-fixture-detail .store-tile-icon{width:1.18em;height:1.18em;flex:none;color:var(--fixture-lime);background:none}
+.restored-dashboard .restored-next .kf-fixture-detail .store-tile-icon{width:1.18em;height:1.18em;flex:none;color:var(--kf-lime);background:none}
 .restored-dashboard .restored-next :is(.kf-fixture-status,.kf-fixture-detail) .store-tile-icon::before{width:100%;height:100%}
 .restored-dashboard .restored-next .kf-fixture-detail{
- border:0;padding:2px 0 0;gap:.35rem;color:#c5e0d2;font-size:clamp(10px,.8vw,13px);line-height:1.15
+ border:0;padding:2px 0 0;gap:.35rem;color:var(--kf-muted);font-size:clamp(10px,.8vw,13px);line-height:1.15
 }
 .restored-dashboard .restored-next .kf-fixture-detail :is(span,strong,time,small){white-space:normal;text-align:center}
 .restored-dashboard .restored-next .kf-fixture-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.6vw,10px);align-items:stretch;margin-top:clamp(5px,.8dvh,11px)}
